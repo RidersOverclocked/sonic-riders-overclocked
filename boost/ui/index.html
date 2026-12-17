@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/boost/ui/boost.png">
+<title>BOOST – Builder Of Original Stages & Tracks</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --bg: #12141a; --panel: #1b1e27; --panel2: #232734; --line: #2e3344; --text: #e8eaf0; --dim: #9aa1b4;
+    --accent: #ff8a1f; --accent2: #ffb46b; --ok: #4cd98a; --warn: #ffcc4d; --err: #ff6b6b; --cyan: #33e0f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  header { display: flex; align-items: center; gap: 18px; padding: 14px 24px; background: linear-gradient(90deg, #0b2a74 0%, #12305e 22%, #12141a 70%);
+           border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .beschr label { display: flex; gap: 6px; align-items: center; font-size: 12px; opacity: .9; }
+  .beschr input { flex: 1; min-width: 0; }
+  input.falsch { outline: 2px solid #e53935; }
+  .logo .ver { font: 600 13px/1 "Segoe UI", sans-serif; opacity: .7; align-self: flex-end; margin-bottom: 6px; }
+  .logo img { width: 46px; height: 46px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+  .logo span { font: italic 900 32px/1.1 "Arial Black", "Segoe UI Black", sans-serif; letter-spacing: 1px; padding: 0 6px;
+          transform: skewX(-10deg); display: inline-block;
+          background: linear-gradient(180deg, #ffe11e 10%, #ff8200 58%, #d71423 95%); -webkit-background-clip: text; background-clip: text; color: transparent;
+          filter: drop-shadow(1.5px 0 #fff) drop-shadow(-1.5px 0 #fff) drop-shadow(0 1.5px #fff) drop-shadow(0 -1.5px #fff)
+                  drop-shadow(2px 0 #0c123c) drop-shadow(-2px 0 #0c123c) drop-shadow(0 2px #0c123c) drop-shadow(0 -2px #0c123c)
+                  drop-shadow(3px 4px 3px rgba(0,0,0,.55)); }
+  .sub { color: var(--dim); font-size: 13px; }
+  .sub b { color: var(--text); font-weight: 600; }
+  nav { margin-left: auto; display: flex; gap: 6px; }
+  nav a { color: var(--dim); text-decoration: none; padding: 6px 12px; border-radius: 6px; }
+  nav a:hover { background: var(--panel2); color: var(--text); }
+  main { padding: 20px 24px 60px; max-width: 1500px; margin: 0 auto; display: grid; gap: 20px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; }
+  h2 { margin: 0 0 12px; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+  h2 .hint { font-weight: 400; color: var(--dim); font-size: 13px; }
+  button { font: inherit; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+           padding: 7px 13px; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); color: #1a1000; border-color: var(--accent); font-weight: 600; }
+  button.primary:hover { background: var(--accent2); }
+  button:disabled { opacity: .45; cursor: default; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 1100px) { .grid2 { grid-template-columns: 1fr; } }
+  .roms { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 10px; }
+  .rom { background: var(--panel2); border-radius: 8px; padding: 10px 12px; border: 1px solid var(--line); }
+  .rom .k { color: var(--dim); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; }
+  .rom .v { font-weight: 600; margin: 2px 0; }
+  .rom .p { color: var(--dim); font-size: 12px; word-break: break-all; }
+  .badge { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 10px; background: #2b3a2f; color: var(--ok); margin-left: 6px; }
+  .badge.no { background: #3a2b2b; color: var(--err); }
+  .wz { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
+  .wz .rom { padding: 8px 10px; }
+  .wz .p { word-break: break-all; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .6px; color: var(--dim); margin: 14px 0 8px; font-weight: 600; }
+  .board { display: grid; grid-template-columns: 170px repeat(5, 1fr); gap: 6px; }
+  .cell.orig { border-style: solid; border-color: #3a4052; cursor: pointer; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+  .cell.orig .tag { position: absolute; top: 3px; right: 5px; font-size: 10px; font-weight: 600; padding: 0 5px; border-radius: 4px; background: #000a; color: var(--dim); }
+  .cell.orig .tag.bearb { color: var(--warn); }
+  .cell.ersetzt .nr::after { content: " · ersetzt Original"; color: var(--warn); }
+  .orighint { color: var(--dim); font-size: 12px; margin: 0 0 10px; }
+  .kopiewahl { padding: 0 12px 12px; font-size: 13px; display: grid; gap: 4px; }
+  .kopiewahl label { display: flex; gap: 6px; align-items: baseline; }
+  .kopiewahl .sub { font-size: 12px; }
+  .board .rh { color: var(--dim); font-size: 12px; align-self: center; }
+  .board .ch { color: var(--dim); font-size: 12px; text-align: center; }
+  .cell { position: relative; height: 54px; border-radius: 7px; border: 1px dashed var(--line); background: #08090c center/cover no-repeat;
+          display: flex; align-items: flex-end; padding: 4px 8px; font-size: 13px; font-weight: 600; overflow: hidden; }
+  .cell.belegt { border-style: solid; text-shadow: 0 1px 3px #000, 0 0 6px #000; }
+  .cell.frei { color: #5d6377; font-weight: 400; align-items: center; justify-content: center; }
+  .cell.spaeter { opacity: .55; }
+  .rzbox { margin: 8px 0 12px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 10px; }
+  .rzbox ul { margin: 6px 0; padding-left: 20px; max-height: 140px; overflow: auto; }
+  .rztab { border-collapse: collapse; margin: 8px 0; width: 100%; }
+  .rztab td { padding: 3px 8px 3px 0; vertical-align: top; }
+  #liste.rzdrop { box-shadow: 0 0 0 3px var(--accent) inset; }
+  .cell.drop { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+  .cell .x { position: absolute; top: 3px; right: 3px; padding: 0 6px; font-size: 12px; line-height: 18px; background: #000a; }
+  .cpuwahl { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 10px; font-size: 13px; }
+  .cpuwahl label { white-space: nowrap; }
+  .cpures { border-top: 1px solid var(--line); padding: 6px 0; }
+  .cpures .kopf { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; cursor: pointer; }
+  .cpures .ok { color: #69f0ae; } .cpures .bad { color: #ff5252; } .cpures .warn2 { color: #ffd740; }
+  .cpures ul { margin: 4px 0 2px; padding-left: 18px; font-size: 13px; }
+  .cpures li { cursor: pointer; } .cpures li:hover { color: var(--accent2); }
+  .cell .go { position: absolute; bottom: 3px; right: 3px; padding: 0 7px; font-size: 12px; line-height: 18px; background: #000a; }
+  .cell .nr { position: absolute; top: 3px; left: 6px; font-size: 11px; color: var(--accent2); font-weight: 600; }
+  .card[draggable=true] { cursor: grab; }
+  input[type=search], select { font: inherit; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+  .tracks { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+  .card { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .card .pics { display: grid; grid-template-columns: 1fr 74px; background: #0c0d12; }
+  .card .pics img.prev { width: 100%; aspect-ratio: 2.3; object-fit: cover; display: block; }
+  .card .pics img.map { width: 74px; height: 100%; object-fit: contain; background: #282830; }
+  .card .noimg { aspect-ratio: 2.3; display: grid; place-items: center; color: var(--dim); }
+  .card .body { padding: 10px 12px; display: grid; gap: 6px; flex: 1; }
+  .card .title { font-weight: 700; font-size: 15px; display: flex; justify-content: space-between; }
+  .card .slot { color: var(--accent2); font-weight: 600; font-size: 13px; }
+  .card .info { color: var(--dim); font-size: 12px; }
+  .card .warn { color: var(--warn); font-size: 12px; }
+  #schnellAlt .warn { color: var(--warn); font-size: 13px; margin: 4px 0; }
+  .card .ok { color: var(--ok); font-size: 12px; }
+  .card .actions { padding: 0 12px 12px; }
+  .tool { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .tool:first-of-type { border-top: 0; }
+  .tool .d { color: var(--dim); font-size: 13px; }
+  .tool .n { font-weight: 600; }
+  pre.log { background: #0b0c10; border: 1px solid var(--line); border-radius: 8px; padding: 10px; height: 260px; overflow: auto;
+            font: 12px/1.45 Consolas, monospace; color: #c8cede; margin: 10px 0 0; white-space: pre-wrap; }
+  .jobs { display: grid; gap: 6px; margin-top: 8px; }
+  .job { display: flex; gap: 10px; font-size: 13px; align-items: center; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+  .job:hover, .job.sel { background: var(--panel2); }
+  .st { font-weight: 600; }
+  .st.läuft { color: var(--cyan); } .st.fertig { color: var(--ok); } .st.fehler { color: var(--err); }
+  .stat { display: flex; gap: 22px; flex-wrap: wrap; margin-bottom: 8px; }
+  .stat div b { display: block; font-size: 20px; }
+  .stat div span { color: var(--dim); font-size: 12px; }
+  #ntBack { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: grid; place-items: center; z-index: 30; }
+  #ntBack[hidden] { display: none; }
+  #nt { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px; width: min(520px, 94vw); display: grid; gap: 9px;
+        max-height: 90vh; overflow: auto; position: relative; }   /* laptop finding 7: buttons always reachable */
+  .dlgx { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; padding: 0; border-radius: 50%; font-size: 15px; line-height: 1; }
+  .rzbox { position: relative; }
+  #nt h2 { margin: 0; } #nt label { display: grid; gap: 3px; font-size: 13px; color: var(--dim); }
+  #nt input, #nt select { font: inherit; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
+  #ntWarn { color: var(--warn); min-height: 1em; }
+  nav.reiter { margin: 0; padding: 0 24px; display: flex; gap: 4px; background: var(--bg); border-bottom: 1px solid var(--line);
+               position: sticky; top: 75px; z-index: 4; }
+  nav.reiter button { background: none; border: 0; border-bottom: 3px solid transparent; border-radius: 0; padding: 10px 16px; color: var(--dim); font-weight: 600; }
+  nav.reiter button:hover { color: var(--text); }
+  nav.reiter button.an { color: var(--text); border-bottom-color: var(--accent); }
+  main > [data-tab]:not(.zeigen) { display: none; }
+  .fboard { display: grid; grid-template-columns: 70px repeat(9, 1fr); gap: 6px; }
+  .fboard .rh { color: var(--dim); font-size: 12px; align-self: center; }
+  .fboard .cell { height: 74px; flex-direction: column; justify-content: flex-end; align-items: center; text-align: center; padding: 4px 3px; font-size: 12px; }
+  .fboard .cell img.sym { height: 40px; max-width: 100%; object-fit: contain; pointer-events: none; }
+  .fboard .cell.orig { cursor: default; opacity: .8; }
+  .fboard .cell.nichtwahl { opacity: .5; border-style: dashed; margin-left: 10px; }
+  .fboard .cell.wahl { box-shadow: 0 0 0 2px var(--accent2) inset; }
+  .fboard .cell .art { font-size: 10px; color: var(--dim); font-weight: 400; }
+  .fchip img { width: 26px; height: 26px; object-fit: contain; }
+  .fgruppe { color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; margin: 8px 0 2px; }
+  .fkarte { display: grid; grid-template-columns: auto 1fr; gap: 14px; margin-top: 14px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
+  .fkarte img.por { width: 128px; height: 128px; object-fit: contain; background: #08090c; border-radius: 8px; }
+  .fkarte img.nam { max-width: 220px; max-height: 40px; display: block; margin-top: 6px; }
+  .fkarte .felder { display: grid; grid-template-columns: 130px 1fr; gap: 6px 10px; align-items: center; font-size: 13px; align-content: start; }
+  .fkarte .felder input[type=text] { font: inherit; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+  .fhinweis { color: var(--dim); font-size: 12px; margin: 8px 0 0; line-height: 1.45; }
+  .aktiv { display: grid; grid-template-columns: 1fr 260px; gap: 14px; }
+  @media (max-width: 1100px) { .aktiv { grid-template-columns: 1fr; } }
+  .schnell { max-height: 560px; overflow: auto; display: grid; gap: 4px; align-content: start; }
+  .chip { display: flex; gap: 8px; align-items: center; padding: 4px 6px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--line);
+          cursor: grab; user-select: none; font-size: 13px; }
+  .chip img { width: 46px; height: 20px; object-fit: cover; border-radius: 3px; pointer-events: none; }
+  .chip .pl { margin-left: auto; color: var(--accent2); font-size: 11px; }
+  .chip:hover { border-color: var(--accent); }
+  .card, .cell { user-select: none; }
+  .cell.belegt { cursor: grab; }
+  .cell.ziehen, .chip.ziehen, .card.ziehen { opacity: .45; }
+  .haken { color: var(--ok); font-weight: 700; }
+  #toast { position: fixed; right: 20px; bottom: 20px; background: var(--panel2); border: 1px solid var(--accent); padding: 10px 14px;
+           border-radius: 8px; display: none; max-width: 420px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="logo"><img src="/boost/ui/boost.png" alt=""><span>BOOST</span><small id="ver" class="ver"></small></div>
+  </div>
+  <div class="sub"><b>Builder Of Original Stages &amp; Tracks</b><br><span>für Sonic Riders (US &amp; Future)</span> · <span>Projekt</span> <span id="proj">…</span></div>
+  <nav>
+    <a href="/api/lizenzen" target="_blank" title="Lizenz von BOOST (MIT) und Lizenzen der mitgelieferten Bibliotheken">Lizenzen</a>
+    <a href="#" id="lang" title="Sprache / Language">DE · EN</a>
+    <a href="#" id="quit" title="Beendet den BOOST-Server">Beenden</a>
+  </nav>
+</header>
+<nav class="reiter" id="reiter">
+  <button data-reiter="aktiv">Aktive Strecken</button>
+  <button data-reiter="liste">Streckenliste</button>
+  <button data-reiter="figuren">Charaktere</button>
+  <button data-reiter="bibliothek">Bibliothek</button>
+  <button data-reiter="extras">Bauen &amp; Extras</button>
+</nav>
+<div id="cloudWarn" hidden style="background:#8a1c1c;color:#fff;padding:10px 16px;font-weight:600;line-height:1.4"></div>
+<main>
+  <section id="strecken" data-tab="aktiv">
+    <h2>Aktive Strecken <span class="hint">Strecke aus der Liste rechts auf einen Platz ziehen · belegte Plätze lassen sich verschieben und tauschen · dann ⚡ Schnellwechsel</span></h2>
+    <div class="aktiv">
+      <div>
+    <h3>Kursmenü</h3>
+    <div class="board" id="board"></div>
+    <div class="row" style="margin:12px 0 4px">
+      <button class="primary" data-job="schnell_us" title="Baut nur die geänderten Dateien in einen entpackten Spielordner – ohne ISO, deutlich schneller">⚡ Schnellwechsel US</button>
+      <button class="primary" data-job="schnell_future">⚡ Schnellwechsel Future</button>
+      <button data-dolphin="us" data-schnell="1">▶ Dolphin: Schnellwechsel US</button>
+      <button data-dolphin="future" data-schnell="1">▶ Dolphin: Schnellwechsel Future</button>
+      <label class="sub" title="Für die ▶-Knöpfe auf den Plätzen: welcher Schnellwechsel gestartet wird">Schnellstart mit <select id="goBase"><option value="us">US</option><option value="future">Future</option></select></label>
+      <button id="dolStop" title="Beendet nur das Test-Dolphin, das BOOST selbst gestartet hat – erst sanft, sonst hart">■ Test-Dolphin beenden</button>
+      <label class="sub" title="Zeichnet jede Fahrt auf: Linie nach Tempo, Abstürze, Grinds, Sprünge. Start drücken = Markierung für die Fehlerliste. Anzeigen im Strecken-Editor unter „Testfahrten“."><input type="checkbox" id="recDrive" checked> Testfahrt aufzeichnen</label>
+      <button id="recStop" title="Laufende Aufzeichnung speichern und beenden">■ Aufzeichnung beenden</button>
+      <span class="sub">Für den GameCube unter „Bauen &amp; Extras“ die ISO bauen.</span>
+    </div>
+    <div id="schnellAlt"></div>
+      </div>
+      <div>
+        <h3>Strecken zum Hineinziehen</h3>
+        <input id="qSearch" type="search" placeholder="Suchen …" style="width:100%;margin-bottom:6px">
+        <div class="schnell" id="schnellListe"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="cpulauf" data-tab="aktiv">
+    <h2>CPU-Testlauf <span class="hint">Jede gewählte Strecke wird einmal komplett von CPU-Fahrern gefahren, so schnell wie der PC kann – Fehler landen in der Liste, Klick zeigt die Stelle im Strecken-Editor</span></h2>
+    <div class="row" style="margin:4px 0 8px">
+      <button class="primary" id="cpuStart" title="Startet das Test-Dolphin und fährt die angehakten Strecken nacheinander (vorher den Schnellwechsel bauen)">▶ Testlauf starten</button>
+      <button id="cpuStop" title="Beendet den Testlauf nach der aktuellen Strecke">■ Testlauf abbrechen</button>
+      <label class="sub">Runden <select id="cpuRunden"><option>1</option><option>2</option><option selected>3</option></select></label>
+      <label class="sub" title="Mehr Fahrer = mehr Linien und Figurentypen (Speed, Flug, Power)">Fahrer <select id="cpuFahrer"><option>4</option><option selected>8</option></select></label>
+      <span class="sub">Spiel: wie „Schnellstart mit“ oben</span>
+      <a href="#" id="cpuAlle" class="sub">alle</a> <a href="#" id="cpuKeine" class="sub">keine</a>
+    </div>
+    <div id="cpuWahl" class="cpuwahl"></div>
+    <div id="cpuErgebnis"></div>
+  </section>
+
+  <section id="figuren" data-tab="figuren">
+    <h2>Charaktere <span class="hint">Figur aus der Liste rechts auf einen Platz 17–31 ziehen · belegte Plätze lassen sich verschieben und tauschen · Klick auf einen Platz zeigt die Figurenkarte</span></h2>
+    <div class="aktiv">
+      <div>
+        <h3>Figurenauswahl</h3>
+        <div class="fboard" id="fboard"></div>
+        <div id="fkarte"></div>
+        <div class="fhinweis" id="fhinweis"></div>
+      </div>
+      <div>
+        <h3>Figuren zum Hineinziehen</h3>
+        <input id="fSuche" type="search" placeholder="Suchen …" style="width:100%;margin-bottom:6px">
+        <div class="schnell" id="fListe"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="liste" data-tab="liste">
+    <h2>Streckenliste <span class="hint">alle Strecken alphabetisch · im Editor öffnen, neu bauen, Bauanleitung speichern</span>
+      <button id="newTrackBtn" class="primary" style="margin-left:auto">+ Neue Strecke …</button>
+      <button id="rzLoadBtn" title="Eine oder mehrere Bauanleitungen (*.boost) laden – oder die Dateien einfach hierher ziehen">Bauanleitungen laden …</button>
+      <button id="rzOrdnerBtn" title="Alle Bauanleitungen (*.boost) eines Ordners laden, eine Musikbelegung darin wird mit angeboten">Ordner laden …</button>
+      <button data-folder="bauanleitungen" title="Ordner mit gespeicherten Bauanleitungen öffnen">Bauanleitungen</button>
+      <button data-job="bauanleitung_alle" title="Speichert eine Bauanleitung für jede Strecke auf einem Menüplatz, am Ende steht eine Liste: gespeichert, nicht gespeichert und warum">Alle Bauanleitungen speichern</button>
+      <input id="rzFile" type="file" accept=".boost,.json" multiple style="display:none">
+      <input id="rzOrdner" type="file" webkitdirectory multiple style="display:none"></h2>
+    <div id="rzBox" class="rzbox" style="display:none"></div>
+    <h3>Alle Strecken (A–Z)</h3>
+    <div class="row" style="margin-bottom:10px">
+      <input id="fSearch" type="search" placeholder="Suchen …" style="width:220px">
+      <select id="fRegion"><option value="0">Alle Regionen</option></select>
+      <select id="fPlaced"><option value="">alle Strecken</option><option value="frei">ohne Platz</option><option value="platz">auf einem Platz</option><option value="original">Originalstrecken</option></select>
+      <span class="sub" id="fCount"></span>
+    </div>
+    <div class="tracks" id="tracks"></div>
+  </section>
+
+  <section id="rom" data-tab="bibliothek">
+    <h2>Projekt &amp; ROMs <span class="hint">Basis-Spiele und die von BOOST gebauten Fassungen</span></h2>
+    <div class="roms" id="roms"></div>
+    <div class="row" style="margin-top:10px">
+      <button id="chooseRom">ROM wählen …</button>
+      <button data-convert="us" title="Entpackt die ROM und legt Originalstrecken, Modelle und Texturen in der Bibliothek an">US-ROM umwandeln</button>
+      <button data-convert="future">Future-ROM umwandeln</button>
+      <button data-folder="projekt">Projektordner öffnen</button>
+      <button data-folder="ausgabe">Ausgabeordner öffnen</button>
+      <span class="sub" id="romMsg"></span>
+    </div>
+    <div id="redumpBox" class="sub" style="margin-top:10px"></div>
+    <input id="redumpFile" type="file" accept=".dat,.xml,.zip" style="display:none">
+    <h3 style="margin:14px 0 4px" id="wzKopf">Externe Werkzeuge</h3>
+    <div class="sub" id="wzHint" style="margin-bottom:6px"></div>
+    <div class="wz" id="werkzeuge"></div>
+    <h3 style="margin:14px 0 4px">Eingelesene Spiele <span class="hint">für Bauanleitungen: Teile anderer Strecken kommen aus deinen eigenen Spielen</span></h3>
+    <div id="spieleListe" class="sub"></div>
+    <div class="row" style="margin-top:8px">
+      <button id="spielDisc" title="GameCube (.iso), Wii (.iso/.wbfs/.rvz), 3DS (entschlüsselt: .3ds/.cci/.cxi), N64 (Ocarina of Time, Majora's Mask). Voll unterstützt: Sonic Heroes, Shadow, SA2 Battle, SADX, Super Mario Sunshine, Wind Waker, Twilight Princess, Mario Kart Double Dash, Mario Kart Wii, Mario Kart 7, Zero Gravity. Andere Spiele: Modelle, Texturen, Kollision und Kursdaten in Nintendo-Standardformaten. Große Orte bekommen zusätzlich eine Fassung im GameCube-Maß (_gc).">Disc-Abbild / ROM einlesen …</button>
+      <button id="spielWiiU" title="Entschlüsselter Spielordner (wie in Cemu) mit code, content und meta. Getestet: Mario Kart 8. Große Orte bekommen zusätzlich eine Fassung im GameCube-Maß (_gc).">Wii-U-Spielordner einlesen …</button>
+      <button id="spielOrdner" title="Sonic X Shadow Generations oder Persona 5 Royal (PC) – Steam: Rechtsklick auf das Spiel → Verwalten → Lokale Dateien durchsuchen">PC-Spielordner einlesen …</button>
+      <span class="sub" id="spielMsg"></span>
+    </div>
+  </section>
+  <section id="bibwerkzeuge" data-tab="bibliothek">
+    <h2>Bibliothek ansehen &amp; erweitern</h2>
+      <div class="tool"><div><div class="n">Bibliothek</div><div class="d">Modelle und Texturen aller Quellen ansehen</div></div><button data-open="bibliothek">Öffnen</button></div>
+      <div class="tool"><div><div class="n">Eigene Modelle importieren</div><div class="d"><span>OBJ, glTF/GLB, FBX (binär) mit Texturen → Bibliothek „Eigene Modelle“.</span> <span>1 Einheit = 1 Riders-Einheit (≈ 1 m).</span><br>
+        <label>Maßstab <input id="impScale" type="number" value="1" step="0.1" style="width:70px"></label>
+        <label>Oben <select id="impUp"><option value="">aus der Datei</option><option value="y">Y</option><option value="z">Z</option></select></label>
+        <label><input type="checkbox" id="impPer"> je Objekt ein Modell</label><br>
+        <label>Herkunft <select id="impHer"><option value="">bitte wählen …</option><option value="selbst">Selbst erstellt</option><option value="spiel">Aus einem Spiel / einer Mod</option></select></label>
+        <input id="impQuelle" placeholder="Spiel oder Mod, z. B. Sonic Unleashed" style="width:240px;display:none">
+        <div class="sub" style="margin-top:4px">Nur selbst erstellte Modelle werden in Bauanleitungen mitgegeben. Bei Modellen aus Spielen oder Mods steht dort nur ein Verweis. Für die Angabe bist du selbst verantwortlich.</div></div></div><button id="impBtn" class="primary">Importieren …</button></div>
+  </section>
+
+  <div class="grid2" data-tab="extras">
+    <section id="werkzeuge">
+      <h2>Werkzeuge</h2>
+      <div class="tool"><div><div class="n">Strecken-Editor</div><div class="d">Kurslinie, Abkürzungen, Rampen, Schienen, Objekte, Zielplätze</div></div><button data-open="editor" class="primary">Öffnen</button></div>
+      <div class="tool"><div><div class="n">Musik-Editor</div><div class="d">5 Lieder je Strecke (A und Steuerkreuz), Schnitt, Schleife, Lautstärke</div></div><button data-open="musik">Öffnen</button></div>
+      <div class="tool"><div><div class="n">Baukasten</div><div class="d">Strecken aus Bibliotheksteilen zusammensetzen</div></div><button data-open="baukasten">Öffnen</button></div>
+      <div class="tool"><div><div class="n">Musik</div><div class="d" id="musicInfo">…</div></div><button data-folder="musik">Ordner</button></div>
+    </section>
+
+    <section id="bauen">
+      <h2>Patchen &amp; Testen</h2>
+      <div class="row">
+        <button class="primary" data-job="build_us">US-ISO bauen</button>
+        <button class="primary" data-job="build_future">Future-ISO bauen</button>
+        <button data-job="minimap">Minikarten</button>
+        <label class="sub" title="Nur für Dolphin – auf dem GameCube werden HD-Texturen nicht benutzt. Kostet etwa 40 Minuten mehr je Bau. Gilt für ISO-Bau und Schnellwechsel."><input type="checkbox" id="hdBox"> HD-Texturen für Dolphin erzeugen</label>
+        <label class="sub" title="Steht als Autor im Disc-Banner (Dolphin-Spieleliste, GameCube-Menü). Höchstens 31 Zeichen, Latin-1. Leer = „BOOST“. Gilt ab dem nächsten ISO-Bau.">Autor im Disc-Banner <input id="bannerAutor" maxlength="31" size="14" placeholder="BOOST"></label>
+        <button data-job="iso_fingerabdruck" title="Erstellt neben der gebauten US-ISO eine Liste aller Dateien mit Prüfsummen (…fingerabdruck.json) – zum Vergleich mit einer auf einem anderen PC gebauten ISO">ISO-Fingerabdruck</button>
+        <button data-dolphin="us">▶ Dolphin: Overclocked</button>
+        <button data-dolphin="future" title="Riders Future ist ein eigenes Projekt eines anderen Teams – BOOST setzt nur die Overclocked-Strecken darauf.">▶ Dolphin: Overclocked auf Riders Future</button>
+      </div>
+    </section>  </div>
+
+  <section id="hd" data-tab="extras">
+    <h2>HD-Texturen für Dolphin <span class="hint">Streckenbilder mit Liedern, Minikarten, Pakete und KI-Vergrößerung</span></h2>
+    <div class="stat" id="hdStat"></div>
+    <div class="row">
+      <button data-job="hd_texturen">Streckenbilder &amp; Strecken-HD</button>
+      <button data-job="hd_alles" class="primary">Alle Texturen in HD (nach dem Bauen)</button>
+      <button data-folder="texturen">Texturordner öffnen</button>
+      <button data-file="work/listen/Externe Texturen.md">Liste: Externe Texturen</button>
+    </div>
+    <div class="sub" id="hdPacks" style="margin-top:8px"></div>
+  </section>
+  <section id="auftraege" data-tab="alle">
+    <h2>Aufträge <span class="hint">Schnellwechsel, Bauen, Einlesen – Klick auf einen Auftrag zeigt sein Protokoll</span></h2>
+    <div class="jobs" id="jobs"></div>
+    <pre class="log" id="log">Noch kein Auftrag. Der erste Build dauert etwa 20–25 Minuten, spätere etwa 8–10 Minuten.</pre>
+  </section>
+</main>
+<div id="toast"></div>
+<div id="ntBack" hidden>
+  <div id="nt" role="dialog" aria-modal="true">
+    <button id="ntX" class="dlgx" title="Schließen (Esc)">✕</button>
+    <h2>Neue Strecke</h2>
+    <p class="sub">BOOST legt eine einfache Grundstrecke an: Fahrbahn mit Leitplanken, Untergrund, Ringe und Itemboxen.
+      Danach öffnet sich der Strecken-Editor, dort formst du sie weiter.</p>
+    <label>Name <input id="ntName" placeholder="z. B. Crystal Coast"></label>
+    <label>Region (Platz im Kursmenü) <select id="ntRegion"></select></label>
+    <div class="sub" id="ntWarn"></div>
+    <label>Form <select id="ntForm"><option value="oval">Rundkurs – Oval</option><option value="acht">Rundkurs – Acht (mit Brücke)</option>
+      <option value="abschnitt">Abschnittsstrecke (von A nach B)</option>
+      <option value="bibliothek">Aus der Bibliothek (Ort mit Fahrlinie)</option>
+      <option value="spiel">Aus einem Spiel (eigene Wegpunkte auf einer Karte)</option></select></label>
+    <label id="ntOrtL" hidden title="Orte eingelesener Wii-, 3DS- und Wii-U-Spiele mit eigener Fahrlinie. Fahrlinie, Kollision und Startpunkt kommen aus dem Spiel, Ringe, Itemboxen, Rampen und Schienen setzt BOOST.">Ort <select id="ntOrt"></select></label>
+    <label>Länge (Riders-Einheiten) <input id="ntLen" type="number" value="3000" step="100" min="1200" max="12000">
+      <span class="sub">Metal City: eine Runde ≈ 2700</span></label>
+    <label>Fahrbahnbreite <input id="ntWidth" type="number" value="30" step="2" min="10" max="60"></label>
+    <label>Untergrund <select id="ntUnder"><option value="boden">Boden (Wiese)</option><option value="wasser">Wasser</option><option value="abgrund">Abgrund (nichts)</option></select></label>
+    <label>Himmel <select id="ntSky"><option value="tag">Tag</option><option value="abend">Abend</option><option value="nacht">Nacht</option><option value="sturm">Sturm</option><option value="daten">Cyberspace</option></select></label>
+    <div class="row" style="justify-content:flex-end;margin-top:12px">
+      <button id="ntCancel">Abbrechen</button><button id="ntOk" class="primary">Anlegen</button>
+    </div>
+  </div>
+</div>
+<script src="/boost/ui/i18n.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let curJob = null, status = null;
+function toast(t) { const e = $("toast"); e.textContent = t; e.style.display = "block"; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = "none", 4500); }
+async function api(path, body) {
+  const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const j = await r.json(); if (j.error) toast(L(j.error, j.error_en || j.error)); return j;
+}
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const _EN = !!(window.BoostLang && BoostLang.get() === "en");
+const REGION = _EN ? ["", "City", "Canyon", "Factory", "Cave", "Desert", "Babylon Garden", "Digital", "SEGA"] : ["", "Stadt", "Canyon", "Fabrik", "Höhle", "Wüste", "Babylon Garden", "Digital", "SEGA"];
+
+// external tools (user 2026-12-12: found automatically or chosen by the user, never shipped; boost/werkzeuge.py)
+document.addEventListener("change", async e => {
+  if (e.target.id === "bannerAutor") {
+    const r = await api("/api/banner_autor", { autor: e.target.value });
+    if (!r.error) toast(L("Autor im Disc-Banner: ", "Disc banner author: ") + (r.banner_maker || "BOOST") + L(" – gilt ab dem nächsten ISO-Bau", " – applies from the next ISO build"));
+    return;
+  }
+  if (e.target.id !== "hdBox") return;
+  const r = await api("/api/hd", { an: e.target.checked });
+  toast(r.hd_texturen ? L("HD-Texturen werden beim nächsten Bau erzeugt (nur für Dolphin)", "HD textures will be made with the next build (Dolphin only)")
+                      : L("Ohne HD-Texturen – der Bau ist deutlich schneller", "Without HD textures – the build is much faster"));
+});
+function renderCloud(dienst, projekt) {      // project in a cloud sync folder: game data must not be synced (13.12.)
+  const b = $("cloudWarn"); if (!b) return;
+  b.hidden = !dienst; if (!dienst) return;
+  b.textContent = L(`⚠ Dieses Projekt liegt in einem ${dienst}-Ordner (${projekt}). Beim Umwandeln entstehen hier Spieldaten (entpackte ISO, viele GB), die nicht synchronisiert oder weitergegeben werden dürfen. Bitte BOOST beenden und das Projekt in einen lokalen Ordner verschieben, z. B. „BOOST Riders“ im Benutzerordner.`,
+                    `⚠ This project is in a ${dienst} folder (${projekt}). Converting creates game data here (unpacked ISO, many GB) that must not be synced or shared. Please quit BOOST and move the project to a local folder, e.g. “BOOST Riders” in your user folder.`);
+}
+function renderWerkzeuge(w) {
+  if (!w || !$("werkzeuge")) return;
+  $("wzKopf").textContent = L("Externe Werkzeuge", "External tools");
+  $("wzHint").textContent = L("BOOST bringt diese Programme nicht mit und lädt nichts herunter. Gefundene stehen hier mit ✔; fehlt eines, wähle seine Datei aus.",
+                              "BOOST does not ship these programs and downloads nothing. Found ones show ✔; if one is missing, choose its file.");
+  $("werkzeuge").innerHTML = Object.entries(w).map(([k, t]) => `<div class="rom">
+    <div class="k">${t.ok ? "✔" : "✘"} ${esc(t.titel)} <span class="hint">${esc(L(t.wofuer, t.wofuer_en))}${t.optional ? " · " + L("freiwillig", "optional") : ""}</span></div>
+    <div class="p" title="${esc(t.pfad)}">${t.ok ? esc(t.pfad) : `<span style="color:var(${t.optional ? "--muted" : "--err"})">${esc(L(t.meldung, t.meldung_en))}</span>`}</div>
+    <div class="row" style="margin-top:4px"><button class="small" data-wz="${esc(k)}">${L("Werkzeug auswählen …", "Choose tool …")}</button>
+      ${t.ok ? "" : `<button class="small" data-wzsuchen="${esc(k)}" title="${esc(L("Noch einmal an den üblichen Orten suchen", "Search the usual places again"))}">${L("Erneut suchen", "Search again")}</button>`}</div></div>`).join("");
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-wz], [data-wzsuchen]"); if (!b) return;
+  const name = b.dataset.wz || b.dataset.wzsuchen;
+  const r = await api("/api/werkzeug", b.dataset.wz ? { name } : { name, suchen: true });
+  if (r.werkzeuge) {
+    renderWerkzeuge(r.werkzeuge);
+    const t = r.werkzeuge[name];
+    toast(t.ok ? L(t.titel + " gefunden: ", t.titel + " found: ") + t.pfad : L(t.titel + " weiterhin nicht gefunden.", t.titel + " still not found."));
+  }
+});
+
+function renderRoms(r) {
+  const label = { rom_us: "Basis US", rom_future: "Basis Future", rom_dd: L("Quelle Mario: Double Dash", "Mario source: Double Dash"), out_us: "Gebaut: Overclocked", out_future: "Gebaut: Overclocked auf Riders Future" };
+  $("roms").innerHTML = Object.entries(label).map(([k, l]) => {
+    const i = r[k] || {};
+    return `<div class="rom"><div class="k">${l}</div><div class="v">${i.ok ? esc(i.text) : L("fehlt", "missing")}${i.ok ? `<span class="badge">${esc(i.id)}</span>` : `<span class="badge no">–</span>`}</div>
+      <div class="p" title="${esc(i.path)}">${esc((i.path || "").split(/[\\/]/).pop())}${i.ok ? ` · ${i.size_mb} MB · ${esc(i.mtime)}` : ""}</div></div>`;
+  }).join("");
+}
+let coll = null;
+let ziehen = null;                                   // drag in progress: no re-render (it would cancel the drag)
+async function loadCollection() { const c = await api("/api/sammlung"); if (ziehen) return; coll = c; renderBoard();
+  if (!(document.activeElement && document.activeElement.matches("[data-beschr]"))) renderCollection();   // typing: no re-render
+  renderSchnell(); renderCpuWahl(); }
+// course menu description of a track (route.json "beschreibung", K9 15.12.): saved by BOOST into the track itself
+const BESCHR_MAX = 120, BESCHR_ZEILE = 40;            // patches_us.py (track session 15.12.): wraps after 40, two lines at most
+function beschrZahl(t) {                                // "57/80", warning colour above two lines
+  return t.length ? `<span style="${t.length > 2 * BESCHR_ZEILE ? "color:#e53935" : ""}" title="${esc(L("Zeichen / empfohlen höchstens (2 Zeilen × 40)", "characters / recommended maximum (2 lines × 40)"))}">${t.length}/${2 * BESCHR_ZEILE}</span>`
+    : `<span title="${esc(L("Leer: das Kursmenü zeigt für diese Strecke keinen Hilfekasten", "Empty: the course menu shows no help box for this track"))}">${L("leer", "empty")}</span>`;
+}
+document.addEventListener("input", e => { if (!e.target.matches || !e.target.matches("[data-beschr]")) return;
+  const z = document.querySelector(`[data-beschr-zahl="${CSS.escape(e.target.dataset.beschr)}"]`); if (z) z.innerHTML = beschrZahl(e.target.value.trim()); });
+async function beschreibungSpeichern(inp) {
+  const tr = inp.dataset.beschr, t = inp.value.trim(), alt = (trackOf(tr) || {}).beschreibung || "";
+  if (t === alt) return;
+  const r = await api("/api/beschreibung", { strecke: tr, text: t });
+  if (r.error) { inp.classList.add("falsch"); return; }
+  inp.classList.remove("falsch"); const s = trackOf(tr); if (s) s.beschreibung = r.beschreibung;
+  if (!r.unveraendert) toast(t ? L("Beschreibung gespeichert", "Description saved") : L("Beschreibung entfernt", "Description removed"));
+}
+document.addEventListener("change", e => { if (e.target.matches && e.target.matches("[data-beschr]")) beschreibungSpeichern(e.target); });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches && e.target.matches("[data-beschr]")) e.target.blur(); });
+const nachName = (a, b) => String(a.name || a.track).localeCompare(String(b.name || b.track), "de", { sensitivity: "base" });
+// drag with pointer events (07.12.: the user only selected text; HTML5 drag did not start on the slots):
+// source = a track ("t:<ordner>") or an occupied slot ("p:<platz>"), target = a slot of the course menu
+let zug = null;
+function ziehbar(el, daten) {
+  el.draggable = false;
+  el.onpointerdown = ev => {
+    if (ev.button !== 0 || ev.target.closest("button, select, input")) return;
+    ev.preventDefault();
+    zug = { el, daten, x: ev.clientX, y: ev.clientY, an: false, geist: null };
+  };
+}
+function zugZiel(ev) {                               // tracks land on course slots, characters on character slots
+  const e = document.elementFromPoint(ev.clientX, ev.clientY), fig = /^(f|q):/.test(zug && zug.daten || "");
+  return e && e.closest(fig ? "[data-fcell]" : "[data-cell]");
+}
+document.addEventListener("pointermove", ev => {
+  if (!zug) return;
+  if (!zug.an) {
+    if (Math.hypot(ev.clientX - zug.x, ev.clientY - zug.y) < 6) return;
+    zug.an = true; ziehen = zug.daten; zug.el.classList.add("ziehen");
+    const g = zug.geist = document.createElement("div");
+    g.className = "chip"; g.textContent = zug.el.querySelector("span:not(.nr):not(.pl)")?.textContent || zug.el.textContent.replace("✕", "").trim();
+    Object.assign(g.style, { position: "fixed", pointerEvents: "none", zIndex: 50, opacity: .9, boxShadow: "0 4px 14px #000a" });
+    document.body.appendChild(g); document.body.style.cursor = "grabbing";
+  }
+  zug.geist.style.left = ev.clientX + 12 + "px"; zug.geist.style.top = ev.clientY + 8 + "px";
+  document.querySelectorAll(".cell.drop").forEach(c => c.classList.remove("drop"));
+  const z = zugZiel(ev); if (z) z.classList.add("drop");
+});
+document.addEventListener("pointerup", ev => {
+  if (!zug) return;
+  const z = zug.an && zugZiel(ev), d = zug.daten;
+  if (zug.geist) zug.geist.remove();
+  zug.el.classList.remove("ziehen"); document.body.style.cursor = "";
+  document.querySelectorAll(".cell.drop").forEach(c => c.classList.remove("drop"));
+  const warAn = zug.an; zug = null; ziehen = null;
+  if (warAn) { window.__zugEben = Date.now(); if (z && z.dataset.fcell) { if (d.startsWith("q:")) figurVerschieben(+d.slice(2), +z.dataset.fcell); else figurSetzen(d.slice(2), +z.dataset.fcell); } else if (z) { if (d.startsWith("p:")) moveSlot(d.slice(2), z.dataset.cell); else placeTrack(d.slice(2), z.dataset.cell); } }
+});
+function renderSchnell() {
+  const q = $("qSearch").value.trim().toLowerCase();
+  const list = (coll.tracks || []).filter(t => !q || (t.name + " " + t.track).toLowerCase().includes(q)).sort(nachName);
+  $("schnellListe").innerHTML = list.map(t => `<div class="chip" data-chip="${esc(t.track)}" title="${esc(t.track)} – auf einen Platz ziehen">
+    ${t.preview ? `<img src="/${esc(t.preview)}" alt="">` : ""}<span>${esc(t.name)}</span><span class="pl">${t.plaetze.length ? t.plaetze.join(", ") : ""}</span></div>`).join("")
+    || `<div class="sub">Keine Strecke gefunden.</div>`;
+  document.querySelectorAll("[data-chip]").forEach(c => ziehbar(c, "t:" + c.dataset.chip));
+}
+function renderTracks() { loadCollection(); }          // status refresh: the collection has its own API
+function trackOf(name) { return (coll.tracks || []).find(t => t.track === name) || {}; }
+function origOf(platz) { return (coll.originale || []).find(o => o.platz === platz) || null; }
+const goKnopf = k => `<button class="go" data-go="${k}" title="Diesen Platz direkt im Test-Dolphin starten – ohne Menüs (vorher den Schnellwechsel bauen)">▶ ${k}</button>`;
+function renderBoard() {
+  const head = `<div></div>` + [1, 2, 3, 4, 5].map(v => `<div class="ch">${L("Platz", "Slot")} ${v}${v <= 2 ? " · Original" : v > coll.game_max ? L(" · kommt mit dem Scroll-Menü", " · comes with the scroll menu") : ""}</div>`).join("");
+  $("board").innerHTML = head + [1, 2, 3, 4, 5, 6, 7, 8].map(r => `<div class="rh">${r} · ${esc(REGION_NAMES[r])}</div>` + [1, 2, 3, 4, 5].map(v => {
+    const k = r + "-" + v, e = coll.plaetze[k], later = v > coll.game_max ? " spaeter" : "";
+    if (!e || !e.strecke) {
+      const o = origOf(k);
+      if (o) return `<div class="cell orig" data-cell="${k}" data-orig="${esc(o.track)}" title="Originalstrecke – Klick öffnet sie im Strecken-Editor" style="${o.preview ? `background-image:url('/${esc(o.preview)}')` : ""}">
+        <span class="nr">${k}</span>${esc(o.name)}<span class="tag${o.edited ? " bearb" : ""}">${o.edited ? "bearbeitet" : "Original"}</span>${goKnopf(k)}</div>`;
+      return `<div class="cell frei${later}" data-cell="${k}"><span class="nr">${k}</span>– frei –</div>`;
+    }
+    const t = trackOf(e.strecke), ers = v <= 2 ? " ersetzt" : "";
+    return `<div class="cell belegt${later}${ers}" data-cell="${k}" title="${esc(e.strecke)}" style="${t.preview ? `background-image:url('/${esc(t.preview)}')` : ""}">
+      <span class="nr">${k}</span>${esc(e.name)}<button class="x" data-free="${k}" title="${v <= 2 ? "Platz freigeben – das Original kommt zurück (die Strecke bleibt in der Sammlung)" : "Platz freigeben (die Strecke bleibt in der Sammlung)"}">✕</button>${later ? "" : goKnopf(k)}</div>`;
+  }).join("")).join("");
+  document.querySelectorAll("[data-orig]").forEach(c => c.onclick = ev => { if (ev.target.closest("button") || Date.now() - (window.__zugEben || 0) < 400) return; api("/api/open", { what: "editor", platz: c.dataset.cell }); });
+  document.querySelectorAll(".cell.belegt").forEach(c => ziehbar(c, "p:" + c.dataset.cell));
+}
+// copies of original tracks (strecken/kopie_*, build_original_kopie.py): their home slot or X/Y/Z (3-5) of any region
+function kopieFalsch(track, platz) {
+  const k = trackOf(track).kopie;
+  if (!k || k.stammplatz === platz || +platz.split("-")[1] >= 3) return false;
+  toast(L(`Kopien von Originalstrecken können auf Platz ${k.stammplatz} (statt des Originals) oder auf einen Platz 3–5 jeder Region. Platz 1 und 2 anderer Regionen gehören deren Originalen.`,
+          `Copies of original tracks can go on slot ${k.stammplatz} (instead of the original) or on a slot 3–5 of any region. Slots 1 and 2 of other regions belong to their originals.`));
+  return true;
+}
+async function moveSlot(von, nach) {               // move an occupied slot; onto another occupied slot = swap
+  if (von === nach) return;
+  const a = coll.plaetze[von], b = coll.plaetze[nach], o = origOf(nach);
+  if (!a || !a.strecke) return;
+  if (kopieFalsch(a.strecke, nach) || (b && b.strecke && kopieFalsch(b.strecke, von))) return;
+  if ((!b || !b.strecke) && o && !confirm(L(`„${a.name}“ ersetzt auf Platz ${nach} die Originalstrecke „${o.name}“ im Kursmenü. Mit ✕ auf dem Platz kommt das Original zurück. Fortfahren?`, `“${a.name}” replaces the original track “${o.name}” on slot ${nach} in the course menu. ✕ on the slot brings the original back. Continue?`))) return;
+  const r = await api("/api/platz", { platz: nach, strecke: a.strecke, name: a.name });  // the server moves it (one slot per track)
+  if (r.ok && b && b.strecke && b.strecke !== a.strecke) await api("/api/platz", { platz: von, strecke: b.strecke, name: b.name });
+  if (r.ok) { toast(b && b.strecke ? `Getauscht: „${a.name}“ ↔ „${b.name}“` : `„${a.name}“ liegt jetzt auf Platz ${nach}`); loadCollection(); }
+}
+async function placeTrack(track, platz) {
+  if (kopieFalsch(track, platz)) return;
+  const cur = coll.plaetze[platz], o = origOf(platz);
+  if (cur && cur.strecke && cur.strecke !== track && !confirm(L(`Platz ${platz} ist mit „${cur.name}“ belegt. Ersetzen? (Die alte Strecke bleibt in der Sammlung.)`, `Slot ${platz} holds “${cur.name}”. Replace it? (The old track stays in the collection.)`))) return;
+  if ((!cur || !cur.strecke) && o && !confirm(L(`„${trackOf(track).name}“ ersetzt auf Platz ${platz} die Originalstrecke „${o.name}“ im Kursmenü. Mit ✕ auf dem Platz kommt das Original zurück. Fortfahren?`, `“${trackOf(track).name}” replaces the original track “${o.name}” on slot ${platz} in the course menu. ✕ on the slot brings the original back. Continue?`))) return;
+  const r = await api("/api/platz", { platz, strecke: track, name: trackOf(track).name });
+  if (r.ok) { toast(`„${trackOf(track).name}“ liegt jetzt auf Platz ${platz} – mit ⚡ Schnellwechsel ins Spiel bringen`); loadCollection(); }
+}
+const ORIG_HINWEIS = `<div class="orighint" style="grid-column:1/-1">Änderungen an Originalstrecken (Objekte, Schienen) kommen beim Bauen ins Spiel und ersetzen dort das Original. „Auf Original zurücksetzen“ holt den Stand aus dem Spiel zurück (der bearbeitete Stand bleibt als Sicherung erhalten).</div>`;
+function origKarte(o) {
+  return `
+    <div class="card">
+      <div class="pics">${o.preview ? `<img class="prev" src="/${esc(o.preview)}" draggable="false">` : `<div class="noimg">keine Vorschau</div>`}</div>
+      <div class="body">
+        <div class="title"><span>${esc(o.name)}</span><span class="slot">Original · ${L("Platz", "Slot")} ${o.platz}</span></div>
+        <div class="info">${esc(o.track)} · ${L("Stufe", "Stage")} ${o.stage} · ${esc(REGION[o.region])}</div>
+        ${o.ersetzt ? `<div class="warn">Im Kursmenü ersetzt durch „${esc(o.ersetzt_name || o.ersetzt)}“</div>` : ""}
+        ${o.edited ? `<div class="warn">✎ bearbeitet – kommt so ins Spiel</div>` : o.edited === false ? `<div class="ok">✓ unverändert wie im Spiel</div>` : ""}
+        ${(o.kopien || []).length ? `<div class="info">${L("Kopie als eigene Strecke", "Copy as own track")}: ${o.kopien.map(esc).join(", ")}</div>` : ""}
+      </div>
+      <div class="actions row"><button class="primary" data-origedit="${esc(o.track)}" data-platz="${o.platz}">Im Editor öffnen</button>
+        ${o.edited ? `<button data-origreset="${esc(o.track)}" data-name="${esc(o.name)}">Auf Original zurücksetzen</button>` : ""}
+        <button data-origkopie="${esc(o.track)}" title="${L("Legt eine eigene Strecke an, die auf dieser Originalstrecke aufbaut. Das Original bleibt, wie es ist.", "Creates an own track based on this original track. The original stays as it is.")}">${L("Als eigene Strecke kopieren …", "Copy as own track …")}</button></div>
+      <div class="kopiewahl" data-kopiewahl="${esc(o.track)}" hidden>
+        <label><input type="radio" name="kw_${esc(o.track)}" value="mit" checked> ${L("mit meinen Änderungen", "with my changes")}${o.edited === false ? ` <span class="sub">${L("(es gibt noch keine – gleich wie frisch)", "(there are none yet – same as fresh)")}</span>` : ""}</label>
+        <label><input type="radio" name="kw_${esc(o.track)}" value="frisch"> ${L("frisch aus dem Spiel", "fresh from the game")}</label>
+        <div class="sub">${L(`Die Kopie kann auf Platz ${o.platz} liegen und ersetzt dort das Original im Kursmenü, oder auf einem Platz 3–5 jeder Region – dann bleibt das Original erhalten.`,
+          `The copy can be on slot ${o.platz}, where it replaces the original in the course menu, or on a slot 3–5 of any region – then the original stays.`)}</div>
+        <div class="row"><button class="primary" data-kopiego="${esc(o.track)}" data-name="${esc(o.name)}">${L("Kopie anlegen", "Create copy")}</button>
+          <button data-kopiezu="${esc(o.track)}">${L("Abbrechen", "Cancel")}</button></div>
+      </div>
+    </div>`;
+}
+function rezeptKnopf(s) {                            // 13.12.: every track, with the reason when it cannot be saved
+  const r = s.rezept || { ok: true };
+  const art = { baukasten: L("Baukasten", "construction kit"), import: L("Spiel-Import", "game import") }[r.art] || "";
+  if (!r.ok) return `<button disabled title="${esc(L(r.grund, r.grund_en))}">${L("Bauanleitung speichern", "Save recipe")}</button>`;
+  return `<button data-rezept="${esc(s.track)}" data-name="${esc(s.name)}" title="${esc(L("Speichert nur deine eigene Arbeit und eine Liste der benötigten Spieldateien – ohne Spieldaten, zum Weitergeben", "Saves only your own work and a list of the game files it needs – no game data, for sharing") + (art ? " · " + L("Art: ", "kind: ") + art : ""))}">${L("Bauanleitung speichern", "Save recipe")}</button>`;
+}
+function eigeneKarte(s) {
+  const opt = (r, v) => `<option value="${r}-${v}">${r}-${v} · ${esc(REGION[r])}${coll.plaetze[r + "-" + v] ? " (belegt)" : v <= 2 ? " (ersetzt " + esc((origOf(r + "-" + v) || {}).name || "Original") + ")" : ""}</option>`;
+  const k = s.kopie;
+  const opts = [1, 2, 3, 4, 5, 6, 7, 8].flatMap(r => [1, 2, 3, 4, 5].filter(v => !k || v >= 3 || r + "-" + v === k.stammplatz).map(v => opt(r, v))).join("");
+  return `
+    <div class="card" data-drag="${esc(s.track)}">
+      <div class="pics">${s.preview ? `<img class="prev" src="/${esc(s.preview)}?t=${Date.now()}" draggable="false">` : `<div class="noimg">keine Vorschau</div>`}</div>
+      <div class="body">
+        <div class="title"><span>${esc(s.name)}</span><span class="slot">${s.plaetze.length ? L("Platz ", "Slot ") + s.plaetze.join(", ") : L("ohne Platz", "no slot")}</span></div>
+        <div class="info">${esc(s.track)} · ${s.region ? esc(REGION[s.region]) + " · " : ""}≈ ${s.length} m · ${L("geändert", "changed")} ${esc(s.mtime)}</div>
+        <div class="info">${s.info.map(x => esc(infoEn(x))).join(" · ")}</div>
+        <div class="beschr"><label>${L("Beschreibung im Kursmenü", "Course menu description")}
+          <input data-beschr="${esc(s.track)}" value="${esc(s.beschreibung || "")}" maxlength="${BESCHR_MAX}" placeholder="English, shown in the course menu"
+            title="${esc(L("Englischer Text, den das Kursmenü zu dieser Strecke zeigt – er gehört zur Strecke und wandert mit, egal auf welchem Platz sie liegt. Nur ASCII. Ab 40 Zeichen bricht das Spiel in eine zweite Zeile um, mehr als zwei Zeilen gibt es nicht – also am besten höchstens 80 Zeichen. Leer = kein Hilfekasten im Kursmenü. Enter oder Feld verlassen = speichern.", "English text the course menu shows for this track – it belongs to the track and moves with it, whatever slot it is on. ASCII only. From 40 characters the game wraps to a second line, there are no more than two lines – so best at most 80 characters. Empty = no help box in the course menu. Enter or leaving the field = save."))}"></label><span class="hint" data-beschr-zahl="${esc(s.track)}">${beschrZahl(s.beschreibung || "")}</span></div>
+        ${k ? `<div class="info">${L(`Kopie einer Originalstrecke (Stufe ${k.stufe}) · auf Platz ${k.stammplatz} oder einem Platz 3–5 jeder Region`, `Copy of an original track (stage ${k.stufe}) · on slot ${k.stammplatz} or a slot 3–5 of any region`)}</div>` : ""}
+        ${s.warn.length ? s.warn.map(w => `<div class="warn">⚠ ${esc(infoEn(w))}</div>`).join("") : `<div class="ok">✓ ${L("Prüfung ohne Befund", "Check without findings")}</div>`}
+      </div>
+      <div class="actions row"><button class="primary" data-edit="${esc(s.track)}">Im Editor öffnen</button>
+        ${s.rebuild ? `<button data-rebuild="${esc(s.track)}" data-name="${esc(s.name)}" title="Strecke aus Kurslinie, Editor-Änderungen und Modellen neu backen">Neu bauen</button>` : ""}
+        ${rezeptKnopf(s)}
+        <select data-place="${esc(s.track)}"><option value="">Auf Platz legen …</option>${opts}</select></div>
+    </div>`;
+}
+// user 2026-12-07 "Die Standard Strecken stehen auch nicht in der Streckenliste": "alle Strecken" = own tracks
+// and the originals together, alphabetical; "Originalstrecken" = only those, "ohne Platz"/"auf einem Platz" = own
+function renderCollection() {
+  const q = $("fSearch").value.trim().toLowerCase(), reg = +$("fRegion").value, pl = $("fPlaced").value;
+  const passt = x => (!q || (x.name + " " + x.track).toLowerCase().includes(q)) && (!reg || x.region === reg);
+  const eigene = pl === "original" ? [] : (coll.tracks || []).filter(t => passt(t) && (!pl || (pl === "frei") === !t.plaetze.length));
+  // plan 9 (13.12.): an original with an editable copy is not listed any more - the copy is edited instead
+  const orig = pl && pl !== "original" ? [] : (coll.originale || []).filter(o => passt(o) && !(o.kopien || []).length);
+  const alle = [...eigene.map(s => ({ name: s.name, html: eigeneKarte(s) })), ...orig.map(o => ({ name: o.name, html: origKarte(o) }))].sort(nachName);
+  $("fCount").textContent = pl === "original" ? L(`${orig.length} von ${(coll.originale || []).length} Originalstrecken`, `${orig.length} of ${(coll.originale || []).length} original tracks`)
+    : L(`${eigene.length} von ${(coll.tracks || []).length} eigenen Strecken`, `${eigene.length} of ${(coll.tracks || []).length} own tracks`) + (pl ? "" : L(` · ${orig.length} Originalstrecken`, ` · ${orig.length} original tracks`));
+  $("tracks").innerHTML = (orig.length ? ORIG_HINWEIS : "") + alle.map(x => x.html).join("");
+  document.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => {
+    const t = trackOf(b.dataset.edit); api("/api/open", t.plaetze.length ? { what: "editor", platz: t.plaetze[0] } : { what: "editor", strecke: t.track });
+  });
+  document.querySelectorAll("[data-place]").forEach(sel => sel.onchange = () => { if (sel.value) placeTrack(sel.dataset.place, sel.value); sel.value = ""; });
+  document.querySelectorAll("[data-origedit]").forEach(b => b.onclick = () => {
+    const o = (coll.originale || []).find(x => x.track === b.dataset.origedit);
+    api("/api/open", o && !o.ersetzt ? { what: "editor", platz: o.platz } : { what: "editor", strecke: b.dataset.origedit });
+  });
+  document.querySelectorAll("[data-origkopie]").forEach(b => b.onclick = () => {
+    const w = document.querySelector(`[data-kopiewahl="${CSS.escape(b.dataset.origkopie)}"]`); w.hidden = !w.hidden;
+  });
+  document.querySelectorAll("[data-kopiezu]").forEach(b => b.onclick = () => { document.querySelector(`[data-kopiewahl="${CSS.escape(b.dataset.kopiezu)}"]`).hidden = true; });
+  document.querySelectorAll("[data-kopiego]").forEach(b => b.onclick = async () => {
+    const tr = b.dataset.kopiego, frisch = (document.querySelector(`input[name="kw_${CSS.escape(tr)}"]:checked`) || {}).value === "frisch";
+    b.disabled = true;
+    const r = await api("/api/job", { job: "original_kopie", track: tr, name: b.dataset.name, frisch });
+    b.disabled = false;
+    if (r.id) {
+      curJob = r.id; toast(L(`Kopie „${r.ordner}“ wird angelegt …`, `Creating copy “${r.ordner}” …`)); refreshJobs(); pollLog();
+      const warte = async (n) => { const j = await api("/api/job?id=" + r.id); if (j.state === "läuft" && n) return setTimeout(() => warte(n - 1), 1000);
+        if (j.state === "fertig") toast(L(`Kopie „${r.ordner}“ ist angelegt. Sie steht jetzt in der Streckenliste.`, `Copy “${r.ordner}” created. It is now in the track list.`));
+        loadCollection(); };
+      setTimeout(() => warte(120), 1000);
+    }
+  });
+  document.querySelectorAll("[data-origreset]").forEach(b => b.onclick = async () => {
+    if (!confirm(L(`„${b.dataset.name}“ auf den Stand des Spiels zurücksetzen? Objekte, Schienen und Kurslinie kommen aus dem Spiel, deine Änderungen bleiben als Sicherung in .versionen.`, `Reset “${b.dataset.name}” to the game's state? Objects, rails and course line come from the game; your changes stay as a backup in .versionen.`))) return;
+    const r = await api("/api/job", { job: "original_zuruecksetzen", track: b.dataset.origreset, name: b.dataset.name });
+    if (r.id) { toast("Wird zurückgesetzt …"); refreshJobs(); }
+  });
+}
+const REDUMP_SEITE = "http://redump.org/downloads/";
+function renderRedump(r) {             // the disc list is not shipped (user 13.12.): explain it, link, load it
+  if (!r) return;
+  const knopf = `<button id="redumpBtn">${L("Disc-Liste laden …", "Load disc list …")}</button>`;
+  $("redumpBox").innerHTML = r.da
+    ? `${L("Disc-Liste (Redump)", "Disc list (Redump)")}: ${r.eintraege} ${L("GameCube-Discs", "GameCube discs")} <span class="sub">${esc(r.quelle || "")}</span> ${knopf}`
+    : `<div>ℹ ${L("Disc-Liste von Redump nicht geladen.", "Redump disc list not loaded.")}</div>
+       <div><b>${L("Für die mitgelieferten Strecken wird die Disc-Liste nicht benötigt, für Community-Strecken aus weiteren Spielen aber schon.",
+                   "The disc list is not needed for the included tracks, but it is required for community tracks based on other games.")}</b></div>
+       <div>${L("BOOST kennt die Original-Discs der mitgelieferten Strecken selbst. Eine andere GameCube-Disc gilt ohne die Liste als veränderte Disc, und Bauanleitungen, die dieses Spiel brauchen, finden es dann nicht. BOOST liefert die Liste nicht mit und lädt nichts selbst herunter.",
+                "BOOST knows the original discs of the included tracks itself. Without the list any other GameCube disc counts as a modified disc, and recipes that need that game will not find it. BOOST does not ship the list and downloads nothing itself.")}</div>
+       <div>${L("So geht es: auf", "How: on")} <a href="${REDUMP_SEITE}" target="_blank" rel="noopener">redump.org/downloads</a> ${L("bei „Nintendo - GameCube“ das Datfile herunterladen, dann", "download the datfile of “Nintendo - GameCube”, then")} ${knopf} ${L("und die Datei (.zip oder .dat) wählen.", "and choose the file (.zip or .dat).")}</div>`;
+  $("redumpBtn").onclick = () => $("redumpFile").click();
+}
+$("redumpFile").onchange = async () => {
+  const f = $("redumpFile").files[0]; $("redumpFile").value = ""; if (!f) return;
+  const r = await (await fetch("/api/redump/laden", { method: "POST", body: f })).json();
+  if (r.error) { toast(L(r.error, r.error_en || r.error)); return; }
+  toast(L(`Disc-Liste geladen: ${r.eintraege} GameCube-Discs`, `Disc list loaded: ${r.eintraege} GameCube discs`)); refresh();
+};
+function renderMusic(m) {
+  $("musicInfo").textContent = m.leer ? L("Noch keine Musik zugeordnet – im Musik-Editor festlegen", "No music assigned yet – set it in the music editor")
+    : m.error ? L(m.error, m.error_en || m.error)
+    : L(`${m.slots} Musikplätze belegt`, `${m.slots} music slots assigned`)      // 17.12.: titles/game names only matter for the HD course pictures
+      + (m.titled ? L(` · ${m.titled} mit Liedtitel für die HD-Kursbilder`, ` · ${m.titled} with a song title for the HD course pictures`) : "");
+}
+function renderHd(h) {
+  if (!h.ok) { $("hdStat").innerHTML = `<div class="warn">${L("Dolphin-Texturordner nicht gefunden.", "Dolphin texture folder not found.")}</div>`; return; }
+  $("hdStat").innerHTML = h.gesamt ? [[L("Texturen in beiden ISOs", "textures in both ISOs"), h.gesamt], [L("aus Paketen/eigenen", "from packs/own"), h.schon_hd], [L("KI-vergrößert", "AI upscaled"), h.ki], [L("ohne HD", "without HD"), h.ohne_hd]]
+    .map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join("") : `<div class="sub">${L("Noch kein Gesamtabgleich gelaufen.", "No full comparison has run yet.")}</div>`;
+  $("hdPacks").textContent = L("Ordner: ", "Folder: ") + (h.dir_anzeige || h.dir) + L(" · Pakete: ", " · Packs: ") + h.packs.join(", ");
+}
+const JOB_EN = [[/^ISO bauen/, "Build ISO"], [/^Schnellwechsel/, "Quick swap"], [/^Figuren-Vorschau berechnen/, "Compute character preview"],
+  [/^ROM umwandeln/, "Convert ROM"], [/^Spiel einlesen/, "Read in game"], [/^Bauanleitungen bauen: (\d+) Strecken/, "Build recipes: $1 tracks"], [/^Bauanleitung bauen/, "Build recipe"], [/^Alle Texturen in HD/, "All textures in HD"],
+  [/^Minikarten erzeugen/, "Make minimaps"], [/^HD-Streckenbilder/, "HD track pictures"],
+  [/^Alle Bauanleitungen speichern \(Strecken auf Menüplätzen\)/, "Save all recipes (tracks on menu slots)"], [/^Als eigene Strecke kopieren/, "Copy as own track"],
+  [/^Auf Original zurücksetzen/, "Reset to original"], [/^Auto-Wände vorschlagen/, "Suggest auto walls"], [/^Bauanleitung speichern/, "Save recipe"],
+  [/^CPU-Testlauf: (\d+) Strecke\(n\)/, "CPU test run: $1 track(s)"], [/^ISO-Fingerabdruck/, "ISO fingerprint"], [/^Modelle importieren \((\d+) Datei(en)?\)/, "Import models ($1 file(s))"],
+  [/^Neu vorschlagen/, "Suggest again"], [/^Neue Strecke bauen/, "Build new track"], [/^Originalstrecken als bearbeitbare Kopien anlegen/, "Create original tracks as editable copies"],
+  [/^Schnellstart/, "Quick start"], [/^Strecke neu bauen/, "Rebuild track"], [/^Testfahrt aufzeichnen/, "Record test drive"]];
+function jobTitel(t) {                              // job titles come from the server in German (17.12.)
+  if (!_EN || !t) return t;
+  for (const [re, en] of JOB_EN) if (re.test(t)) return t.replace(re, en).replace(/\(Future\)/, "(Future)").replace(/\+ HD$/, "+ HD");
+  return t;
+}
+const LOG_EN = [[/^HD-Texturen nicht erzeugt \(Kästchen in BOOST\)/, "HD textures not made (box in BOOST)"], [/^ISO bauen – fertig/, "Build ISO – done"],
+  [/^Schnellwechsel – fertig/, "Quick swap – done"], [/^Bauzeit:/, "Build time:"], [/\| gesamt /, "| total "]];
+const INFO_EN = [[/ Dreiecke$/, " triangles"], [/ Materialien$/, " materials"], [/ Objekte$/, " objects"], [/ Schienen$/, " rails"], [/ Pfadfahrten$/, " path rides"],
+  [/^Abschnittsstrecke$/, "point-to-point track"], [/^Rundkurs$/, "circuit"]];
+INFO_EN.push([/^Strecke nicht gebaut \((.+)\)$/, "Track not built ($1)"], [/^(\d+) Objekte > (\d+) \(Spiel lädt nicht alle\)$/, "$1 objects > $2 (the game does not load all)"],
+  [/^(\d+) Dreiecke - Ladezeit\/Speicher prüfen$/, "$1 triangles – check loading time/memory"], [/^keine Kurslinie$/, "no course line"]);
+function infoEn(x) { if (!_EN) return x; for (const [re, en] of INFO_EN) x = x.replace(re, en); return x; }
+LOG_EN.push([/gleich wie beim Absender/g, "same as the sender's"], [/^Strecke (.+) gebaut: level\.bin/, "Track $1 built: level.bin"], [/WEICHT AB/g, "DIFFERS"],
+  [/^Bauanleitung (\d+)\/(\d+)/, "Recipe $1/$2"], [/bitte selbst auf einen Platz ziehen/g, "please drag it onto a slot yourself"], [/ – Platz (\S+) belegt/g, " – slot $1 taken"]);
+function logZeile(z) { if (!_EN) return z; for (const [re, en] of LOG_EN) z = z.replace(re, en); return z; }
+function jobZustand(st) {                           // the state words come from the server in German
+  return L(st, { "läuft": "running", "fertig": "done", "abgebrochen": "cancelled", "unterbrochen": "interrupted", "Fehler": "error" }[st] || st.replace("Fehler", "error"));
+}
+function lebenszeichen(j) {                          // laptop finding 6: does the job still work?
+  const still = Math.max(0, Math.round(Date.now() / 1000 - (j.letzt || j.start)));
+  const cpu = j.cpu == null ? "" : L(` · CPU ${j.cpu} % (aller Kerne)`, ` · CPU ${j.cpu} % (all cores)`);
+  const ruhig = j.cpu != null && j.cpu < 1 && still > 60;
+  return (ruhig ? L("keine Rechenlast", "no CPU load") : L("arbeitet", "working")) + cpu +
+    L(` · letzte Ausgabe vor ${still} s`, ` · last output ${still} s ago`);
+}
+const NEU_LADEN = /^(convert|original_|kopie_|kopien$|bauanleitung_import|spiel_|import$|rebuild_)/;   // jobs that change tracks or slots
+let jobVorher = null;
+function nachAuftragNeuLaden(jobs) {                  // user 13.12.: originals on X-1/X-2 only showed after a page reload
+  const jetzt = {};
+  for (const j of jobs) jetzt[j.id] = j.state;
+  const fertig = jobVorher ? jobs.filter(j => jobVorher[j.id] === "läuft" && j.state !== "läuft") : [];
+  jobVorher = jetzt;
+  if (fertig.some(j => NEU_LADEN.test(j.name || ""))) loadCollection();
+  if (fertig.some(j => /^spiel_/.test(j.name || ""))) spieleZeigen();
+}
+function renderJobs(jobs) {
+  nachAuftragNeuLaden(jobs);
+  $("jobs").innerHTML = jobs.slice().reverse().map(j => {
+    const cls = j.state === "läuft" ? "läuft" : j.state === "fertig" ? "fertig" : "fehler";
+    const dur = Math.round(((j.end || Date.now() / 1000) - j.start));
+    return `<div class="job ${j.id === curJob ? "sel" : ""}" data-job-id="${j.id}"><span class="st ${cls}">${esc(jobZustand(j.state))}</span><span>${esc(jobTitel(j.title))}</span><span class="sub">${dur} s${j.state === "läuft" ? " · " + esc(lebenszeichen(j)) : ""}${j.alt ? " · " + esc(L("vor dem Neustart", "before the restart")) : ""}</span></div>`;
+  }).join("");
+  clearTimeout(renderJobs.t);                          // while something runs: refresh the sign of life every 3 s
+  if (jobs.some(j => j.state === "läuft")) renderJobs.t = setTimeout(refreshJobs, 3000);
+  document.querySelectorAll("[data-job-id]").forEach(e => e.onclick = () => { curJob = e.dataset.jobId; pollLog(); });
+}
+async function refresh() {
+  status = await api("/api/status");
+  $("proj").textContent = status.project;
+  $("ver").textContent = status.version ? "v" + status.version : "";
+  renderRoms(status.roms); renderWerkzeuge(status.werkzeuge); renderCloud(status.cloud, status.project);
+  if ($("hdBox") && document.activeElement !== $("hdBox")) $("hdBox").checked = !!(status.config || {}).hd_texturen;
+  if ($("bannerAutor") && document.activeElement !== $("bannerAutor")) $("bannerAutor").value = (status.config || {}).banner_maker || ""; renderTracks(status.slots); renderMusic(status.music); renderRedump(status.redump); renderHd(status.hd); renderJobs(status.jobs); renderSchnellAlt(status.schnell);
+}
+async function pollLog() {
+  if (!curJob) return;
+  const j = await api("/api/job?id=" + curJob);
+  const el = $("log"), atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 20;
+  el.textContent = (j.log || []).map(logZeile).join("\n") || "…";
+  if (atEnd) el.scrollTop = el.scrollHeight;
+  if (j.state !== "läuft") {
+    const ab = /^bauanleitung/.test(j.name || "") && (j.log || []).find(z => /^ABBRUCH:/.test(z));
+    if (ab && j.state !== "fertig") toast((/import/.test(j.name) ? L("Bauanleitung nicht geladen: ", "Recipe not loaded: ") : L("Bauanleitung nicht gespeichert: ", "Recipe not saved: ")) + ab.replace(/^ABBRUCH:\s*/, ""));
+    if (j.name === "bauanleitung_import_mehrere") rzZusammenfassung(j);
+    refreshJobs(); return;
+  }
+  setTimeout(pollLog, 1000);
+}
+// ---------------------------------------------------------------- part 2: CPU test run
+const CPU_ART = { absturz: ["Absturz (vom Spiel zurückgesetzt)", "Crash (reset by the game)"], unter_boden: ["Unter dem Boden", "Below the floor"],
+  haengt: ["Hängt fest", "Stuck"], abseits: ["Weit weg von der Kurslinie", "Far from the course line"],
+  runde_kurz: ["Runde auffällig kurz", "Lap suspiciously short"], runde_lang: ["Runde auffällig lang", "Lap suspiciously long"],
+  nicht_im_ziel: ["Nicht ins Ziel gekommen", "Did not finish"], eingefroren: ["Spiel eingefroren", "Game froze"],
+  dolphin_absturz: ["Dolphin abgestürzt", "Dolphin crashed"], laden: ["Strecke lädt nicht", "Track does not load"] };
+let cpuWahl = null, cpuOffen = {};
+function renderCpuWahl() {
+  const belegt = Object.entries(coll.plaetze || {}).filter(([k, e]) => e && e.strecke).sort(([a], [b]) => a.localeCompare(b));
+  if (!cpuWahl) cpuWahl = new Set(belegt.map(([k]) => k));
+  $("cpuWahl").innerHTML = belegt.map(([k, e]) => `<label><input type="checkbox" data-cpu="${k}" ${cpuWahl.has(k) ? "checked" : ""}> ${k} ${esc(e.name || e.strecke)}</label>`).join("")
+    || `<span class="sub">${L("Noch keine eigene Strecke auf einem Platz.", "No own track on a slot yet.")}</span>`;
+}
+function cpuZeit(t) { const m = Math.floor(t / 60), s = Math.round(t - 60 * m); return m + ":" + (s < 10 ? "0" : "") + s; }
+async function loadCpu() {
+  const r = await api("/api/cpu_testlauf"), d = r.ergebnis;
+  $("cpuStart").disabled = r.laeuft;
+  if (!d) { $("cpuErgebnis").innerHTML = `<div class="sub">${L("Noch kein Testlauf.", "No test run yet.")}</div>`; return r.laeuft; }
+  const kopf = `<div class="sub" style="margin-bottom:4px">${L("Letzter Testlauf", "Last test run")} ${esc(d.start.slice(8, 10) + "." + d.start.slice(5, 7) + ". " + d.start.slice(11, 16).replace("-", ":"))} · ${d.basis.toUpperCase()} · ${d.fahrer} ${L("Fahrer", "riders")} · ${d.runden} ${L("Runden", "laps")} · ${d.ergebnisse.length}/${d.plaetze.length} ${L("Strecken", "tracks")}${d.fertig ? "" : " · " + L("läuft …", "running …")}</div>`;
+  $("cpuErgebnis").innerHTML = kopf + d.ergebnisse.map((e, i) => {
+    const n = Object.values(e.fehler || {}).reduce((a, b) => a + b, 0), gut = e.ende === "ziel";
+    const zaehl = Object.entries(e.fehler || {}).map(([k, v]) => `${v}× ${esc(L(...(CPU_ART[k] || [k, k])))}`).join(", ");
+    const liste = (e.liste || []).map((f, j) => `<li data-cpuf="${i}:${j}">${cpuZeit(f.t)} · ${esc(L(...(CPU_ART[f.art] || [f.art, f.art])))} – ${esc(f.info)}</li>`).join("");
+    return `<div class="cpures"><div class="kopf" data-cpuk="${i}"><b>${esc(e.platz)} ${esc(e.name || "")}</b>
+      <span class="${gut ? "ok" : "bad"}">${gut ? L("im Ziel", "finished") : esc(L(...(CPU_ART[e.ende] || [e.ende, e.ende])))}</span>
+      ${e.dauer ? `<span class="sub">${L("Rennzeit", "race time")} ${cpuZeit(e.dauer)} (${L("echt", "real")} ${cpuZeit(e.echt_s || 0)})${(e.runden_p1 || []).length ? " · " + L("Runden", "laps") + " " + e.runden_p1.map(cpuZeit).join(" / ") : ""}</span>` : ""}
+      <span class="${n ? "warn2" : "ok"}">${n ? n + " " + L("Fehler", "errors") + ": " + zaehl : L("keine Fehler", "no errors")}</span></div>
+      ${n && cpuOffen[i] ? `<ul>${liste}</ul>` : ""}</div>`;
+  }).join("");
+  window.__cpu = d;
+  return r.laeuft;
+}
+let cpuTimer = null;
+function cpuBeobachten() { clearTimeout(cpuTimer); cpuTimer = setTimeout(async () => { if (await loadCpu()) cpuBeobachten(); }, 3000); }
+document.addEventListener("change", e => { const c = e.target.closest("[data-cpu]"); if (!c) return; c.checked ? cpuWahl.add(c.dataset.cpu) : cpuWahl.delete(c.dataset.cpu); });
+document.addEventListener("click", async e => {
+  const k = e.target.closest("[data-cpuk]"); if (k) { cpuOffen[k.dataset.cpuk] = !cpuOffen[k.dataset.cpuk]; loadCpu(); return; }
+  const f = e.target.closest("[data-cpuf]");
+  if (f) {
+    const [i, j] = f.dataset.cpuf.split(":").map(Number), r = window.__cpu.ergebnisse[i], x = r.liste[j];
+    api("/api/open", { what: "editor", platz: r.platz, ziel: x.p, fahrt: (r.datei || "").split("/").pop() });
+    toast(L("Strecken-Editor öffnet an der Stelle …", "Track editor opens at the spot …")); return;
+  }
+  if (e.target.id === "cpuAlle" || e.target.id === "cpuKeine") {
+    e.preventDefault(); cpuWahl = e.target.id === "cpuAlle" ? new Set(Object.entries(coll.plaetze || {}).filter(([k, v]) => v && v.strecke).map(([k]) => k)) : new Set(); renderCpuWahl(); return;
+  }
+  if (e.target.id === "cpuStart") {
+    const plaetze = [...cpuWahl].sort();
+    if (!plaetze.length) { toast(L("Keine Strecke angehakt.", "No track ticked.")); return; }
+    const r = await api("/api/job", { job: "cpu_testlauf", plaetze, runden: +$("cpuRunden").value, fahrer: +$("cpuFahrer").value, base: $("goBase").value });
+    if (r.id) { curJob = r.id; cpuOffen = {}; toast(L("CPU-Testlauf gestartet: ", "CPU test run started: ") + plaetze.length + L(" Strecke(n)", " track(s)")); refreshJobs(); pollLog(); setTimeout(cpuBeobachten, 2000); }
+    else if (r.error) toast(r.error);
+  }
+  if (e.target.id === "cpuStop") { await api("/api/job", { job: "cpu_testlauf_stop" }); toast(L("Testlauf endet nach der aktuellen Strecke", "Test run stops after the current track")); }
+});
+async function refreshJobs() { const s = await api("/api/status"); status = s; renderJobs(s.jobs); renderRoms(s.roms); renderHd(s.hd); renderTracks(s.slots); renderSchnellAlt(s.schnell); }
+// quick swap folder older than the course menu (user 14.12.: "Ja, bitte einbauen.") - a hint only, nothing starts by itself
+function renderSchnellAlt(st) {
+  const box = $("schnellAlt"); if (!box) return;
+  const LL = (de, en) => (window.BoostLang && BoostLang.get() === "en") ? en : de;
+  const was = { platz: LL("Platzbelegung", "slot assignment"), musik: LL("Musik", "music"), bild: LL("Menübilder", "menu pictures") };
+  box.innerHTML = Object.entries(st || {}).filter(([_b, x]) => x.gebaut && x.veraltet).map(([b, x]) => {
+    const name = b === "future" ? "Future" : "US";
+    return `<div class="warn">⚠ ${LL(`Schnellordner ${name} veraltet (Stand ${esc(x.stand)}): ${x.gruende.map(g => was[g]).join(", ")} seitdem geändert – im Spiel stehen noch alte Namen, Bilder oder Lieder. Bitte ⚡ Schnellwechsel ${name}.`,
+      `Quick swap folder ${name} is out of date (from ${esc(x.stand)}): ${x.gruende.map(g => was[g]).join(", ")} changed since – the game still shows old names, pictures or songs. Please run ⚡ Quick swap ${name}.`)}</div>`;
+  }).join("");
+}
+
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.open) api("/api/open", { what: b.dataset.open });
+  if (b.dataset.folder) api("/api/open", { what: "folder", folder: b.dataset.folder });
+  if (b.dataset.file) api("/api/open", { what: "datei", file: b.dataset.file });
+  if (b.dataset.free) { e.stopPropagation(); const r = await api("/api/platz", { platz: b.dataset.free, strecke: "" }); if (r.ok) { toast("Platz " + b.dataset.free + " ist frei"); loadCollection(); } return; }
+  if (b.dataset.dolphin) {
+    const rec = !!b.dataset.schnell && $("recDrive").checked;
+    const r = await api("/api/open", { what: "dolphin", base: b.dataset.dolphin, schnell: !!b.dataset.schnell, aufzeichnen: rec });
+    if (r.ok) { toast(rec ? L("Dolphin startet … Testfahrt wird aufgezeichnet (Start = Markierung)", "Dolphin starting … test drive is recorded (Start = marker)") : "Dolphin startet …"); refreshJobs(); }
+  }
+  if (b.dataset.go) {
+    e.stopPropagation();
+    const r = await api("/api/job", { job: "schnellstart", platz: b.dataset.go, base: $("goBase").value });
+    if (r.id) { curJob = r.id; toast(L("Schnellstart ", "Quick start ") + b.dataset.go + L(" – Test-Dolphin startet …", " – test Dolphin starting …")); refreshJobs(); pollLog(); }
+    else if (r.error) toast(r.error);
+    return;
+  }
+  if (b.id === "dolStop") { const r = await api("/api/job", { job: "dolphin_stop" }); toast(r.error || r.meldung); return; }
+  if (b.id === "recStop") { await api("/api/job", { job: "testfahrt_stop" }); toast(L("Aufzeichnung wird gespeichert und beendet", "Recording is saved and stopped")); setTimeout(refreshJobs, 1500); }
+  if (b.dataset.rebuild) {
+    const r = await api("/api/job", { job: "rebuild", track: b.dataset.rebuild, name: b.dataset.name });
+    if (r.id) { curJob = r.id; toast("Neubau gestartet: " + b.dataset.name + " – danach die ISO bauen"); refreshJobs(); pollLog(); }
+  }
+  if (b.dataset.rezept) {
+    const r = await api("/api/job", { job: "bauanleitung_export", track: b.dataset.rezept, name: b.dataset.name });
+    if (r.id) { curJob = r.id; toast(L("Bauanleitung wird gespeichert: ", "Saving recipe: ") + b.dataset.name); refreshJobs(); pollLog(); }
+    else if (r.error) toast(r.error);
+  }
+  if (b.dataset.convert) {
+    if (!confirm(L("ROM entpacken und Originalstrecken, Modelle und Texturen in die Bibliothek übernehmen? Das dauert einige Minuten.", "Unpack the ROM and take the original tracks, models and textures into the library? This takes a few minutes."))) return;
+    const r = await api("/api/job", { job: "convert", base: b.dataset.convert });
+    if (r.id) { curJob = r.id; toast("Umwandlung gestartet"); refreshJobs(); pollLog(); }
+  }
+  if (b.dataset.job) {
+    const r = await api("/api/job", { job: b.dataset.job });
+    if (r.id) { curJob = r.id; toast("Gestartet: " + b.textContent); refreshJobs(); pollLog(); }
+  }
+});
+// ---- recipes (*.boost): drop or choose a file -> check list -> build
+const L = (de, en) => (window.BoostLang && BoostLang.get() === "en") ? en : de;
+async function rzUpload(file) {
+  if (!file || !/\.boost$/i.test(file.name)) { toast(L("Nur Bauanleitungen (*.boost)", "Recipes (*.boost) only")); return; }
+  const res = await fetch("/api/bauanleitung/hochladen?name=" + encodeURIComponent(file.name) + "&lang=" + L("de", "en"), { method: "POST", body: file });
+  const r = await res.json(), box = $("rzBox");
+  box.style.display = "block";
+  if (r.error) { box.innerHTML = `<div class="warn">⚠ ${esc(r.error)}</div>`; return; }
+  const list = (t, a) => a.length ? `<div>${t}:</div><ul>${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  box.innerHTML = `<b>${L("Bauanleitung", "Recipe")}: ${esc(r.strecke)}</b> <span class="sub">(${esc(r.erstellt || "")})</span>
+    <div>${L(`benötigt ${r.benoetigt} Spieldateien · vorhanden ${r.vorhanden} · andere Version ${r.andere_version.length} · fehlt ${r.fehlt.length}`,
+      `needs ${r.benoetigt} game files · present ${r.vorhanden} · other version ${r.andere_version.length} · missing ${r.fehlt.length}`)}</div>
+    ${r.platz ? `<div id="rzPlatz1">${platzText(r.platz, false)}</div>` : ""}
+    ${(r.spiele || []).length ? `<div>${L("Benötigte Spiele", "Games needed")}: ${r.spiele.map(x => esc(x.text)).join(", ")}</div>` : ""}
+    ${(r.spiele_fehlen || []).map(x => `<div class="warn">⚠ ${L(`Für diese Strecke brauchst du ${esc(x.text)}`, `This track needs ${esc(x.text)}`)}
+      <span class="sub">(${x.dateien} ${L("Dateien fehlen", "files missing")})</span></div>`).join("")}
+    ${(r.fremde_strecken || []).map((f, k) => f.vorhanden ? "" : `<div class="warn">⚠ ${esc(L(r.fremde_texte.de[k], r.fremde_texte.en[k]))}</div>`).join("")}
+    ${(r.spiele_anders || []).map(x => `<div>${L(`Andere Fassung von ${esc(x.text)} – das Ergebnis kann abweichen (wird am Ende geprüft)`,
+      `Other version of ${esc(x.text)} – the result may differ (checked at the end)`)}</div>`).join("")}
+    ${r.fehlt.length ? `<div class="warn">${L("Erst die fehlenden Spiele im Reiter „Bibliothek“ einlesen, dann die Bauanleitung erneut laden.",
+      "First read the missing games in the “Library” tab, then load the recipe again.")}</div>` : `
+    <div class="row" style="margin-top:8px">${r.ordner_belegt ? `<label><input type="checkbox" id="rzErs" checked> ${L(`„${esc(r.strecke)}“ gibt es schon – durch diese Fassung ersetzen`, `“${esc(r.strecke)}” exists – replace it with this version`)}</label>
+      <span id="rzNeu" style="display:none">${L("neuer Name:", "new name:")} <input id="rzName" value="${esc(r.strecke)}_2" style="width:200px"></span>` : ""}
+      <button class="primary" id="rzGo">Strecke bauen</button><button id="rzNo">Abbrechen</button></div>`}`;
+  const no = $("rzNo"); if (no) no.onclick = () => box.style.display = "none";
+  const ers = $("rzErs"); if (ers) ers.onchange = () => { $("rzNeu").style.display = ers.checked ? "none" : "";
+    if ($("rzPlatz1")) $("rzPlatz1").innerHTML = platzText(r.platz, !ers.checked); };
+  const go = $("rzGo"); if (go) go.onclick = async () => {
+    const ersetzen = !!($("rzErs") && $("rzErs").checked);
+    const r2 = await api("/api/job", { job: "bauanleitung_import", datei: r.datei, ersetzen,
+                                       ordner: (!ersetzen && $("rzName")) ? $("rzName").value.trim() : "" });
+    if (r2.id) { curJob = r2.id; box.style.display = "none"; toast(L("Strecke wird aus der Bauanleitung gebaut", "Building the track from the recipe")); refreshJobs(); pollLog(); }
+    else if (r2.error) toast(r2.error);
+  };
+}
+// several recipes at once (user 13.12., laptop): files or a whole folder -> overview -> one job -> summary
+async function rzDateien(files) {
+  files = [...files];
+  const boost = files.filter(f => /\.boost$/i.test(f.name)), jsons = files.filter(f => /\.json$/i.test(f.name));
+  let musik = null;
+  for (const f of jsons) {               // a music assignment in the same selection / folder
+    try { const d = JSON.parse(await f.text()); if (d && d.plaetze && typeof d.plaetze === "object") { musik = { name: f.name, daten: d }; break; } } catch (x) { /* not one */ }
+  }
+  if (!boost.length && !musik) { toast(L("Keine Bauanleitungen (*.boost) gefunden", "No recipes (*.boost) found")); return; }
+  if (boost.length === 1 && !musik) { rzUpload(boost[0]); return; }
+  const box = $("rzBox"); box.style.display = "block";
+  const rows = [];
+  for (let i = 0; i < boost.length; i++) {
+    box.innerHTML = `<b>${L("Bauanleitungen prüfen", "Checking recipes")} ${i + 1}/${boost.length} …</b> <span class="sub">${esc(boost[i].name)}</span>`;
+    try {
+      const res = await fetch("/api/bauanleitung/hochladen?name=" + encodeURIComponent(boost[i].name) + "&lang=" + L("de", "en"), { method: "POST", body: boost[i] });
+      rows.push({ datei: boost[i].name, r: await res.json() });
+    } catch (x) { rows.push({ datei: boost[i].name, r: { error: String(x) } }); }
+  }
+  const namen = new Set();
+  const zeile = ({ datei, r }, i) => {
+    if (r.error) return `<tr><td>—</td><td>${esc(datei)}</td><td class="warn">⚠ ${esc(r.error)}</td><td></td></tr>`;
+    const fehlt = r.fehlt.length > 0, doppelt = namen.has(r.strecke); namen.add(r.strecke);
+    const info = fehlt ? `<span class="warn">⚠ ${L("braucht noch", "still needs")} ${(r.spiele_fehlen || []).map(x => esc(x.text)).join(", ") || r.fehlt.length + L(" Dateien", " files")}</span>`
+      : r.andere_version.length ? L(`andere Fassung bei ${r.andere_version.length} Dateien – Ergebnis kann abweichen`, `other version of ${r.andere_version.length} files – the result may differ`)
+      : L("alle Spieldateien vorhanden", "all game files present");
+    const mit = new Set(rows.filter(x => !x.r.error).map(x => x.r.strecke));           // tracks of the same batch count as present
+    const fremd = (r.fremde_strecken || []).filter(f => !f.vorhanden && !mit.has(f.strecke))
+      .map(f => `<div class="warn">⚠ ${esc(L(`Zaun braucht die Strecke „${f.strecke}“`, `Fence needs the track “${f.strecke}”`))}</div>`).join("");
+    const pl = fremd + platzText(r.platz, r.ordner_belegt || doppelt);
+    const name = (r.ordner_belegt || doppelt) ? `<select data-rzwie="${i}"><option value="ersetzen"${doppelt ? " disabled" : ""}>${L("vorhandene ersetzen", "replace existing")}</option>
+      <option value="neu" selected>${L("als", "as")} ${esc(r.strecke)}_2</option></select>` : "";
+    return `<tr><td><input type="checkbox" data-rzan="${i}"${fehlt ? " disabled" : " checked"}></td><td><b>${esc(r.strecke)}</b> <span class="sub">${esc(datei)}</span></td><td>${info}<div data-rzplatz="${i}">${pl}</div></td><td>${name}</td></tr>`;
+  };
+  box.innerHTML = `<b>${L(`${boost.length} Bauanleitungen`, `${boost.length} recipes`)}</b>
+    <table class="rztab">${rows.map(zeile).join("")}</table>
+    ${musik ? `<label><input type="checkbox" id="rzMusik" checked> ${L(`Musikbelegung „${esc(musik.name)}“ mit übernehmen (nur Verweise, die Lieder holt der Musik-Editor mit „Erzeugen“ aus deinen Discs)`,
+      `Also take the music assignment “${esc(musik.name)}” (references only, the music editor gets the songs from your discs with “Make it”)`)}</label>` : ""}
+    <div class="row" style="margin-top:8px"><button class="primary" id="rzGoAlle">${L("Gewählte Strecken bauen", "Build the chosen tracks")}</button><button id="rzNo">${L("Abbrechen", "Cancel")}</button></div>`;
+  $("rzNo").onclick = () => box.style.display = "none";
+  box.querySelectorAll("[data-rzwie]").forEach(sel => sel.onchange = () => {
+    const i = +sel.dataset.rzwie; box.querySelector(`[data-rzplatz="${i}"]`).innerHTML = platzText(rows[i].r.platz, sel.value === "neu");
+  });
+  $("rzGoAlle").onclick = async () => {
+    const dateien = rows.map((x, i) => ({ x, i })).filter(({ x, i }) => !x.r.error && box.querySelector(`[data-rzan="${i}"]`).checked).map(({ x, i }) => {
+      const wie = box.querySelector(`[data-rzwie="${i}"]`), neu = wie && wie.value === "neu";
+      return { datei: x.r.datei, ersetzen: !!wie && !neu, ordner: neu ? x.r.strecke + "_2" : "" };
+    });
+    if (musik && $("rzMusik").checked) {
+      const j = await api("/api/musik/belegung/import", { daten: musik.daten });
+      toast(j.error ? L(j.error, j.error_en || j.error) : L(`Musikbelegung: ${j.neu} Lied(er) vorgemerkt`, `Music assignment: ${j.neu} song(s) noted`));
+    }
+    if (!dateien.length) { box.style.display = "none"; return; }
+    const r2 = await api("/api/job", { job: "bauanleitung_import_mehrere", dateien });
+    if (r2.id) { curJob = r2.id; box.innerHTML = `<b>${L(`${dateien.length} Strecken werden gebaut …`, `Building ${dateien.length} tracks …`)}</b> <span class="sub">${L("am Ende steht hier eine Zusammenfassung", "a summary appears here at the end")}</span>`;
+                 refreshJobs(); pollLog(); }
+    else if (r2.error) toast(r2.error);
+  };
+}
+function platzText(p, neu) {            // menu slot of a recipe: free -> lands there, taken -> assign it yourself
+  if (!p) return "";
+  const belegt = p.belegt || (neu && p.selbe);   // built under a new name, the slot keeps the existing track
+  return belegt ? `<span class="warn">⚠ ${L(`Platz ${esc(p.platz)} belegt (${esc(belegt)}) – nach dem Bauen selbst auf einen Platz ziehen`,
+                                              `Slot ${esc(p.platz)} taken (${esc(belegt)}) – drag it onto a slot yourself after building`)}</span>`
+                  : `<span class="sub">${L(`kommt auf Platz ${esc(p.platz)}`, `goes to slot ${esc(p.platz)}`)}</span>`;
+}
+function zurPlatzwahl(ordner) {          // "Aktive Strecken", the track shown in the list to drag
+  reiter("aktiv"); $("qSearch").value = ordner; if (coll) renderSchnell();
+  $("strecken").scrollIntoView({ behavior: "smooth" });
+}
+function rzZusammenfassung(j) {          // summary of the multi-import job in the box, one line per track
+  const log = j.log || [], i = log.findIndex(z => /^Ergebnis:/.test(z));
+  if (i < 0) return;
+  const box = $("rzBox"); box.style.display = "block";
+  const zeile = z => {
+    const m = z.trim().match(/^≈ ([\w-]+):.*Platz \d+-\d+ belegt/);
+    return `<li${/✘/.test(z) ? ' class="warn"' : ""}>${esc(z.trim())}${m ? ` <button data-platzwahl="${esc(m[1])}">${L("Platz wählen …", "Choose slot …")}</button>` : ""}</li>`;
+  };
+  box.innerHTML = `<b>${esc(log[i])}</b><ul>${log.slice(i + 1).filter(z => z.trim()).map(zeile).join("")}</ul>
+    <div class="row"><button id="rzNo">${L("Schließen", "Close")}</button></div>`;
+  $("rzNo").onclick = () => box.style.display = "none";
+  box.querySelectorAll("[data-platzwahl]").forEach(b => b.onclick = () => zurPlatzwahl(b.dataset.platzwahl));
+}
+$("rzLoadBtn").onclick = () => $("rzFile").click();
+$("rzOrdnerBtn").onclick = () => $("rzOrdner").click();
+$("rzFile").onchange = () => { rzDateien($("rzFile").files); $("rzFile").value = ""; };
+$("rzOrdner").onchange = () => { rzDateien($("rzOrdner").files); $("rzOrdner").value = ""; };
+{
+  const sec = $("liste"), isFile = ev => [...(ev.dataTransfer.types || [])].includes("Files");
+  sec.addEventListener("dragover", ev => { if (isFile(ev)) { ev.preventDefault(); sec.classList.add("rzdrop"); } });
+  sec.addEventListener("dragleave", ev => { if (ev.target === sec) sec.classList.remove("rzdrop"); });
+  sec.addEventListener("drop", ev => { if (!isFile(ev)) return; ev.preventDefault(); sec.classList.remove("rzdrop"); rzDateien(ev.dataTransfer.files); });
+}
+$("impHer").onchange = () => { $("impQuelle").style.display = $("impHer").value === "spiel" ? "" : "none"; };
+$("impBtn").onclick = async () => {
+  if (!$("impHer").value) { toast(L("Bitte zuerst die Herkunft wählen.", "Please choose where the model comes from first.")); return; }
+  if ($("impHer").value === "spiel" && !$("impQuelle").value.trim()) { toast(L("Bitte das Spiel oder die Mod angeben.", "Please name the game or mod.")); return; }
+  const r = await api("/api/import", { scale: parseFloat($("impScale").value) || 1, up: $("impUp").value, pro_objekt: $("impPer").checked,
+                                       herkunft: $("impHer").value, quelle: $("impQuelle").value });
+  if (r.id) { curJob = r.id; toast("Import gestartet"); refreshJobs(); pollLog(); }
+};
+// ---- new track wizard
+const REGION_NAMES = _EN ? ["", "City (Metal City / Night Chase)", "Canyon (Splash / Red Canyon)", "Factory (Egg / Ice Factory)", "Cave (Green / White Cave)",
+  "Desert (Sand Ruins / Dark Desert)", "Babylon Garden / Sky Road", "Digital (Digital Dimension / Babylon Guardian)", "SEGA (Carnival / Illusion)"] : ["", "Stadt (Metal City / Night Chase)", "Canyon (Splash / Red Canyon)", "Fabrik (Egg / Ice Factory)", "Höhle (Green / White Cave)",
+  "Wüste (Sand Ruins / Dark Desert)", "Babylon Garden / Sky Road", "Digital (Digital Dimension / Babylon Guardian)", "SEGA (Carnival / Illusion)"];
+$("fRegion").innerHTML += [1, 2, 3, 4, 5, 6, 7, 8].map(r => `<option value="${r}">${r} – ${REGION[r]}</option>`).join("");
+for (const id of ["fSearch", "fRegion", "fPlaced"]) $(id).oninput = () => coll && renderCollection();
+$("ntRegion").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(r => `<option value="${r}">${r} – ${REGION_NAMES[r]}</option>`).join("");
+function ntCheck() {
+  const r = +$("ntRegion").value, taken = v => (status && status.slots || []).find(x => x.region === r && x.variant === v);
+  const free = [3, 4, 5].find(v => !taken(v));
+  $("ntWarn").textContent = free ? L(`Die Strecke kommt auf Platz ${r}-${free}.`, `The track goes to slot ${r}-${free}.`)
+    : L(`Achtung: Alle Plätze dieser Region sind belegt. Die neue Strecke ersetzt „${taken(3).name}“ auf Platz ${r}-3 (der Ordner bleibt in der Sammlung).`, `Note: all slots of this region are taken. The new track replaces “${taken(3).name}” on slot ${r}-3 (the folder stays in the collection).`);
+}
+$("ntRegion").onchange = ntCheck;
+$("newTrackBtn").onclick = () => { $("ntBack").hidden = false; ntCheck(); ntFormZeigen(); $("ntName").focus(); };
+let ntOrteGeladen = false;
+async function ntFormZeigen() {
+  const bib = $("ntForm").value === "bibliothek";
+  $("ntOrtL").hidden = !bib;
+  for (const id of ["ntLen", "ntWidth", "ntUnder"]) $(id).closest("label").hidden = bib || $("ntForm").value === "spiel";
+  if (bib && !ntOrteGeladen) {
+    ntOrteGeladen = true;
+    $("ntOrt").innerHTML = `<option value="">${L("Lädt …", "Loading …")}</option>`;
+    const r = await api("/api/import_orte", {});
+    $("ntOrt").innerHTML = (r.orte || []).length ? r.orte.map(o => `<option value="${esc(o.spiel + "|" + o.ort)}">${esc(o.text)} (${o.dreiecke})</option>`).join("")
+      : `<option value="">${L("Keine Orte mit Fahrlinie – erst ein Wii-, 3DS- oder Wii-U-Spiel einlesen", "No places with a driving line – read a Wii, 3DS or Wii U game first")}</option>`;
+  }
+}
+$("ntForm").onchange = ntFormZeigen;
+const ntZu = () => { $("ntBack").hidden = true; };
+$("ntCancel").onclick = ntZu;
+$("ntX").onclick = ntZu;
+$("ntBack").addEventListener("mousedown", ev => { if (ev.target === $("ntBack")) ntZu(); });   // click on the dark background
+document.addEventListener("keydown", ev => {                                                   // Esc closes the open dialog / box
+  if (ev.key !== "Escape") return;
+  if (!$("ntBack").hidden) { ntZu(); ev.preventDefault(); }
+  else if ($("rzBox").style.display !== "none") { $("rzBox").style.display = "none"; ev.preventDefault(); }
+});
+new MutationObserver(() => {                       // the recipe box is rebuilt often: keep an X in its corner
+  const box = $("rzBox");
+  if (box.querySelector(".dlgx")) return;
+  const x = document.createElement("button");
+  x.className = "dlgx"; x.textContent = "✕"; x.title = L("Schließen (Esc)", "Close (Esc)");
+  x.onclick = () => box.style.display = "none";
+  box.prepend(x);
+}).observe($("rzBox"), { childList: true });
+$("ntOk").onclick = async () => {
+  if ($("ntForm").value === "spiel") {                     // own window: top view + waypoints
+    $("ntBack").hidden = true;
+    return api("/api/open", { what: "karte", name: $("ntName").value, region: $("ntRegion").value, himmel: $("ntSky").value });
+  }
+  const body = { name: $("ntName").value, region: +$("ntRegion").value, form: $("ntForm").value, laenge: +$("ntLen").value,
+                 breite: +$("ntWidth").value, untergrund: $("ntUnder").value, himmel: $("ntSky").value };
+  if (body.form === "bibliothek") [body.spiel, body.ort] = ($("ntOrt").value || "|").split("|");
+  if ($("ntWarn").textContent && !confirm($("ntWarn").textContent + L(" Trotzdem anlegen?", " Create it anyway?"))) return;
+  const r = await api("/api/neue_strecke", body);
+  if (!r.id) return;
+  $("ntBack").hidden = true; curJob = r.id; toast("„" + body.name + "“ wird angelegt …"); refreshJobs(); pollLog();
+  const wait = async () => {
+    const j = await api("/api/job?id=" + r.id);
+    if (j.state === "läuft") return setTimeout(wait, 1500);
+    if (j.state === "fertig") { toast("Fertig – der Strecken-Editor öffnet sich."); api("/api/open", { what: "editor", platz: r.platz }); refresh(); }
+    else toast("Anlegen fehlgeschlagen – siehe Protokoll unten.");
+  };
+  wait();
+};
+
+$("chooseRom").onclick = async () => {
+  $("romMsg").textContent = "Dateiauswahl offen …";
+  const r = await api("/api/rom", {});
+  if (r.cancel) { $("romMsg").textContent = ""; return; }
+  $("romMsg").textContent = r.ok ? `${r.text} (${r.id}) ` + L("erkannt", "recognised") + (r.kind === "us" || r.kind === "future" ? L(" – als Basis eingetragen.", " – set as base.") : L(" – keine unterstützte Basis.", " – not a supported base.")) : L("Datei nicht lesbar.", "File not readable.");
+  refresh();
+};
+async function spieleZeigen() {
+  const r = await (await fetch("/api/spiele?lang=" + L("de", "en"))).json();
+  const da = r.spiele.filter(x => x.ordner);           // only games that were read in (user 07.12.)
+  $("spieleListe").innerHTML = (da.map(x => `<div><span class="haken" title="${L("bereits eingelesen", "already read")}">✔</span> ${esc(x.text)}</div>`).join("")
+    || `<div>${L("Noch kein weiteres Spiel eingelesen.", "No other game read yet.")}</div>`) +
+    `<div class="hint" style="margin-top:6px">${L("Hier stehen alle Spiele, die du schon eingelesen hast. Weitere GameCube-, Wii-, 3DS- und Wii-U-Spiele kannst du mit den Knöpfen unten einlesen.", "These are all games you have read in. Read more GameCube, Wii, 3DS and Wii U games with the buttons below.")}</div>`;
+}
+for (const [id, art] of [["spielDisc", "datei"], ["spielWiiU", "wiiu"], ["spielOrdner", "ordner"]]) $(id).onclick = async () => {
+  $("spielMsg").textContent = L("Auswahl offen …", "Choosing …");
+  const r = await api("/api/spiel/einlesen", { art });
+  $("spielMsg").textContent = "";
+  if (r.cancel) return;
+  if (r.error) { $("spielMsg").textContent = "⚠ " + r.error; return; }
+  curJob = r.id; toast(L("Wird eingelesen: ", "Reading: ") + r.text); refreshJobs(); pollLog();
+  const wait = async () => { const j = await api("/api/job?id=" + r.id); if (j.state === "läuft") return setTimeout(wait, 3000); spieleZeigen(); };
+  wait();
+};
+spieleZeigen();
+$("qSearch").oninput = () => coll && renderSchnell();
+// ---- tab "Charaktere" (user 16.12.): 32 character slots, 0-16 originals (view only), 17-31 new characters ----
+// data: /api/figuren (format "figurenplaetze" v1 of the analysis card); previews are derived, shown locally only
+let fig = null, figWahl = null;
+// rows as in the game's character select: Super Sonic (11) is not selectable there (only via the Chaos Emerald),
+// so BOOST does not show slot 11 at all (user 16.12.)
+const FIG_REIHEN = [["A", [0, 1, 2, 3, 4, 5, 6, 7]], ["B", [8, 9, 10, 12, 13, 14, 15, 16]],
+                    ["C", [17, 18, 19, 20, 21, 22, 23, 24]], ["D", [25, 26, 27, 28, 29, 30, 31]]];
+const FIG_ART = { fremdfigur: ["Fremdfiguren", "Guest characters"], riders_us: ["Super-Formen & Riders", "Super forms & Riders"],
+                  future_mod: ["Aus Future (Mod)", "From Future (mod)"] };
+const figArt = e => e.super ? (e.art === "future_mod" ? L("Super-Form · Mod", "Super form · mod") : L("Super-Form", "Super form")) : e.art === "future_mod" ? L("Future (Mod)", "Future (mod)")
+  : e.art === "fremdfigur" ? L("Fremdfigur", "Guest") : e.art === "original" ? L("Original", "Original") : "";
+async function figurenLaden() {
+  const r = await fetch("/api/figuren").then(x => x.json()).catch(() => ({ error: "BOOST antwortet nicht" }));
+  if (r.error) { $("fboard").innerHTML = `<div class="sub">${esc(r.error)}</div>`; return; }
+  fig = r; if (!ziehen) { figBrett(); figListe(); figKarte(); }
+  clearTimeout(figurenLaden.t);                      // catalogue being computed (fresh project): look again
+  if (r.katalog_laeuft) figurenLaden.t = setTimeout(() => { if (document.querySelector('[data-reiter="figuren"].an')) figurenLaden(); }, 4000);
+}
+const FIG_FEHLT = { future: "Sonic Riders Future", dd: "Mario Kart: Double Dash!!" };
+const figFehlt = e => e.fehlt ? L(`fehlt: ${FIG_FEHLT[e.fehlt] || e.fehlt}`, `missing: ${FIG_FEHLT[e.fehlt] || e.fehlt}`) : "";
+function figBrett() {
+  $("fboard").innerHTML = FIG_REIHEN.map(([n, ks]) => `<div class="rh">${L("Reihe", "Row")} ${n}${ks[0] >= fig.erster ? `<br><span style="color:var(--accent2)">${L("neu", "new")}</span>` : ""}</div>` +
+    Array.from({ length: 9 }, (_, i) => ks[i]).map(k => {
+      if (k == null) return `<div></div>`;
+      if (k === 11) { const e = fig.plaetze[11] || {}, sym = e.bild_urls && e.bild_urls.symbol;
+        return `<div class="cell orig nichtwahl${figWahl === 11 ? " wahl" : ""}" data-forig="11" title="${L("Im Spiel nicht in der Figurenauswahl – Super Sonic gibt es dort nur über den Chaos Emerald von Sonic", "Not in the game's character select – Super Sonic is only reached via Sonic's Chaos Emerald")}">
+          <span class="nr">11</span>${sym ? `<img class="sym" src="${esc(sym)}" alt="">` : ""}<span>${esc(e.name || "Super Sonic")}</span><span class="art">${L("nicht wählbar", "not selectable")}</span></div>`; }
+      const e = fig.plaetze[k] || {}, neu = k >= fig.erster, w = figWahl === k ? " wahl" : "";
+      if (!e.id) return `<div class="cell frei${w}" data-fcell="${k}" title="${L("Freier Platz – im Spiel nicht wählbar", "Free slot – not selectable in the game")}"><span class="nr">${k}</span>${L("– frei –", "– free –")}</div>`;
+      const sym = e.bild_urls && e.bild_urls.symbol;
+      return `<div class="cell ${neu ? "belegt" : "orig"}${w}" ${neu ? `data-fcell="${k}" data-fbelegt="${k}"` : `data-forig="${k}"`} title="${esc(e.name)} · ${esc(e.typ || "")}${neu ? "" : " · " + L("Originalfigur, nur Ansicht", "original character, view only")}${e.fehlt ? " · " + esc(figFehlt(e)) + L(" – wird nicht gebaut", " – not built") : ""}"${e.fehlt ? ' style="opacity:.55"' : ""}>
+        <span class="nr">${k}</span>${sym ? `<img class="sym" src="${esc(sym)}" alt="">` : ""}<span>${esc(e.name)}</span><span class="art"${e.fehlt ? ' style="color:var(--warn)"' : ""}>${esc(e.fehlt ? "⚠ " + figFehlt(e) : figArt(e))}</span>
+        ${neu ? `<button class="x" data-ffrei="${k}" title="${L("Platz freigeben (die Figur bleibt in der Liste)", "Free the slot (the character stays in the list)")}">✕</button>` : ""}</div>`;
+    }).join("")).join("");
+  document.querySelectorAll("[data-fbelegt]").forEach(c => ziehbar(c, "q:" + c.dataset.fbelegt));
+  document.querySelectorAll("[data-fbelegt],[data-forig],#fboard .cell.frei").forEach(c => c.onclick = ev => {
+    if (ev.target.closest("button") || Date.now() - (window.__zugEben || 0) < 400) return;
+    figWahl = +(c.dataset.fbelegt || c.dataset.forig || c.dataset.fcell); figBrett(); figKarte();
+  });
+  document.querySelectorAll("[data-ffrei]").forEach(b => b.onclick = async ev => {
+    ev.stopPropagation(); const k = +b.dataset.ffrei, e = fig.plaetze[k];
+    if (!confirm(L(`„${e.name}“ von Platz ${k} nehmen? Im Spiel ist der Platz dann nicht mehr wählbar.`, `Take “${e.name}” off slot ${k}? The slot is then no longer selectable in the game.`))) return;
+    const r = await api("/api/figurplatz", { platz: k, id: "" }); if (r.ok) { toast(L(`Platz ${k} ist frei`, `Slot ${k} is free`)); fig = r; figBrett(); figListe(); figKarte(); }
+  });
+  $("fhinweis").innerHTML = [
+    fig.katalog_laeuft ? L("Die Figuren-Vorschau wird gerade aus deinen Spielen berechnet (Auftrag „Figuren-Vorschau berechnen“) …",
+                           "The character previews are being computed from your games (job “Figuren-Vorschau berechnen”) …") : "",
+    fig.quelle === "start" ? L("Noch keine eigene Belegung gespeichert – gezeigt wird die Standardbelegung, die auch gebaut wird. Die erste Änderung legt figuren/plaetze.json an.",
+                               "No own assignment saved yet – showing the standard assignment, which is also what gets built. The first change creates figuren/plaetze.json.") : "",
+    fig.plaetze.some(e => e.fehlt) ? L("Figuren mit ⚠ werden nicht gebaut, weil ihr Quellspiel fehlt: Sonic Riders Future (Basis Future) bzw. Mario Kart: Double Dash!! (oben unter „Projekt & ROMs“ wählen oder unter „Weitere Spiele“ einlesen). Danach „Vorschau neu berechnen“.",
+                                       "Characters marked ⚠ are not built because their source game is missing: Sonic Riders Future (base Future) or Mario Kart: Double Dash!! (choose it under “Project & ROMs” or read it under “More games”). Then “Compute previews again”.") : "",
+    L("Plätze 0–16 sind die Originalfiguren und lassen sich hier nur ansehen. Neue Figuren gibt es vorerst nur für US-Overclocked, nicht für Future-Overclocked.",
+      "Slots 0–16 are the original characters and can only be viewed here. New characters are for US Overclocked only for now, not for Future Overclocked."),
+    L("Umbelegen eines Platzes: alte Geister und Bestzeiten dieses Platzes zeigen danach vermutlich die neue Figur.",
+      "Reassigning a slot: old ghosts and best times of this slot will probably show the new character afterwards."),
+    fig.katalog_da || fig.katalog_laeuft ? "" : !fig.bau_da ? L("Das Figuren-Werkzeug ist in diesem Projekt nicht vorhanden – es gibt noch keine neuen Figuren zum Hineinziehen.",
+                            "The character tool is not in this project – there are no new characters to drag in yet.")
+      : !fig.spiel_da ? L("Erst das US-Spiel einlesen (oben „US-ROM umwandeln“) – daraus berechnet BOOST die Figuren-Vorschau.",
+                          "Read the US game first (“Convert US ROM” above) – BOOST computes the character previews from it.") : ""
+  ].filter(Boolean).map(t => `<div>${esc(t)}</div>`).join("")
+    + (fig.bau_da && fig.spiel_da && !fig.katalog_laeuft ? `<div><button id="fKatNeu">${L("Vorschau neu berechnen", "Compute previews again")}</button></div>` : "");
+  if ($("fKatNeu")) $("fKatNeu").onclick = async () => { const r = await api("/api/figuren_katalog", {});
+    if (r.ok) { toast(L("Figuren-Vorschau wird berechnet …", "Computing character previews …")); figurenLaden(); } };
+}
+function figListe() {
+  const q = $("fSuche").value.trim().toLowerCase();
+  const auf = {}; fig.plaetze.forEach(e => { if (e.id && e.platz >= fig.erster) auf[e.id] = e.platz; });
+  const gruppen = {};
+  fig.katalog.filter(k => !q || (k.name + " " + k.id).toLowerCase().includes(q)).forEach(k => {
+    const g = k.super ? "super" : k.art; (gruppen[g] = gruppen[g] || []).push(k); });
+  const titel = { fremdfigur: L("Fremdfiguren", "Guest characters"), super: L("Super-Formen", "Super forms"),
+                  future_mod: L("Aus Future (Mod)", "From Future (mod)"), riders_us: L("Riders", "Riders") };
+  $("fListe").innerHTML = ["fremdfigur", "super", "future_mod", "riders_us", ...Object.keys(gruppen).filter(g => !titel[g])].filter(g => gruppen[g]).map(g =>
+    `<div class="fgruppe">${esc(titel[g] || g)}</div>` + gruppen[g].sort((a, b) => String(a.name).localeCompare(String(b.name), "de")).map(k =>
+      `<div class="chip fchip" data-fchip="${esc(k.id)}" title="${L("Auf einen Platz 17–31 ziehen", "Drag onto a slot 17–31")}">
+        ${k.bilder && k.bilder.symbol ? `<img src="${esc(k.bilder.symbol)}" alt="">` : ""}<span>${esc(k.name)}</span>${k.fehlt ? `<span class="pl" style="margin-left:6px;color:var(--warn)" title="${esc(figFehlt(k))}">⚠</span>` : ""}${k.art === "future_mod" && k.super ? `<span class="pl" style="margin-left:6px;color:var(--warn)" title="${L("Super-Form aus einer Mod (Future)", "Super form from a mod (Future)")}">Mod</span>` : ""}<span class="pl">${auf[k.id] != null ? auf[k.id] : ""}</span></div>`).join("")).join("")
+    || `<div class="sub">${L("Keine Figur gefunden.", "No character found.")}</div>`;
+  document.querySelectorAll("[data-fchip]").forEach(c => ziehbar(c, "f:" + c.dataset.fchip));
+}
+function figKarte() {
+  const k = figWahl, e = k == null ? null : fig.plaetze[k];
+  if (!e || !e.id) { $("fkarte").innerHTML = k == null ? "" : `<div class="fkarte"><div></div><div class="sub">${L(`Platz ${k} ist frei – im Spiel nicht wählbar. Eine Figur aus der Liste rechts hierher ziehen.`, `Slot ${k} is free – not selectable in the game. Drag a character from the list on the right here.`)}</div></div>`; return; }
+  const neu = k >= fig.erster, u = e.bild_urls || {}, dis = neu ? "" : " disabled";
+  const orig = fig.plaetze.slice(0, fig.erster).map(o => `<option value="${o.platz}"${o.platz === e.werte_von ? " selected" : ""}>${o.platz} · ${esc(o.name)}</option>`).join("");
+  const typ = ["Speed", "Fly", "Power", "Super"].map(t => `<option${t === e.typ ? " selected" : ""}>${t}</option>`).join("");
+  $("fkarte").innerHTML = `<div class="fkarte">
+    <div>${u.portraet ? `<img class="por" src="${esc(u.portraet)}" alt="">` : `<div class="por sub" style="width:128px;height:128px;display:grid;place-items:center">${L("kein Bild", "no image")}</div>`}
+      ${u.name ? `<img class="nam" src="${esc(u.name)}" alt="">` : ""}</div>
+    <div class="felder">
+      <span>${L("Platz", "Slot")}</span><b>${k}${neu ? "" : " · " + L("Originalfigur, nur Ansicht", "original character, view only")}${k === 11 ? " · " + L("im Spiel nicht in der Figurenauswahl (nur über den Chaos Emerald)", "not in the game's character select (Chaos Emerald only)") : ""}</b>
+      <span>${L("Name", "Name")}</span><input type="text" id="fName" maxlength="24" value="${esc(e.name)}"${dis}>
+      <span>${L("Typ", "Type")}</span><select id="fTyp"${dis} title="${L("Super = alle drei Typen (Speed, Fly und Power)", "Super = all three types (Speed, Fly and Power)")}">${typ}</select>
+      <span>${L("Werte von", "Stats from")}</span><select id="fWerte"${dis} title="${L("Diese Originalfigur liefert Werte, Stimme, Tricks, Siegesmusik und Farbe", "This original character provides stats, voice, tricks, victory music and colour")}">${orig}</select>
+      <span>${L("Herkunft", "Origin")}</span><span>${esc(figArt(e))}${e.modell && e.modell.quelle ? " · " + esc(e.modell.quelle) : ""}${e.art === "future_mod" ? ` <b style="color:var(--warn)">${L("· Mod von Future – wer die Figur nachbauen will, braucht Future selbst", "· mod (Future) – to rebuild the character you need Future yourself")}</b>` : ""}</span>
+      <span>${L("Dateibuchstabe", "File letter")}</span><span>${esc(e.buchstabe || "–")}</span>
+      ${e.eigenes_board ? `<span>${L("Eigenes Board", "Own board")}</span><span>${esc(e.eigenes_board)}</span>` : ""}
+      ${neu ? `<span></span><span class="sub">${L("Bilder sind aus deiner eigenen Spielkopie berechnet und werden nie weitergegeben.", "Images are computed from your own game copy and are never handed on.")}</span>` : ""}
+    </div></div>`;
+  if (!neu) return;
+  const senden = async feld => {
+    const r = await api("/api/figur", Object.assign({ platz: k }, feld));
+    if (r.ok) { fig = r; toast(L("Figur gespeichert", "Character saved")); figBrett(); figListe(); } else figKarte();
+  };
+  $("fName").onchange = () => senden({ name: $("fName").value });
+  $("fTyp").onchange = () => senden({ typ: $("fTyp").value });
+  $("fWerte").onchange = () => senden({ werte_von: +$("fWerte").value });
+}
+async function figurSetzen(id, k) {
+  const cur = fig.plaetze[k], k0 = fig.katalog.find(x => x.id === id) || {};
+  if (k < fig.erster) { toast(L("Plätze 0–16 sind die Originalfiguren.", "Slots 0–16 are the original characters.")); return; }
+  if (cur && cur.id && cur.id !== id && !confirm(L(`Platz ${k} ist mit „${cur.name}“ belegt. Ersetzen?`, `Slot ${k} holds “${cur.name}”. Replace it?`))) return;
+  const r = await api("/api/figurplatz", { platz: k, id });
+  if (r.ok) { fig = r; figWahl = k; toast(L(`„${k0.name || id}“ liegt jetzt auf Platz ${k}`, `“${k0.name || id}” is now on slot ${k}`)); figBrett(); figListe(); figKarte(); }
+}
+async function figurVerschieben(von, nach) {          // onto another occupied slot = swap
+  if (von === nach || nach < fig.erster) return;
+  const a = fig.plaetze[von], b = fig.plaetze[nach];
+  if (!a || !a.id) return;
+  const r = await api("/api/figurplatz", { platz: nach, von });
+  if (r.ok) { fig = r; figWahl = nach; toast(b && b.id ? L(`Getauscht: „${a.name}“ ↔ „${b.name}“`, `Swapped: “${a.name}” ↔ “${b.name}”`) : L(`„${a.name}“ liegt jetzt auf Platz ${nach}`, `“${a.name}” is now on slot ${nach}`)); figBrett(); figListe(); figKarte(); }
+}
+$("fSuche").oninput = () => fig && figListe();
+
+function reiter(name) {
+  if (!document.querySelector(`[data-reiter="${name}"]`)) name = "aktiv";
+  document.querySelectorAll("[data-reiter]").forEach(b => b.classList.toggle("an", b.dataset.reiter === name));
+  document.querySelectorAll("main > [data-tab]").forEach(e => e.classList.toggle("zeigen", e.dataset.tab === name || e.dataset.tab === "alle"));
+  try { localStorage.setItem("boost-reiter", name); } catch (e) {}
+  if (name === "figuren") figurenLaden();
+}
+document.querySelectorAll("[data-reiter]").forEach(b => b.onclick = () => reiter(b.dataset.reiter));
+reiter("aktiv");                                     // BOOST always starts on "Aktive Strecken"
+$("lang").onclick = e => { e.preventDefault(); BoostLang.set(BoostLang.get() === "en" ? "de" : "en"); };
+$("lang").textContent = BoostLang.get() === "en" ? "EN · DE" : "DE · EN";
+$("quit").onclick = async e => { e.preventDefault(); if (!confirm(L("BOOST beenden? Laufende Aufträge werden abgebrochen.", "Quit BOOST? Running jobs are cancelled."))) return;
+  await api("/api/quit", {}); document.body.innerHTML = '<p style="padding:40px">BOOST wurde beendet. Dieses Fenster kann geschlossen werden.</p>'; };
+refresh();
+api("/api/sprache", { sprache: BoostLang.get() });   // the small BOOST window follows the language
+loadCpu().then(l => { if (l) cpuBeobachten(); });
+setInterval(() => { if (!status || !status.jobs.some(j => j.state === "läuft")) return; refreshJobs(); }, 5000);
+</script>
+</body>
+</html>

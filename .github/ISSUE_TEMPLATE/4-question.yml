@@ -1,0 +1,8 @@
+name: "❓ Question"
+description: "How do I …?"
+labels: ["question"]
+body:
+  - type: textarea
+    id: q
+    attributes: {label: "Question"}
+    validations: {required: true}

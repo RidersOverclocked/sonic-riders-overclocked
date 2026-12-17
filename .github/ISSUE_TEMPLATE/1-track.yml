@@ -1,0 +1,30 @@
+name: "🏁 Track"
+description: "A track (or recipe) doesn't build or doesn't play right"
+labels: ["track"]
+body:
+  - type: markdown
+    attributes:
+      value: "Please never attach game files, ISOs or stage files."
+  - type: input
+    id: track
+    attributes: {label: "Track and slot", placeholder: "e.g. Moonlit Canyon, 2-3"}
+    validations: {required: true}
+  - type: dropdown
+    id: where
+    attributes:
+      label: "Where?"
+      options: ["Loading a recipe", "Building", "In the race (Dolphin)", "In the race (GameCube)", "CPU test run"]
+    validations: {required: true}
+  - type: dropdown
+    id: base
+    attributes: {label: "Game", options: ["Sonic Riders US", "Sonic Riders Future"]}
+  - type: textarea
+    id: what
+    attributes: {label: "What happens?", description: "Spot on the track, what you expected instead"}
+    validations: {required: true}
+  - type: textarea
+    id: log
+    attributes: {label: "Log from 'Jobs'", render: text}
+  - type: input
+    id: version
+    attributes: {label: "BOOST version"}

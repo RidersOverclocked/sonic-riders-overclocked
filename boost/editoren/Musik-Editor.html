@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/boost/ui/boost.png">
+<title>Sonic Riders Overclocked – Musik-Editor</title>
+<style>
+  :root {
+    --bg: #f3f5f9; --panel: #ffffff; --text: #1c2030; --muted: #667085; --line: #d9dee8;
+    --accent: #1d5fd1; --accent-soft: #e3ecfb; --ok: #1f7a4d; --warn: #b3261e; --input: #ffffff;
+    --rep: #eef7f1; --wavebg: #eef1f6; --wave: #667085; --keep: rgba(46,157,91,.13); --playing: #fff4d6; --region: #f7f8fb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161c; --panel: #1f222b; --text: #e9ecf2; --muted: #9aa3b5; --line: #323745;
+      --accent: #5b93ff; --accent-soft: #1d2a45; --ok: #5fd39a; --warn: #ff8a80; --input: #191c24;
+      --rep: #1b2a22; --wavebg: #191c24; --wave: #9aa3b5; --keep: rgba(95,211,154,.14); --playing: #3a3317; --region: #1a1d25;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 system-ui, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); padding-bottom: 70px; }
+  header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 17px; margin: 0 12px 0 0; }
+  button { font: inherit; padding: 5px 11px; border-radius: 6px; border: 1px solid var(--line); background: var(--input); color: var(--text); cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--muted); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.small { padding: 2px 7px; font-size: 13px; }
+  button:disabled { opacity: .45; cursor: default; }
+  input[type=number], select { font: inherit; padding: 4px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--input); color: var(--text); }
+  input[type=number] { width: 90px; }
+  #status { color: var(--muted); margin-left: auto; font-size: 13px; }
+  .hint { color: var(--muted); font-size: 12px; }
+  .warn { color: var(--warn); font-size: 13px; margin-top: 4px; }
+  #intro { margin: 24px 16px; padding: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; max-width: 760px; }
+  #intro h2 { margin-top: 0; font-size: 17px; }
+  main { padding: 12px 16px; max-width: 1400px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  th, td { text-align: left; padding: 6px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; border-top: none; }
+  tr.region td { background: var(--region); font-weight: 600; font-size: 13px; color: var(--muted); padding: 5px 8px; }
+  td.stage { width: 210px; }
+  td.slot { width: 18%; }
+  .slotbox { display: flex; flex-direction: column; gap: 3px; }
+  .slotname { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+  .slotname.empty { color: var(--muted); }
+  .slotname.offen { color: #e0a040; white-space: normal; }
+  .rezept { font-size: 11px; color: #e0a040; }
+  .slotbtns { display: flex; gap: 4px; flex-wrap: wrap; }
+  td.filled { background: var(--rep); }
+  td.playing, tr.playing td.stage { background: var(--playing); }
+  .dir { font-size: 16px; font-weight: 700; }
+  #player { position: fixed; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 14px; align-items: center; z-index: 6; flex-wrap: wrap; }
+  #nowTitle { font-weight: 600; }
+  #nowTime { color: var(--muted); font-variant-numeric: tabular-nums; }
+  #player label { margin-left: auto; display: flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); }
+  #dlg { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 10; display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 30px 12px 90px; }
+  #dlg[hidden] { display: none; }
+  .dbox { background: var(--panel); border-radius: 10px; width: min(980px, 100%); padding: 16px 18px; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  .dhead { display: flex; align-items: center; gap: 10px; }
+  .dhead h2 { margin: 0; font-size: 17px; flex: 1; }
+  #dDrop { border: 2px dashed var(--line); border-radius: 8px; padding: 14px; margin: 12px 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  #dWave { width: 100%; height: 120px; display: block; border-radius: 6px; cursor: crosshair; border: 1px solid var(--line); }
+  .row { display: flex; gap: 10px 18px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  .row label { display: flex; gap: 6px; align-items: center; }
+  .off { opacity: .45; }
+  .legend span { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 4px 0 10px; vertical-align: -1px; }
+  .dfoot { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+  #dBusy { color: var(--accent); }
+  #toasts { position: fixed; right: 16px; bottom: 70px; display: flex; flex-direction: column; gap: 8px; z-index: 20; max-width: min(520px, calc(100vw - 32px)); }
+  .toast { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 6px; padding: 8px 12px; box-shadow: 0 4px 16px rgba(0,0,0,.15); transition: opacity .5s; }
+  .toast.err { border-left-color: var(--warn); }
+  .toast.hide { opacity: 0; }
+  details.help { margin: 0 0 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  details.help summary { cursor: pointer; font-weight: 600; }
+  /* song library (user 2026-12-12) */
+  details.lib { margin: 0 0 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  details.lib summary { cursor: pointer; font-weight: 600; }
+  .libbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0 8px; }
+  .libbar input[type=text], .libsearch { font: inherit; padding: 4px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--input); color: var(--text); }
+  .libtable { max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .libtable table { border: 0; border-radius: 0; }
+  .libtable td { padding: 3px 8px; font-size: 13px; vertical-align: middle; }
+  .libtable td.nm { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .libChk { cursor: pointer; margin: 0; }
+  .st { cursor: pointer; color: var(--muted); font-size: 15px; background: none; border: 0; padding: 0 2px; }
+  .st.on { color: #e0a800; }
+  .nick { font: inherit; font-size: 13px; padding: 2px 5px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--text); width: 100%; min-width: 160px; }
+  .nick:hover, .nick:focus { border-color: var(--line); background: var(--input); }
+  .orig { display: block; font-size: 11px; color: var(--muted); padding-left: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 340px; }
+  #dLib { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 12px 0; }
+  #dLib .libtable { max-height: 230px; }
+  #gDlg, #prog { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 11; display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 30px 12px 90px; }
+  #gDlg[hidden], #prog[hidden] { display: none; }
+  #prog { z-index: 12; align-items: center; }
+  #prog .dbox { width: min(560px, 100%); }
+  #progBar { height: 10px; background: var(--wavebg); border-radius: 5px; overflow: hidden; margin: 10px 0; }
+  #progBar div { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  .glist .row2 { display: flex; gap: 8px; align-items: center; padding: 3px 6px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .glist .row2.click { cursor: pointer; }
+  .glist .row2.click:hover { background: var(--accent-soft); }
+  .top { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Sonic Riders Overclocked – Musik-Editor</h1>
+  <button id="openDir" class="primary">Projektordner öffnen …</button>
+  <button id="future" disabled title="Kopiert die Lieder aus deiner SR-Future-ISO in die freien Plätze">Future-Musik übernehmen …</button>
+  <button id="belExp" disabled title="Speichert, welches Lied auf welchem Platz liegt, als bauanleitungen/Musikbelegung.json – Lieder aus Spielen nur als Verweis, eigene nur mit Namen, keine Musikdaten">Musikbelegung speichern</button>
+  <button id="belImp" disabled title="Musikbelegung.json eines anderen PCs laden: die Lieder werden nur vorgemerkt und dann aus deinen eigenen Discs erzeugt – nichts wird überschrieben">Musikbelegung laden …</button>
+  <input type="file" id="belFile" accept=".json" hidden>
+  <span id="status">Kein Projektordner geöffnet</span>
+</header>
+
+<div id="intro">
+  <h2>Projektordner öffnen</h2>
+  <p>Klicke oben auf <b>„Projektordner öffnen …“</b> und wähle den Ordner deinen <b>BOOST-Ordner</b> (dort, wo BOOST.exe liegt)
+    (der Ordner, in dem auch <code>tools</code>, <code>extracted_us</code> und <code>Spiele</code> liegen).
+    Der Browser fragt dann, ob der Editor dort speichern darf – das ist nötig, damit die Lieder im Unterordner <code>musik</code> landen.</p>
+  <p class="hint">Funktioniert in Microsoft Edge und Google Chrome. Es wird nichts hochgeladen – alles bleibt auf deinem Rechner.
+    Beim nächsten Öffnen merkt sich der Editor den Ordner; du musst den Zugriff nur noch mit einem Klick bestätigen.</p>
+</div>
+
+<main id="app" hidden>
+  <details class="help"><summary>So funktioniert es</summary>
+    <ul id="helpEn" hidden>
+      <li>Every track has five slots: <b>A</b> and <b>→ ← ↓ ↑</b>. In the game, hold the matching button while the track loads;
+        without a button one of the filled songs is picked at random (as in Sonic Riders DX and Future). <b>A</b> plays the original unless you put your own song there –
+        it then also replaces the original in the random pick.</li>
+      <li><b>▶</b> plays a song the way it sounds in the game – loop included. <b>Replace …</b> opens a window: choose an audio file
+        (MP3, WAV, FLAC, OGG, M4A), set start/end and loop, listen and apply.</li>
+      <li>When loading, the editor finds the <b>loop automatically</b>: a point where the song repeats so the jump back cannot be heard.
+        <b>▶ Loop transition</b> lets you listen to it and move it by hand if needed.</li>
+      <li>The original file and the settings are kept in <code>musik/quellen</code> and <code>musik.json</code>, so a loop can be set again later without loss of quality.</li>
+      <li>Songs are stored as ADX (the game's format, 48 kHz stereo) in the folder <code>musik</code>, the assignment in <code>musik/musik.json</code>.
+        One minute takes about 3.2 MB. With the next build all songs go into the ISO.</li>
+      <li><b>Take over Future music</b> copies the 76 track songs from your SR Future ISO (4 per track) onto the slots, in the order Future and TE use.</li>
+      <li>Every region has five track slots (1-1 to 8-5), each with its own songs. You can prepare music for a slot that has no track yet.</li>
+    </ul>
+    <ul id="helpDe">
+      <li>Jede Strecke hat fünf Plätze: <b>A</b> und <b>→ ← ↓ ↑</b>. Im Spiel hältst du beim Laden der Strecke die passende Taste,
+        ohne Taste wird zufällig eins der belegten Lieder gewählt (wie in Sonic Riders DX und Future). <b>A</b> spielt das Original, außer du legst dort ein eigenes Lied ab –
+        das ersetzt das Original dann auch bei der Zufallswahl.</li>
+      <li><b>▶</b> spielt ein Lied so ab, wie es im Spiel klingt – inklusive Schleife. <b>Ersetzen …</b> öffnet ein Fenster: Audiodatei wählen
+        (MP3, WAV, FLAC, OGG, M4A), Anfang/Ende und Schleife festlegen, vorhören und übernehmen.</li>
+      <li>Beim Laden sucht der Editor die <b>Schleife automatisch</b>: eine Stelle, an der sich das Lied wiederholt, sodass der Rücksprung nicht zu hören ist.
+        Mit <b>▶ Schleifenübergang</b> kannst du sie anhören und bei Bedarf von Hand verschieben.</li>
+      <li>Die Originaldatei und die Einstellungen werden in <code>musik/quellen</code> bzw. <code>musik.json</code> aufbewahrt, damit eine Schleife später ohne Qualitätsverlust neu gesetzt werden kann.</li>
+      <li>Lieder werden als ADX (Format des Spiels, 48 kHz Stereo) im Ordner <code>musik</code> gespeichert, die Zuordnung in <code>musik/musik.json</code>.
+        Eine Minute braucht etwa 3,2 MB. Beim nächsten Build (<code>tools\build_overclocked.py</code>) kommen alle Lieder in die ISO.</li>
+      <li><b>Future-Musik übernehmen</b> kopiert die 76 Streckenlieder aus deiner SR-Future-ISO (4 pro Strecke) in die Plätze, in der Reihenfolge, die Future und TE verwenden.</li>
+      <li>Jede Region hat fünf Strecken-Plätze (1-1 bis 8-5), jeder mit eigenen Liedern. Auch für einen Platz ohne Strecke kannst du schon Musik vorbereiten.</li>
+    </ul>
+  </details>
+  <details class="lib" id="libPanel"><summary>Liederbibliothek <span id="libCount" class="hint"></span></summary>
+    <div class="hint">Jedes umgewandelte Lied liegt hier einmal und lässt sich auf beliebig viele Plätze legen („Lied wählen …“ → „Aus der Bibliothek“). Ein geleerter Platz löscht das Lied nicht aus der Bibliothek.</div>
+    <div class="libbar">
+      <button id="libImpDir" title="Alle Audiodateien eines Ordners auf einmal umwandeln (MP3, WAV, FLAC, OGG, M4A), jedes Lied mit automatischer Schleife">Ordner importieren …</button>
+      <button id="libImpGame" title="Den Soundtrack eines Spiels von deiner eigenen Disc in die Bibliothek holen (GameCube, Wii, 3DS, Wii U). Umgewandelt wird ein Lied erst, wenn du es auf einen Platz legst. Die Lieder bleiben nur auf deinem PC.">Spiel importieren …</button>
+      <input type="file" id="libDirInput" webkitdirectory multiple hidden>
+      <input type="text" id="libQ" placeholder="Suchen …" style="width:220px">
+      <select id="libGroup"><option value="">Alle Gruppen</option></select>
+      <label title="Nur Lieder mit Stern zeigen"><input type="checkbox" id="libFav"> nur Favoriten</label>
+      <span id="libSelBar"><span id="libSelCount" class="hint"></span>
+        <button id="libDelSel" title="Alle Lieder mit Häkchen aus der Bibliothek löschen">Ausgewählte löschen</button>
+        <button id="libSelNone">Auswahl aufheben</button></span>
+    </div>
+    <div class="libtable" id="libList"></div>
+  </details>
+  <div class="top"><span id="summary" class="hint"></span> <span id="offenBox" class="rezept"></span></div>
+  <div id="list"></div>
+</main>
+
+<div id="player">
+  <button id="stop" title="Stopp (Leertaste)">■ Stopp</button>
+  <span id="nowTitle">–</span><span id="nowTime"></span>
+  <label>Lautstärke <input type="range" id="vol" min="0" max="1.5" step="0.05" value="1"></label>
+</div>
+
+<div id="dlg" hidden>
+  <div class="dbox">
+    <div class="dhead"><h2 id="dTitle"></h2><button id="dClose" title="Schließen (Esc)">✕</button></div>
+    <div class="hint" id="dInfo"></div>
+    <div id="dLib"><b>Aus der Bibliothek</b> <span class="hint">– ein Klick legt das Lied auf den Platz</span>
+      <div class="libbar"><input type="text" id="dLibQ" placeholder="Lied suchen …" style="width:260px"><select id="dLibGroup"><option value="">Alle Gruppen</option></select>
+        <label title="Nur Lieder mit Stern zeigen"><input type="checkbox" id="dLibFav"> nur Favoriten</label></div>
+      <div class="libtable" id="dLibList"></div></div>
+    <div id="dDrop"><button id="dPick" class="primary">Audiodatei wählen …</button><input type="file" id="dFile" accept="audio/*,.mp3,.wav,.ogg,.m4a,.flac" hidden>
+      <span id="dFileInfo" class="hint"></span><span class="hint">(oder Datei hierher ziehen)</span></div>
+    <div id="dEditor" hidden>
+      <canvas id="dWave"></canvas>
+      <div class="hint legend">Klick in die Wellenform setzt den Cursor (<b id="dCursor">0:00.0</b>).
+        <span style="background:#2e9d5b"></span>Anfang <span style="background:#d03030"></span>Ende <span style="background:#2f6fd6"></span>Schleife <span style="background:#e0a000"></span>Wiedergabe</div>
+      <div class="row">
+        <label>Name <input type="text" id="dName" style="width:260px; font:inherit; padding:4px 7px; border:1px solid var(--line); border-radius:5px; background:var(--input); color:var(--text)"></label>
+      </div>
+      <div class="row">
+        <label>Anfang (s) <input type="number" id="dStart" step="0.01" min="0"></label><button id="dSetStart">= Cursor</button>
+        <label>Ende (s) <input type="number" id="dEnd" step="0.01" min="0"></label><button id="dSetEnd">= Cursor</button>
+        <button id="dPlaySrc">▶ Datei ab Cursor</button>
+      </div>
+      <div class="row">
+        <button id="dAutoLoop" title="Sucht eine Stelle, an der sich das Lied wiederholt, und setzt Ende und Schleifenanfang so, dass der Sprung nicht zu hören ist">✨ Schleife automatisch finden</button>
+        <span id="dAuto" class="hint"></span>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="dLoop" checked> Schleife</label>
+        <span id="dLoopRow"><label style="display:inline-flex">Schleife beginnt bei (s) <input type="number" id="dLoopAt" step="0.01" min="0"></label> <button id="dSetLoop">= Cursor</button></span>
+        <span class="hint">Nach dem Ende springt das Lied hierher zurück. Rennmusik sollte eine Schleife haben.</span>
+      </div>
+      <div class="row">
+        <label title="Bringt die durchschnittliche Lautstärke auf die der Originalmusik; ein Limiter fängt einzelne Spitzen ab"><input type="checkbox" id="dNorm" checked> Lautstärke an Spielmusik angleichen</label>
+        <label title="Zusätzliche Korrektur, falls ein Lied trotzdem zu laut oder zu leise wirkt">Pegel <input type="range" id="dGain" min="-12" max="6" step="1" value="-1"> <span id="dGainVal"></span></label>
+        <span id="dLevel" class="hint"></span>
+      </div>
+      <div class="row">
+        <label>Einblenden (s) <input type="number" id="dFadeIn" step="0.1" min="0"></label>
+        <span id="dFadeOutRow"><label style="display:inline-flex">Ausblenden am Ende (s) <input type="number" id="dFadeOut" step="0.1" min="0"></label></span>
+      </div>
+      <div id="dSize"></div>
+      <div class="dfoot">
+        <span id="dBusy" hidden>wird umgerechnet …</span>
+        <button id="dPreview">▶ Vorhören (wie im Spiel)</button>
+        <button id="dPreviewLoop" title="Spielt die letzten 4 Sekunden und dann den Sprung an den Schleifenanfang">▶ Schleifenübergang</button>
+        <button id="dStop">■</button>
+        <button id="dCancel">Abbrechen</button>
+        <button id="dInsert" class="primary">Übernehmen</button>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="gDlg" hidden>
+  <div class="dbox">
+    <div class="dhead"><h2 id="gTitle">Spiel importieren</h2><button id="gClose" title="Schließen (Esc)">✕</button></div>
+    <div class="hint" id="gInfo">Spiele mit Musik aus deinen Spiele-Ordnern (GameCube, Wii, 3DS, Wii U). Spiele, die du in BOOST einliest, kommen automatisch in die Bibliothek. Die Lieder bleiben nur auf deinem PC – sie kommen nie in Bauanleitungen oder Veröffentlichungen.</div>
+    <div class="libbar" id="gBar"></div>
+    <div class="libtable glist" id="gList" style="max-height:420px"></div>
+    <div class="dfoot" id="gFoot"></div>
+  </div>
+</div>
+<div id="prog" hidden>
+  <div class="dbox">
+    <div class="dhead"><h2 id="progTitle">Importieren</h2></div>
+    <div id="progBar"><div></div></div>
+    <div id="progText" class="hint"></div>
+    <div class="dfoot"><button id="progStop">Abbrechen</button></div>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script src="boost/ui/boostfs.js"></script>
+<script src="boost/ui/i18n.js"></script>
+<script src="tools/adx.js"></script>
+<script src="tools/musik_formate.js"></script>
+<script src="tools/loopfind.js"></script>
+<script src="tools/musikproc.js"></script>
+<script>
+(function () {
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = t => { t = Math.max(0, t || 0); const m = Math.floor(t / 60), s = t - m * 60; return m + ":" + (s < 10 ? "0" : "") + s.toFixed(1); };
+const fmtShort = t => { t = Math.round(t || 0); return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0"); };
+const mb = n => (n / 1048576).toFixed(1).replace(".", ",") + " MB";
+const pad2 = n => String(n).padStart(2, "0");
+const nextFrame = () => new Promise(r => setTimeout(r, 30));
+const RATE = 48000;
+
+// ---------------------------------------------------------------------------
+// game data
+// ---------------------------------------------------------------------------
+const REGIONS = [
+  ["Stadt", [1, "Metal City"], [9, "Night Chase"]],
+  ["Canyon", [2, "Splash Canyon"], [10, "Red Canyon"]],
+  ["Fabrik", [3, "Egg Factory"], [11, "Ice Factory"]],
+  ["Höhle", [4, "Green Cave"], [12, "White Cave"]],
+  ["Wüste", [5, "Sand Ruins"], [13, "Dark Desert"]],
+  ["Babylon Garden", [6, "Babylon Garden"], [14, "Sky Road"]],
+  ["Digital", [7, "Digital Dimension"], [15, "Babylon Guardian"]],
+  ["SEGA", [8, "SEGA Carnival"], [16, "SEGA Illusion"]],
+];
+const BATTLE = [[17, "Dual Towers"], [18, "Snow Valley"], [19, "Space Theater"]];
+// track slots per region (user 2026-12-12: all 5, labelled 1-1 … 8-5): r-1 = hero stage (key "01"),
+// r-2 = Babylon stage ("09"), r-3/4/5 = "<r>X/Y/Z" (game patch keys 20-43). Names of the tracks on the
+// slots come from strecken/zielplaetze.json (as in BOOST); keys and file names stay as before.
+const VARIANT_LETTERS = "XYZ";
+let PLAETZE = {};
+const LANG_EN = () => !!(window.BoostLang && window.BoostLang.get() === "en");
+const T2 = (de, en) => LANG_EN() ? en : de;
+const _DIR_EN = !!(window.BoostLang && window.BoostLang.get() === "en");
+const DIRS = _DIR_EN ? [["R", "→", "right"], ["L", "←", "left"], ["D", "↓", "down"], ["U", "↑", "up"]] : [["R", "→", "rechts"], ["L", "←", "links"], ["D", "↓", "unten"], ["U", "↑", "oben"]];
+if (_DIR_EN) { document.title = "Sonic Riders Overclocked – Music editor"; document.getElementById("helpEn").hidden = false; document.getElementById("helpDe").hidden = true; }
+// slot A (user 2026-12-12): the song for the A button - empty = the stage's original song. Own tracks need not
+// match the original music, so A is free too (file M<key>A.ADX). The game reads it once patches_us has the
+// fifth table entry (strecken-tests session); until then an A song is stored but not played.
+const DIR_A = ["A", "A", "A-Taste"];
+const dirInfo = d => d === "A" ? DIR_A : DIRS.find(x => x[0] === d);
+const FUTURE_DIRS = "RLDU";                       // file index (stage-1)*4 + i -> direction (as in SR Future / TE)
+
+function stageRows() {
+  const rows = [];
+  for (let r = 0; r < REGIONS.length; r++) {
+    const [region, hero, bab] = REGIONS[r];
+    rows.push({ region });
+    const slot = (p, key, original) => {
+      const pl = PLAETZE[(r + 1) + "-" + p], track = pl && (pl.name || pl.strecke);
+      const sub = track ? (original ? T2("ersetzt " + original, "replaces " + original) : T2("eigene Strecke", "own track"))
+                        : (original ? T2("Original", "original") : T2("noch keine Strecke auf dem Platz", "no track on this slot yet"));
+      rows.push({ key, label: (r + 1) + "-" + p, track: track || original || "", name: (r + 1) + "-" + p + (track || original ? " · " + (track || original) : ""),
+                  sub, orig: "S" + (r + 1) + ".ADX" });
+    };
+    slot(1, pad2(hero[0]), hero[1]);
+    slot(2, pad2(bab[0]), bab[1]);
+    for (let v = 0; v < VARIANT_LETTERS.length; v++) slot(3 + v, pad2(r + 1) + VARIANT_LETTERS[v], "");
+  }
+  rows.push({ region: "Battle-Stages" });
+  for (const [n, name] of BATTLE) rows.push({ key: pad2(n), name, sub: "Battle " + n, orig: "SV1.ADX" });
+  return rows;
+}
+const slotKey = (key, d) => key + d;
+const fileFor = (key, d) => "M" + key + d + ".ADX";
+
+// ---------------------------------------------------------------------------
+// project folder (File System Access API) + config
+// ---------------------------------------------------------------------------
+let root = null, musikDir = null, config = { version: 1, slots: {} }, MUSIK_PATH = "musik";
+
+function idb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("srx-musik", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function kvGet(k) { const db = await idb(); return new Promise(res => { const t = db.transaction("kv").objectStore("kv").get(k); t.onsuccess = () => res(t.result); t.onerror = () => res(null); }); }
+async function kvSet(k, v) { const db = await idb(); return new Promise(res => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = res; }); }
+
+let GAME_FILES = "extracted_us/files";
+async function getDir(path, create) {
+  let d = root;
+  for (const part of path.split("/").filter(Boolean)) d = await d.getDirectoryHandle(part, { create: !!create });
+  return d;
+}
+async function readFile(path) {
+  const parts = path.split("/"), name = parts.pop();
+  const d = await getDir(parts.join("/"));
+  return (await d.getFileHandle(name)).getFile();
+}
+async function writeMusik(name, data) {
+  const fh = await musikDir.getFileHandle(name, { create: true });
+  const w = await fh.createWritable(); await w.write(data); await w.close();
+}
+async function saveConfig() {
+  const sorted = {}; for (const k of Object.keys(config.slots).sort()) sorted[k] = config.slots[k];
+  config.slots = sorted;
+  await writeMusik("musik.json", JSON.stringify(config, null, 1));
+}
+
+async function openProject(useStored) {
+  try {
+    let h = window.BOOST_FS ? BoostFS.root() : useStored ? await kvGet("root") : null;   // BOOST: no folder permission
+    if (h && !window.BOOST_FS) {
+      try {
+        if ((await h.queryPermission({ mode: "readwrite" })) !== "granted" && (await h.requestPermission({ mode: "readwrite" })) !== "granted") h = null;
+      } catch (e) { h = null; }       // stored handle unusable (folder moved etc.) -> ask again
+    }
+    if (!h) h = await window.showDirectoryPicker({ id: "srx-projekt", mode: "readwrite" });
+    root = h;
+    GAME_FILES = null;                       // files of the game: BOOST conversion (rom/us/files) or older projects
+    for (const c of ["rom/us/files", "extracted_us/files"]) { try { await getDir(c); GAME_FILES = c; break; } catch (e) { /* next */ } }
+    try { if (!GAME_FILES) throw new Error("fehlt"); } catch (e) {
+      toast("Die Spieldateien fehlen. Bitte in BOOST zuerst die ROM umwandeln.", "err");
+      root = null; return;
+    }
+    if (!window.BOOST_FS) await kvSet("root", h);
+    // test only: ?musikordner=<sub> works on musik/<sub> (a copy) instead of the real music folder
+    const testSub = new URLSearchParams(location.search).get("musikordner");
+    MUSIK_PATH = testSub && /^[\w-]+$/.test(testSub) ? "musik/" + testSub : "musik";
+    musikDir = await getDir(MUSIK_PATH, true);
+    try { config = JSON.parse(await (await (await musikDir.getFileHandle("musik.json")).getFile()).text()); }
+    catch (e) { config = { version: 1, slots: {} }; }
+    config.slots = config.slots || {};
+    await offenLaden();
+    try { PLAETZE = JSON.parse(await (await readFile("strecken/zielplaetze.json")).text()).plaetze || {}; } catch (e) { PLAETZE = {}; }
+    $("intro").hidden = true; $("app").hidden = false; $("future").disabled = false; $("belExp").disabled = $("belImp").disabled = !window.BOOST_FS;
+    $("openDir").textContent = window.BOOST_FS ? "Projekt neu laden" : "Anderen Ordner öffnen …"; $("openDir").classList.remove("primary");
+    $("status").textContent = T2("Projekt: ", "Project: ") + h.name + (MUSIK_PATH !== "musik" ? " · TEST: " + MUSIK_PATH : "");
+    await libLoad();
+    renderList(); libRender();
+    await libMigrate();
+    await spielAbgleich();
+  } catch (e) {
+    if (e.name !== "AbortError") toast("Ordner konnte nicht geöffnet werden: " + e.message, "err");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// playback
+// ---------------------------------------------------------------------------
+let audio = null, playing = null;
+const actx = () => audio || (audio = new AudioContext());
+const bufCache = new Map();
+
+function adxToBuffer(bytes) {
+  const d = ADX.decode(bytes);
+  const buf = actx().createBuffer(2, Math.max(1, d.samples), d.rate);
+  for (let c = 0; c < 2; c++) buf.copyToChannel(d.channels[Math.min(c, d.channels.length - 1)], c);
+  return { buf, loop: d.loop, loopStart: d.loopStart / d.rate, loopEnd: d.loopEnd / d.rate };
+}
+function stop() {
+  if (playing) { try { playing.src.stop(); } catch (e) { /* already stopped */ } }
+  playing = null;
+  document.querySelectorAll(".playing").forEach(x => x.classList.remove("playing"));
+  $("nowTitle").textContent = "–"; $("nowTime").textContent = "";
+  if (dlg) { dlg.play = null; dlg.cursorFollow = false; drawWave(); }
+}
+function playBuffer(buf, o) {
+  stop();
+  const a = actx(); if (a.state === "suspended") a.resume();
+  const src = a.createBufferSource(), gain = a.createGain();
+  src.buffer = buf; gain.gain.value = +$("vol").value;
+  src.connect(gain).connect(a.destination);
+  if (o.loop) { src.loop = true; src.loopStart = o.loopStart || 0; src.loopEnd = o.loopEnd || buf.duration; }
+  const offset = o.offset || 0;
+  src.start(0, offset);
+  playing = { src, gain, start: a.currentTime - offset, dur: o.loop && o.loopEnd ? o.loopEnd : buf.duration, loop: !!o.loop, loopStart: o.loopStart || 0, key: o.key };
+  src.onended = () => { if (playing && playing.src === src) stop(); };
+  $("nowTitle").textContent = o.title;
+  if (o.el) o.el.classList.add("playing");
+}
+function tickTime() {
+  if (playing && audio) {
+    let t = audio.currentTime - playing.start;
+    if (playing.loop && t > playing.dur) t = playing.loopStart + (t - playing.dur) % Math.max(0.01, playing.dur - playing.loopStart);
+    $("nowTime").textContent = fmt(t) + " / " + fmt(playing.dur) + (playing.loop ? " (Schleife ab " + fmt(playing.loopStart) + ")" : "");
+    if (dlg && dlg.cursorFollow && playing.key === "src") { dlg.play = t; drawWave(); }
+  }
+  requestAnimationFrame(tickTime);
+}
+async function playAdxFile(path, title, el) {
+  try {
+    let entry = bufCache.get(path);
+    if (!entry) {
+      $("nowTitle").textContent = "wird geladen …"; await nextFrame();
+      const f = await readFile(path);                       // musik/…, musik/lieder/… or the game files
+      entry = adxToBuffer(new Uint8Array(await f.arrayBuffer()));
+      bufCache.set(path, entry);
+    }
+    playBuffer(entry.buf, { title, el, loop: entry.loop, loopStart: entry.loopStart, loopEnd: entry.loopEnd, key: path });
+  } catch (e) { toast("Abspielen nicht möglich: " + e.message, "err"); $("nowTitle").textContent = "–"; }
+}
+
+// ---------------------------------------------------------------------------
+// list
+// ---------------------------------------------------------------------------
+function renderList() {
+  const rows = [];
+  let used = 0, count = 0;
+  for (const s of Object.values(config.slots)) { used += s.bytes || 0; count++; }
+  for (const r of stageRows()) {
+    if (r.region) { rows.push('<tr class="region"><td colspan="6">' + esc(r.region) + "</td></tr>"); continue; }
+    let html = '<tr data-key="' + r.key + '"><td class="stage"><b>' + esc(r.label || r.name) + "</b>" + (r.label && r.track ? " " + esc(r.track) : "") + '<div class="hint">' + esc(r.sub) + "</div></td>"
+      + slotCell(r, "A", "A");
+    for (const [d, arrow] of DIRS) html += slotCell(r, d, arrow);
+    rows.push(html + "</tr>");
+  }
+  $("list").innerHTML = "<table><thead><tr><th>Strecke</th><th title=\"" + T2("Lied für die A-Taste. Leer = Originallied der Strecke. Ein eigenes Lied hier ersetzt das Original auch bei der Zufallswahl ohne Taste.", "Song for the A button. Empty = the stage's original song. Your own song here also replaces the original in the random choice without a button.") + "\">" + T2("A (Original oder eigenes)", "A (original or your own)") + "</th>"
+    + DIRS.map(([d, a, w]) => "<th>" + a + T2(" Steuerkreuz ", " D-pad ") + w + "</th>").join("") + "</tr></thead><tbody>" + rows.join("") + "</tbody></table>";
+  $("summary").textContent = T2((count === 1 ? "1 eigenes Lied" : count + " eigene Lieder") + " · zusammen " + mb(used) + " (kommen beim nächsten Build in die ISO)",
+    (count === 1 ? "1 own song" : count + " own songs") + " · together " + mb(used) + " (go into the ISO with the next build)");
+  const off = Object.entries(OFFEN.offen).filter(([k]) => !config.slots[k]), erz = off.filter(([, o]) => o.art === "spiel" && o._pfad).length;
+  $("offenBox").innerHTML = off.length ? "· " + esc(T2(off.length + " Platz/Plätze aus Bauanleitungen oder einer Musikbelegung warten auf ein Lied", off.length + " slot(s) from recipes or a music assignment wait for a song"))
+    + (erz ? ' <button class="small primary" id="offenAlle">' + esc(T2("Alle " + erz + " aus deinen Discs erzeugen", "Make all " + erz + " from your discs")) + "</button>"
+      + '<div class="hint">' + esc(herkunftText(off.map(([, o]) => o).filter(o => o.art === "spiel" && o._pfad))) + "</div>" : "") : "";
+  if (erz) $("offenAlle").onclick = () => offenErzeugen(Object.keys(OFFEN.offen));
+}
+function herkunftText(liste) {            // where the songs come from (laptop test: 63 instead of 32 songs, MKDD in the ROM folder)
+  const n = new Map();
+  for (const o of liste) {
+    const k = o.spiel_titel + (o._region ? " (" + o._region + ")" : "") + (o._eingelesen ? "" : T2(" (nicht eingelesen, im ROM-Ordner gefunden)", " (not read in, found in the ROM folder)"));
+    n.set(k, (n.get(k) || 0) + 1);
+  }
+  return [...n].sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ": " + v).join(" · ");
+}
+function slotCell(r, d, arrow) {
+  const o = OFFEN.offen[slotKey(r.key, d)];
+  if (o && !config.slots[slotKey(r.key, d)]) return offenCell(o, d, arrow);
+  const s = config.slots[slotKey(r.key, d)], sl = s && s.lied && LIB.lieder[s.lied], shown = sl ? libShown(sl) : s && s.name;
+  const orig = d === "A" ? '<button class="small playOrig" data-file="' + r.orig + '" title="' + T2("Originallied anhören", "Play the original song") + " (" + r.orig + ')">▶' + (s ? " " + T2("Original", "original") : "") + "</button>" : "";
+  if (d === "A" && !s)
+    return '<td class="slot" data-dir="A"><div class="slotbox"><span class="slotname"><span class="dir">A</span> ' + T2("Original", "Original") + "</span>"
+      + '<div class="slotbtns">' + orig + '<button class="small rep" title="' + T2("Eigenes Lied statt des Originals", "Your own song instead of the original") + '">' + T2("Lied wählen …", "Choose song …") + "</button></div></div></td>";
+  return '<td class="slot' + (s ? " filled" : "") + '" data-dir="' + d + '"><div class="slotbox">'
+    + '<span class="slotname' + (s ? "" : " empty") + '" title="' + esc(s ? shown + (sl && sl.spitzname ? " (" + sl.name + ")" : "") : "") + '"><span class="dir">' + arrow + "</span> "
+    + (sl && sl.fav ? "★ " : "") + (s ? esc(shown) : T2("frei", "free")) + "</span>"
+    + (s ? '<span class="hint">' + fmtShort(s.seconds) + (s.loop ? T2(" · Schleife", " · loop") : "") + " · " + mb(s.bytes || 0) + (d === "A" ? " · " + T2("statt Original", "instead of the original") : "") + "</span>" : "")
+    + (s && o ? '<span class="rezept" title="' + esc(T2("Aus der Bauanleitung von „" + o.strecke + "“. Dein Lied bleibt; ✕ verwirft den Hinweis.", "From the recipe of “" + o.strecke + "”. Your song stays; ✕ drops the hint.")) + '">'
+      + T2("Bauanleitung wünscht: ", "Recipe asks for: ") + esc(o.name) + ' <button class="small offDel" title="' + T2("Hinweis verwerfen", "Drop the hint") + '">✕</button></span>' : "")
+    + '<div class="slotbtns">' + (s ? '<button class="small play" title="' + T2("Abspielen", "Play") + '">▶</button>' : "")
+    + '<button class="small rep">' + (s ? T2("Ersetzen …", "Replace …") : T2("Lied wählen …", "Choose song …")) + "</button>"
+    + (s ? '<button class="small del" title="' + (d === "A" ? T2("Platz leeren – dann spielt wieder das Original", "Clear – the original plays again") : T2("Platz leeren", "Clear slot")) + '">✕</button>' : "") + orig + "</div></div></td>";
+}
+function rowInfo(key) { return stageRows().find(r => r.key === key); }
+async function onListClick(e) {
+  const tr = e.target.closest("tr[data-key]"); if (!tr) return;
+  const key = tr.dataset.key, info = rowInfo(key);
+  const td = e.target.closest("td[data-dir]"), d = td && td.dataset.dir;
+  if (e.target.closest(".playOrig")) {
+    const f = e.target.closest(".playOrig").dataset.file;
+    if (playing && playing.key === GAME_FILES + "/" + f && tr.querySelector(".playing")) return stop();
+    playAdxFile(GAME_FILES + "/" + f, info.name + " – Original (" + f + ")", e.target.closest("td"));
+  } else if (e.target.closest(".play")) {
+    const s = config.slots[slotKey(key, d)];
+    if (playing && playing.key === MUSIK_PATH + "/" + s.file && td.classList.contains("playing")) return stop();
+    playAdxFile(MUSIK_PATH + "/" + s.file, info.name + " " + dirInfo(d)[1] + " – " + s.name, td);
+  } else if (e.target.closest(".offErz")) await offenErzeugen([slotKey(key, d)]);
+  else if (e.target.closest(".offDel")) { delete OFFEN.offen[slotKey(key, d)]; await offenSpeichern(); renderList(); }
+  else if (e.target.closest(".rep")) openDialog(key, d);
+  else if (e.target.closest(".del")) {
+    const s = config.slots[slotKey(key, d)];
+    if (!confirm(T2("„" + s.name + "“ von " + info.name + " " + dirInfo(d)[1] + " entfernen?", "Remove “" + s.name + "” from " + info.name + " " + dirInfo(d)[1] + "?") + (s.lied && LIB.lieder[s.lied] ? T2(" Das Lied bleibt in der Liederbibliothek.", " The song stays in the song library.") : T2(" Die ADX-Datei wird gelöscht.", " The ADX file is deleted.")))) return;
+    stop();
+    delete config.slots[slotKey(key, d)];
+    try { await musikDir.removeEntry(s.file); } catch (x) { /* already gone */ }
+    await removeSource(s);
+    bufCache.delete(MUSIK_PATH + "/" + s.file);
+    await saveConfig(); renderList(); libRender(); toast("Platz geleert.");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// import from SR Future
+// ---------------------------------------------------------------------------
+async function readFst(file) {
+  const hdr = new DataView(await file.slice(0x420, 0x430).arrayBuffer());
+  const fstOff = hdr.getUint32(4), fstSize = hdr.getUint32(8);
+  const fst = new Uint8Array(await file.slice(fstOff, fstOff + fstSize).arrayBuffer());
+  const dv = new DataView(fst.buffer);
+  const n = dv.getUint32(8), strBase = n * 12, out = new Map();
+  const name = o => { let e = strBase + o; while (fst[e]) e++; return new TextDecoder("latin1").decode(fst.subarray(strBase + o, e)); };
+  const stack = [["", n]];
+  for (let i = 1; i < n; i++) {
+    while (stack.length && i >= stack[stack.length - 1][1]) stack.pop();
+    const w = dv.getUint32(i * 12), a = dv.getUint32(i * 12 + 4), b = dv.getUint32(i * 12 + 8);
+    const p = (stack[stack.length - 1][0] ? stack[stack.length - 1][0] + "/" : "") + name(w & 0xFFFFFF);
+    if (w >>> 24) stack.push([p, b]); else out.set(p.toLowerCase(), [a, b]);
+  }
+  return out;
+}
+async function importFuture() {
+  let iso = null;
+  try {
+    const spiele = await getDir("Spiele");
+    for await (const [nm, h] of spiele.entries()) if (h.kind === "file" && /future/i.test(nm) && /\.iso$/i.test(nm)) { iso = await h.getFile(); break; }
+  } catch (e) { /* no Spiele folder */ }
+  if (!iso) {
+    toast("Keine Future-ISO im Ordner „Spiele“ gefunden – bitte die Datei auswählen.");
+    try { const [h] = await window.showOpenFilePicker({ types: [{ description: "GameCube-ISO", accept: { "application/octet-stream": [".iso"] } }] }); iso = await h.getFile(); }
+    catch (e) { return; }
+  }
+  const filled = Object.keys(config.slots).length;
+  const over = filled ? confirm(T2("Bereits belegte Plätze mit den Future-Liedern überschreiben?\n\nOK = überschreiben, Abbrechen = nur freie Plätze füllen", "Overwrite already filled slots with the Future songs?\n\nOK = overwrite, Cancel = only fill free slots")) : false;
+  stop();
+  $("status").textContent = "Lese " + iso.name + " …"; await nextFrame();
+  let fst;
+  try { fst = await readFst(iso); } catch (e) { toast("Die ISO konnte nicht gelesen werden: " + e.message, "err"); return; }
+  let added = 0, skipped = 0, missing = 0;
+  for (let i = 0; i < 19 * 4; i++) {
+    const stage = Math.floor(i / 4) + 1, d = FUTURE_DIRS[i % 4], key = pad2(stage);
+    const hex = i.toString(16).toUpperCase().padStart(2, "0");
+    const ent = fst.get(hex.toLowerCase() + ".adx");
+    if (!ent) { missing++; continue; }
+    if (config.slots[slotKey(key, d)] && !over) { skipped++; continue; }
+    const data = new Uint8Array(await iso.slice(ent[0], ent[0] + ent[1]).arrayBuffer());
+    let h; try { h = ADX.parseHeader(data); } catch (e) { missing++; continue; }
+    const file = fileFor(key, d);
+    $("status").textContent = "Future-Musik: " + (i + 1) + " / 76 …"; await nextFrame();
+    await writeMusik(file, data);
+    bufCache.delete(MUSIK_PATH + "/" + file);
+    config.slots[slotKey(key, d)] = { file, name: "Future " + hex + ".adx", seconds: h.samples / h.rate, loop: h.loop, bytes: data.length, source: iso.name + " / " + hex + ".adx" };
+    added++;
+  }
+  await saveConfig();
+  $("status").textContent = T2("Projekt: ", "Project: ") + root.name;
+  renderList();
+  toast(added + " Lieder aus Future übernommen" + (skipped ? ", " + skipped + " belegte Plätze übersprungen" : "") + (missing ? ", " + missing + " nicht gefunden" : "") + ".", missing ? "err" : "ok");
+}
+
+// ---------------------------------------------------------------------------
+// replace dialog
+// ---------------------------------------------------------------------------
+let dlg = null, decodeCtx = null;
+function openDialog(key, d) {
+  stop();
+  const info = rowInfo(key), cur = config.slots[slotKey(key, d)];
+  dlg = { key, d, src: null, peaks: null, cursor: 0, play: null, converted: null, convKey: "" };
+  $("dTitle").textContent = info.name + " – Platz " + dirInfo(d)[1] + " (" + dirInfo(d)[2] + ")";
+  const off = OFFEN.offen[slotKey(key, d)];
+  $("dInfo").textContent = (cur ? "Aktuell: „" + cur.name + "“ (" + fmtShort(cur.seconds) + "). Ein neues Lied ersetzt es." : "Der Platz ist noch frei.")
+    + (off ? " " + T2("Die Bauanleitung von „" + off.strecke + "“ sieht hier „" + off.name + "“ vor.", "The recipe of “" + off.strecke + "” has “" + off.name + "” here.") : "");
+  $("dFileInfo").textContent = "Noch keine Datei gewählt.";
+  $("dEditor").hidden = true;
+  $("dLib").hidden = !Object.keys(LIB.lieder).length;
+  libGroupsInto($("dLibGroup")); dLibRender();
+  $("dlg").hidden = false;
+}
+function closeDialog() { stop(); dlg = null; $("dlg").hidden = true; }
+async function loadAudio(file) {
+  if (!dlg) return;
+  $("dFileInfo").textContent = "Lade „" + file.name + "“ …";
+  try {
+    decodeCtx = decodeCtx || new AudioContext({ sampleRate: RATE });       // decodes straight to 48 kHz
+    const raw = await file.arrayBuffer();
+    dlg.fileBytes = raw.slice(0);                                          // kept for musik/quellen
+    const buf = await decodeCtx.decodeAudioData(raw);
+    dlg.src = buf; dlg.fileName = file.name; dlg.converted = null;
+    const n = buf.length, chs = [];
+    for (let c = 0; c < buf.numberOfChannels; c++) chs.push(buf.getChannelData(c));
+    const W = 1200, peaks = new Float32Array(W * 2);
+    for (let x = 0; x < W; x++) {
+      let lo = 0, hi = 0;
+      const a = Math.floor(x * n / W), e = Math.floor((x + 1) * n / W);
+      for (let i = a; i < e; i += 8) for (const ch of chs) { const v = ch[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
+      peaks[x * 2] = lo; peaks[x * 2 + 1] = hi;
+    }
+    dlg.peaks = peaks;
+    $("dFileInfo").textContent = file.name + " · " + fmt(buf.duration) + " · " + (buf.numberOfChannels > 1 ? "Stereo" : "Mono");
+    $("dName").value = file.name.replace(/\.[^.]+$/, "");
+    $("dStart").value = 0; $("dEnd").value = buf.duration.toFixed(2);
+    $("dLoop").checked = true; $("dLoopAt").value = 0;
+    $("dFadeIn").value = 0; $("dFadeOut").value = Math.min(2, buf.duration / 4).toFixed(1);
+    $("dAuto").textContent = "";
+    $("dEditor").hidden = false;
+    updateDialog();
+    if (buf.duration >= 30) autoLoop();
+  } catch (e) {
+    $("dFileInfo").textContent = "Die Datei konnte nicht gelesen werden (" + e.message + "). Unterstützt: MP3, WAV, FLAC, OGG, M4A.";
+  }
+}
+function settings() {
+  const num = id => parseFloat(String($(id).value).replace(",", "."));
+  const dur = dlg.src.duration;
+  let start = Math.max(0, Math.min(dur, num("dStart") || 0)), end = Math.max(0, Math.min(dur, isNaN(num("dEnd")) ? dur : num("dEnd")));
+  if (end <= start) end = Math.min(dur, start + 0.5);
+  const loop = $("dLoop").checked;
+  const loopAt = Math.max(start, Math.min(end - 0.1, num("dLoopAt") || 0));
+  return { start, end, loop, loopAt: loop ? loopAt : start, norm: $("dNorm").checked, gainDb: +$("dGain").value,
+    fadeIn: Math.max(0, num("dFadeIn") || 0), fadeOut: loop ? 0 : Math.max(0, num("dFadeOut") || 0) };
+}
+function estimateBytes(seconds) { return Math.ceil(seconds * RATE / 32) * 36 + 0x1000; }
+function updateDialog() {
+  if (!dlg || !dlg.src) return;
+  const s = settings();
+  $("dLoopRow").classList.toggle("off", !s.loop);
+  $("dFadeOutRow").classList.toggle("off", s.loop);
+  $("dGainVal").textContent = (s.gainDb > 0 ? "+" : "") + s.gainDb + " dB";
+  const seconds = s.end - s.start, warn = [];
+  if (!s.loop) warn.push("Ohne Schleife endet die Musik mitten im Rennen.");
+  if (s.loop && s.loopAt - s.start > seconds - 10) warn.push("Der Schleifenteil ist sehr kurz (unter 10 Sekunden).");
+  $("dSize").innerHTML = "Länge <b>" + fmt(seconds) + "</b>" + (s.loop ? " · Schleife " + fmt(s.end - s.loopAt) : "") + " · Datei ca. <b>" + mb(estimateBytes(seconds)) + "</b>"
+    + (warn.length ? '<div class="warn">' + warn.map(esc).join("<br>") + "</div>" : "");
+  drawWave();
+}
+function drawWave() {
+  if (!dlg || !dlg.peaks) return;
+  const cv = $("dWave"), W = cv.width = cv.clientWidth * devicePixelRatio, H = cv.height = 120 * devicePixelRatio;
+  const g = cv.getContext("2d"), dur = dlg.src.duration, s = settings();
+  const X = t => t / dur * W;
+  const css = getComputedStyle(document.documentElement);
+  g.fillStyle = css.getPropertyValue("--wavebg"); g.fillRect(0, 0, W, H);
+  g.fillStyle = css.getPropertyValue("--keep"); g.fillRect(X(s.start), 0, X(s.end) - X(s.start), H);
+  g.fillStyle = css.getPropertyValue("--wave");
+  const P = dlg.peaks.length / 2;
+  for (let x = 0; x < W; x++) {
+    const p = Math.floor(x / W * P), lo = dlg.peaks[p * 2], hi = dlg.peaks[p * 2 + 1];
+    g.fillRect(x, H / 2 - hi * H / 2, 1, Math.max(1, (hi - lo) * H / 2));
+  }
+  const line = (t, col, w) => { g.fillStyle = col; g.fillRect(Math.round(X(t)) - w / 2, 0, w, H); };
+  line(s.start, "#2e9d5b", 2 * devicePixelRatio); line(s.end, "#d03030", 2 * devicePixelRatio);
+  if (s.loop) line(s.loopAt, "#2f6fd6", 2 * devicePixelRatio);
+  line(dlg.cursor, "rgba(128,128,128,.9)", 1 * devicePixelRatio);
+  if (dlg.play !== null && dlg.play !== undefined) line(dlg.play, "#e0a000", 1 * devicePixelRatio);
+  $("dCursor").textContent = fmt(dlg.cursor);
+}
+// automatic loop: find a repetition, set end = loop end, loop start = jump target
+async function autoLoop() {
+  if (!dlg || !dlg.src) return;
+  const src = dlg.src, my = dlg;
+  $("dAuto").textContent = "suche Wiederholung …"; $("dAutoLoop").disabled = true; await nextFrame();
+  try {
+    const chans = []; for (let c = 0; c < src.numberOfChannels; c++) chans.push(src.getChannelData(c));
+    const start = settings().start;
+    const r = LOOPFIND.find(chans, src.sampleRate, { startAfter: start });
+    if (dlg !== my) return;
+    if (!r) { $("dAuto").innerHTML = '<span class="warn">Keine Wiederholung gefunden – das Lied ist zu kurz oder wiederholt sich nicht. Schleife bitte von Hand setzen.</span>'; return; }
+    $("dEnd").value = r.loopEnd.toFixed(3); $("dLoopAt").value = r.loopStart.toFixed(3); $("dLoop").checked = true;
+    const q = Math.round(r.quality * 100);
+    $("dAuto").innerHTML = "Gefunden: springt bei <b>" + fmt(r.loopEnd) + "</b> zurück nach <b>" + fmt(r.loopStart) + "</b> (Schleife " + fmt(r.loopEnd - r.loopStart)
+      + ", Übereinstimmung " + q + " %)." + (q < 85 || r.waveMatch < 0.6 ? ' <span class="warn">Unsicher – bitte mit „Schleifenübergang“ anhören.</span>' : " Mit „Schleifenübergang“ anhören.");
+    updateDialog();
+  } catch (e) { $("dAuto").innerHTML = '<span class="warn">Suche fehlgeschlagen: ' + esc(e.message) + "</span>"; }
+  finally { $("dAutoLoop").disabled = false; }
+}
+// cut, level, fades -> ADX bytes (+ decoded buffer for preview)
+async function convert() {
+  const s = settings(), key = JSON.stringify(s);
+  if (dlg.converted && dlg.convKey === key) return dlg.converted;
+  $("dBusy").hidden = false; await nextFrame();
+  try {
+    const src = dlg.src, all = [];
+    for (let c = 0; c < src.numberOfChannels; c++) all.push(src.getChannelData(c));
+    const r = MUSIKPROC.render(all, RATE, s);                 // same processing as tools/remaster.js
+    const n = r.channels[0].length;
+    const bytes = ADX.encode(r.channels, { rate: RATE, loop: s.loop, loopStart: r.loopStart });
+    dlg.converted = { bytes, play: adxToBuffer(bytes), seconds: n / RATE, loop: s.loop, gainDb: r.gainDb, limited: r.limited };
+    $("dLevel").textContent = s.norm ? "Angleichung: " + (r.gainDb >= 0 ? "+" : "") + r.gainDb.toFixed(1) + " dB"
+      + (r.limited > 0.02 ? ", Spitzen begrenzt" : "") : "";
+    dlg.convKey = key;
+    return dlg.converted;
+  } finally { $("dBusy").hidden = true; }
+}
+async function preview(atEnd) {
+  const c = await convert(), p = c.play;
+  const offset = atEnd ? Math.max(0, (p.loop ? p.loopEnd : p.buf.duration) - 4) : 0;
+  playBuffer(p.buf, { title: "Vorschau (wie im Spiel): " + dlg.fileName, loop: p.loop, loopStart: p.loopStart, loopEnd: p.loopEnd, offset, key: "prev" });
+}
+function playSource() {
+  playBuffer(dlg.src, { title: "Datei: " + dlg.fileName, offset: dlg.cursor, key: "src" });
+  dlg.cursorFollow = true;
+}
+async function writeSource(name, bytes) {
+  const dir = await musikDir.getDirectoryHandle("quellen", { create: true });
+  const fh = await dir.getFileHandle(name, { create: true });
+  const w = await fh.createWritable(); await w.write(bytes); await w.close();
+}
+async function removeSource(slot) {
+  if (!slot || !slot.quelle) return;
+  if (Object.values(config.slots).some(x => x !== slot && x.quelle === slot.quelle) || Object.values(LIB.lieder).some(l => l.quelle === slot.quelle)) return;
+  try { await (await musikDir.getDirectoryHandle("quellen")).removeEntry(slot.quelle.replace(/^quellen\//, "")); } catch (e) { /* already gone */ }
+}
+async function insert() {
+  const c = await convert();
+  const { key, d } = dlg, file = fileFor(key, d), s = settings();
+  const old = config.slots[slotKey(key, d)];
+  // keep the untouched source file so loops can be redone later without quality loss
+  const srcName = key + d + "_" + dlg.fileName.replace(/[\\/:*?"<>|]/g, "_");
+  try {
+    await writeMusik(file, c.bytes);
+    if (old && old.quelle && old.quelle !== "quellen/" + srcName) await removeSource(old);
+    await writeSource(srcName, dlg.fileBytes);
+  } catch (e) { toast("Speichern fehlgeschlagen: " + e.message, "err"); return; }
+  const name = $("dName").value.trim() || dlg.fileName;
+  config.slots[slotKey(key, d)] = { file, name, seconds: c.seconds, loop: c.loop, bytes: c.bytes.length, source: dlg.fileName,
+    quelle: "quellen/" + srcName,
+    schnitt: { start: +s.start.toFixed(4), end: +s.end.toFixed(4), loopAt: +s.loopAt.toFixed(4), norm: s.norm, gainDb: s.gainDb, fadeIn: s.fadeIn, fadeOut: s.fadeOut } };
+  bufCache.delete(MUSIK_PATH + "/" + file);
+  await offenErledigt(slotKey(key, d));
+  try {                                                   // the same song once more in the library (reusable)
+    const id = libNewId();
+    await libWrite(id, c.bytes);
+    LIB.lieder[id] = { name, seconds: c.seconds, loop: c.loop, bytes: c.bytes.length, gruppe: "Eigene Lieder", source: dlg.fileName,
+                       quelle: "quellen/" + srcName, schnitt: config.slots[slotKey(key, d)].schnitt, neu: Date.now() };
+    config.slots[slotKey(key, d)].lied = id;
+    await libSave();
+  } catch (e) { toast("In die Bibliothek nicht übernommen: " + e.message, "err"); }
+  await saveConfig();
+  const info = rowInfo(key);
+  closeDialog(); renderList(); libRender();
+  toast("„" + name + "“ liegt jetzt auf " + info.name + " " + dirInfo(d)[1] + " (" + file + ", " + mb(c.bytes.length) + ").");
+}
+
+// ---------------------------------------------------------------------------
+// recipe music (Teil B4, user 2026-12-12: "Möglichkeit 1, nur der Name als Hinweis"). An imported recipe
+// (tools/musik_rezept.py) leaves musik/rezept_offen.json: per slot a game reference (made again from the
+// receiver's own disc) or only the name of an own file. musik.json is not touched by the import, so the
+// original music plays until a song is assigned here; then the open entry goes away.
+// ---------------------------------------------------------------------------
+let OFFEN = { version: 1, offen: {} };
+async function offenLaden() {
+  try { OFFEN = JSON.parse(await (await (await musikDir.getFileHandle("rezept_offen.json")).getFile()).text()); } catch (e) { OFFEN = { version: 1, offen: {} }; }
+  OFFEN.offen = OFFEN.offen || {};
+  if (!window.BOOST_FS) return;
+  for (const o of Object.values(OFFEN.offen)) {          // does the receiver own the game? (BOOST: musik_spiele.finden)
+    if (o.art !== "spiel") continue;
+    try {
+      const q = "id=" + encodeURIComponent(o.spiel.id) + "&datei=" + encodeURIComponent(o.spiel.datei) + "&groesse=" + encodeURIComponent(o.spiel.groesse || "");
+      const j = await (await fetch("/api/musik/finden?" + q)).json();
+      o._pfad = j.pfad || null; o._eingelesen = !!j.eingelesen; o._region = j.andere_region || null; o._groesse = !!j.andere_groesse;
+    } catch (e) { o._pfad = null; }
+  }
+}
+async function offenSpeichern() {
+  const n = Object.keys(OFFEN.offen).length;
+  if (!n) { try { await musikDir.removeEntry("rezept_offen.json"); } catch (e) { /* none */ } return; }
+  await writeMusik("rezept_offen.json", JSON.stringify(OFFEN, (k, v) => k[0] === "_" ? undefined : v, 1));
+}
+async function offenErledigt(k) { if (OFFEN.offen[k]) { delete OFFEN.offen[k]; await offenSpeichern(); } }
+function offenCell(o, d, arrow) {
+  const spiel = o.art === "spiel", da = spiel && o._pfad;
+  const was = spiel ? (da ? T2("aus deiner Disc „" + o.spiel_titel + "“ erzeugen", "make it from your disc “" + o.spiel_titel + "”")
+                           + (o._region ? T2(" – andere Fassung (" + o._region + ")" + (o._groesse ? ", Datei anders groß: Anfang, Ende und Schleife bitte anhören" : ""),
+                                             " – other version (" + o._region + ")" + (o._groesse ? ", file size differs: please listen to start, end and loop" : "")) : "")
+                          : T2("fehlt – Spiel „" + o.spiel_titel + "“ (" + o.spiel.id + ") nicht gefunden", "missing – game “" + o.spiel_titel + "” (" + o.spiel.id + ") not found"))
+                    : T2("fehlt – eigene Datei zuordnen", "missing – assign your own file");
+  return '<td class="slot" data-dir="' + d + '"><div class="slotbox">'
+    + '<span class="slotname offen" title="' + esc(o.herkunft === "belegung" ? T2("Aus der geladenen Musikbelegung. Bis zur Zuordnung spielt die bisherige Musik.", "From the loaded music assignment. Until a song is assigned the previous music plays.")
+                                          : T2("Aus der Bauanleitung von „" + o.strecke + "“. Bis zur Zuordnung spielt die Originalmusik.", "From the recipe of “" + o.strecke + "”. Until a song is assigned the original music plays.")) + '"><span class="dir">' + arrow + "</span> " + esc(o.name) + "</span>"
+    + '<span class="hint">' + esc(was) + "</span>"
+    + '<div class="slotbtns">' + (da ? '<button class="small primary offErz">' + T2("Erzeugen", "Make it") + "</button>" : "")
+    + '<button class="small rep">' + (spiel ? T2("Anderes Lied …", "Other song …") : T2("Datei zuordnen …", "Assign file …")) + "</button>"
+    + '<button class="small offDel" title="' + T2("Hinweis verwerfen – der Platz bleibt frei", "Drop the hint – the slot stays free") + '">✕</button></div></div></td>';
+}
+async function offenErzeugen(keys) {                    // game references -> ADX from the receiver's own disc -> slot
+  keys = keys.filter(k => { const o = OFFEN.offen[k]; return o && o.art === "spiel" && o._pfad && !config.slots[k]; });
+  if (!keys.length) return;
+  stop();
+  const run = progStart(T2("Lieder aus deinen Discs erzeugen", "Making songs from your discs"), keys.length);
+  let ok = 0, i = 0;
+  for (const k of keys) {
+    if (run.stop) break;
+    const o = OFFEN.offen[k], h = Object.assign({ pfad: o._pfad }, o.spiel);
+    progStep(run, i++, o.name); await nextFrame();
+    try {
+      const m = await spielLesen(h);
+      // first as the library does it (the game's exact loop); the recipe's cut only when it differs (it is rounded
+      // to 0.1 ms, so re-rendering it would move the loop point by a fraction of a sample)
+      const hint = m.loop ? { loop: true, loopStart: m.loopStart, loopEnd: m.loopEnd || m.samples } : null;
+      let c = await autoConvert(m.channels, m.rate, hint);
+      const rs = o.schnitt, cs = c.schnitt, nah = (x, y) => Math.abs((+x || 0) - (+y || 0)) < 0.002;
+      if (rs && !(nah(rs.start, cs.start) && nah(rs.end, cs.end) && nah(rs.loopAt, cs.loopAt) && nah(rs.gainDb, cs.gainDb) && nah(rs.fadeIn, cs.fadeIn)
+                  && nah(rs.fadeOut, cs.fadeOut) && (rs.norm !== false) === (cs.norm !== false) && (rs.loop === undefined || !!rs.loop === !!c.loop)))
+        c = await autoConvert(m.channels, m.rate, hint, rs);
+      const id = libNewId(), key = k.slice(0, -1), d = k.slice(-1), file = fileFor(key, d);
+      await libWrite(id, c.bytes);
+      LIB.lieder[id] = { name: o.name, seconds: c.seconds, loop: c.loop, bytes: c.bytes.length, gruppe: o.spiel_titel || o.spiel.id,
+                         source: (o.spiel_titel || o.spiel.id) + " / " + o.spiel.datei, herkunft: { id: o.spiel.id, datei: o.spiel.datei, groesse: o.spiel.groesse, ...(o.spiel.paar ? { paar: o.spiel.paar } : {}) },
+                         schnitt: c.schnitt, neu: Date.now() };
+      await writeMusik(file, c.bytes);
+      config.slots[k] = { file, name: o.name, seconds: c.seconds, loop: c.loop, bytes: c.bytes.length, lied: id, source: LIB.lieder[id].source, schnitt: c.schnitt,
+                          spiel: LIB.lieder[id].herkunft };
+      bufCache.delete(MUSIK_PATH + "/" + file);
+      delete OFFEN.offen[k]; ok++;
+    } catch (e) { toast(T2("„" + o.name + "“ nicht erzeugt: ", "“" + o.name + "” not made: ") + e.message, "err"); }
+  }
+  progEnd(run);
+  await libSave(); await saveConfig(); await offenSpeichern();
+  renderList(); libRender();
+  toast(T2(ok + " Lied(er) aus deinen Discs erzeugt.", ok + " song(s) made from your discs."));
+}
+
+// ---------------------------------------------------------------------------
+// song library (user 2026-12-12): every converted song once in musik/lieder/<id>.ADX, index
+// musik/lieder.json. A slot gets a copy (M<key><dir>.ADX, what the build reads) and remembers the
+// song (slot.lied). Favourite (fav) and nickname (spitzname) per song, like the library models;
+// the original name stays in "name". Game songs keep only a reference to the disc (herkunft) and
+// "offen: true" until they are first put on a slot (B2: converted then, so a whole soundtrack costs
+// no disk space). Games read in through BOOST are added automatically (spielAbgleich); a game song
+// deleted from the library is remembered in LIB.entfernt so it does not come back.
+// ---------------------------------------------------------------------------
+let LIB = { version: 1, lieder: {} };
+const libNewId = () => "L" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const libShown = l => l.spitzname || l.name;
+async function libLoad() {
+  try { LIB = JSON.parse(await (await (await musikDir.getFileHandle("lieder.json")).getFile()).text()); } catch (e) { LIB = { version: 1, lieder: {} }; }
+  LIB.lieder = LIB.lieder || {}; LIB.entfernt = LIB.entfernt || []; LIB.abgeglichen = LIB.abgeglichen || {};
+}
+const hKey = h => h.id + "|" + h.datei;
+const liedName = datei => datei.split("/").pop().replace(/(\.(dspadpcm|adpcm|pcm16|pcm8|yi|\d+))*\.[a-z0-9]+$/i, "");
+const spielGruppe = g => g.datei_name.replace(/\.(iso|gcm|wbfs|rvz|wia|gcz|ciso|3ds|cci|cxi)$/i, "");
+// one song file of a game -> decoded PCM (pairs ...L.dsp + ...R.dsp = stereo)
+async function spielLesen(h) {
+  const hol = async datei => {
+    const r = await fetch("/api/musik/datei?pfad=" + encodeURIComponent(h.pfad) + "&datei=" + encodeURIComponent(datei));
+    if (!r.ok) throw new Error(r.status === 404 ? T2("Spiel nicht gefunden – Abbild verschoben oder gelöscht?", "Game not found – image moved or deleted?") : "HTTP " + r.status);
+    return new Uint8Array(await r.arrayBuffer());
+  };
+  const a = await hol(h.datei), b = h.paar ? await hol(h.paar) : undefined;
+  return MUSIK.decode(a, h.datei, b);
+}
+// game song (reference) -> ADX in the library, the first time it is used
+async function libUmwandeln(id) {
+  const l = LIB.lieder[id];
+  if (!l.offen) return;
+  const m = await spielLesen(l.herkunft);
+  if (!m.samples || m.samples < m.rate) throw new Error(T2("zu kurz", "too short"));
+  const c = await autoConvert(m.channels, m.rate, m.loop ? { loop: true, loopStart: m.loopStart, loopEnd: m.loopEnd || m.samples } : null);
+  await libWrite(id, c.bytes);
+  Object.assign(l, { seconds: c.seconds, loop: c.loop, bytes: c.bytes.length, schnitt: c.schnitt });
+  delete l.offen;
+  await libSave();
+}
+// songs of the games read in through BOOST -> library (references), once per game
+async function spielAbgleich() {
+  if (!window.BOOST_FS) return;
+  let sp;
+  try { sp = (await (await fetch("/api/musik/spiele")).json()).spiele || []; } catch (e) { return; }
+  const neu = sp.filter(g => g.gemerkt && !LIB.abgeglichen[g.pfad]);
+  if (!neu.length) return;
+  const have = new Set(Object.values(LIB.lieder).filter(l => l.herkunft).map(l => hKey(l.herkunft)).concat(LIB.entfernt));
+  let n = 0;
+  const status = $("status").textContent;
+  for (const g of neu) {
+    $("status").textContent = T2("Lese Lieder von ", "Reading songs of ") + g.datei_name + " …";
+    try {
+      const r = await (await fetch("/api/musik/dateien?pfad=" + encodeURIComponent(g.pfad))).json();
+      for (const d of r.dateien || []) n += libVerweis(g, d, have) ? 1 : 0;
+      LIB.abgeglichen[g.pfad] = Date.now();
+    } catch (e) { console.warn("Abgleich", g.pfad, e); }
+  }
+  await libSave(); libRefresh();
+  $("status").textContent = status;
+  if (n) toast(n + T2(" Lieder aus eingelesenen Spielen in der Liederbibliothek.", " songs from read-in games added to the song library."));
+}
+function libVerweis(g, d, have) {                      // one reference entry; false if already there
+  const h = { id: g.id, datei: d.datei, groesse: d.groesse, pfad: g.pfad };
+  if (d.paar) h.paar = d.paar;
+  if (have.has(hKey(h))) return false;
+  have.add(hKey(h));
+  LIB.lieder[libNewId()] = { name: liedName(d.datei), gruppe: spielGruppe(g), source: spielGruppe(g) + " / " + d.datei,
+                             herkunft: h, offen: true, neu: Date.now() };
+  return true;
+}
+async function libSave() { await writeMusik("lieder.json", JSON.stringify(LIB, null, 1)); }
+async function libDir() { return musikDir.getDirectoryHandle("lieder", { create: true }); }
+async function libWrite(id, bytes) {
+  const fh = await (await libDir()).getFileHandle(id + ".ADX", { create: true });
+  const w = await fh.createWritable(); await w.write(bytes); await w.close();
+}
+async function libRead(id) { return new Uint8Array(await (await (await (await libDir()).getFileHandle(id + ".ADX")).getFile()).arrayBuffer()); }
+const libUses = id => Object.values(config.slots).filter(s => s.lied === id).length;
+function libGroupsInto(sel) {
+  const cur = sel.value, all = Object.values(LIB.lieder);
+  const gs = [...new Set(all.map(l => l.gruppe || "–"))].sort((a, b) => a.localeCompare(b, "de"));
+  sel.innerHTML = '<option value="">' + T2("Alle Gruppen", "All groups") + "</option>"
+    + gs.map(g => '<option value="' + esc(g) + '">' + esc(g) + " (" + all.filter(l => (l.gruppe || "–") === g).length + ")</option>").join("");
+  if (gs.includes(cur)) sel.value = cur;
+}
+function libRows(q, group, onlyFav) {
+  q = (q || "").trim().toLowerCase();
+  return Object.entries(LIB.lieder).filter(([, l]) => (!group || (l.gruppe || "–") === group) && (!onlyFav || l.fav)
+      && (!q || [l.name, l.spitzname, l.gruppe, l.source].some(t => String(t || "").toLowerCase().includes(q))))
+    .sort((a, b) => (b[1].fav ? 1 : 0) - (a[1].fav ? 1 : 0) || libShown(a[1]).localeCompare(libShown(b[1]), "de", { numeric: true }));
+}
+const LIB_LIMIT = 400;
+function libRowHtml(id, l, withPick) {
+  const uses = libUses(id);
+  return '<tr data-lied="' + id + '">'
+    + (withPick ? "" : '<td style="width:20px"><input type="checkbox" class="libChk" title="' + T2("Auswählen (Umschalt+Klick: alle Lieder bis hierher)", "Select (Shift+click: every song up to here)") + '"' + (libSel.has(id) ? " checked" : "") + "></td>")
+    + '<td style="width:24px"><button class="st' + (l.fav ? " on" : "") + '" title="'
+    + (l.fav ? T2("Favorit – Klick nimmt den Stern weg", "Favourite – click removes the star") : T2("Als Favorit markieren", "Mark as favourite")) + '">' + (l.fav ? "★" : "☆") + "</button></td>"
+    + '<td style="width:34px"><button class="small libPlay" title="' + T2("Abspielen", "Play") + '">▶</button></td>'
+    + '<td class="nm"><input class="nick" value="' + esc(libShown(l)) + '" title="'
+    + T2("Spitzname – eigener Name für das Lied. Enter speichert, leer = Originalname.", "Nickname – your own name for the song. Enter saves, empty = original name.") + '">'
+    + (l.spitzname ? '<span class="orig">' + esc(l.name) + "</span>" : "") + "</td>"
+    + '<td class="hint">' + esc(l.gruppe || "–") + "</td>"
+    + (l.offen ? '<td class="hint" colspan="2" title="' + T2("Liegt noch im Spiel; wird umgewandelt, sobald du es auf einen Platz legst", "Still inside the game; converted when you put it on a slot") + '">' + T2("aus dem Spiel", "from the game") + (l.seconds ? " · " + fmtShort(l.seconds) : "") + "</td>"
+              : '<td class="hint">' + fmtShort(l.seconds) + (l.loop ? " · " + T2("Schleife", "loop") : "") + '</td><td class="hint">' + mb(l.bytes || 0) + "</td>")
+    + (withPick ? '<td><button class="small primary libPick">' + T2("Übernehmen", "Use") + "</button></td>"
+                : '<td class="hint">' + (uses ? uses + (uses > 1 ? T2(" Plätze", " slots") : T2(" Platz", " slot")) : "") + '</td><td><button class="small libDel" title="'
+                  + T2("Aus der Bibliothek löschen", "Delete from the library") + '">✕</button></td>')
+    + "</tr>";
+}
+function libTable(rows, withPick) {
+  if (!rows.length) return '<div class="hint" style="padding:8px">' + (Object.keys(LIB.lieder).length ? T2("Nichts gefunden.", "Nothing found.")
+    : T2("Noch keine Lieder. „Ordner importieren …“ oder „Spiel importieren …“ füllt die Bibliothek.", "No songs yet. “Import folder …” or “Import game …” fills the library.")) + "</div>";
+  return "<table><tbody>" + rows.slice(0, LIB_LIMIT).map(([id, l]) => libRowHtml(id, l, withPick)).join("") + "</tbody></table>"
+    + (rows.length > LIB_LIMIT ? '<div class="hint" style="padding:6px 8px">… ' + (rows.length - LIB_LIMIT) + T2(" weitere – Suche eingrenzen", " more – narrow the search") + "</div>" : "");
+}
+// multi-select (user 2026-12-12): ticks on single songs, then delete them all at once.
+// Shift+click ticks every visible song between the last ticked one and this one.
+const libSel = new Set();
+let libSelLast = null;
+function libSelBar() {
+  for (const id of [...libSel]) if (!LIB.lieder[id]) libSel.delete(id);
+  $("libDelSel").disabled = $("libSelNone").disabled = !libSel.size;      // bar always visible: no jumping list
+  $("libSelCount").textContent = !libSel.size ? T2("Häkchen setzen, um mehrere Lieder auf einmal zu löschen", "Tick songs to delete several at once")
+    : libSel.size + (libSel.size === 1 ? T2(" Lied ausgewählt", " song selected") : T2(" Lieder ausgewählt", " songs selected"));
+  $("libDelSel").textContent = T2("Ausgewählte löschen", "Delete selected") + " (" + libSel.size + ")";
+}
+function libTick(e, id, on) {
+  if (e.shiftKey && libSelLast) {
+    const ids = [...$("libList").querySelectorAll("tr[data-lied]")].map(r => r.dataset.lied);
+    const a = ids.indexOf(libSelLast), b = ids.indexOf(id);
+    if (a >= 0 && b >= 0) for (const x of ids.slice(Math.min(a, b), Math.max(a, b) + 1)) on ? libSel.add(x) : libSel.delete(x);
+  }
+  on ? libSel.add(id) : libSel.delete(id);
+  libSelLast = id;
+  $("libList").querySelectorAll("tr[data-lied]").forEach(r => { const c = r.querySelector(".libChk"); if (c) c.checked = libSel.has(r.dataset.lied); });
+  libSelBar();
+}
+async function libRemove(id) {                         // one song out of the library (no question, no saving)
+  const l = LIB.lieder[id];
+  try { await (await libDir()).removeEntry(id + ".ADX"); } catch (x) { /* already gone (or never converted) */ }
+  if (l.herkunft && !LIB.entfernt.includes(hKey(l.herkunft))) LIB.entfernt.push(hKey(l.herkunft));   // do not add it again
+  delete LIB.lieder[id];
+  libSel.delete(id);
+  for (const s of Object.values(config.slots)) if (s.lied === id) delete s.lied;
+  if (l.quelle) await removeSource({ quelle: l.quelle });
+}
+async function libDeleteSelected() {
+  const ids = [...libSel].filter(id => LIB.lieder[id]);
+  if (!ids.length) return;
+  const uses = ids.filter(id => libUses(id)).length;
+  const names = ids.slice(0, 8).map(id => "• " + libShown(LIB.lieder[id])).join("\n") + (ids.length > 8 ? "\n… " + T2("und " + (ids.length - 8) + " weitere", "and " + (ids.length - 8) + " more") : "");
+  if (!confirm(ids.length + T2(" Lieder aus der Bibliothek löschen?", " songs: delete from the library?") + "\n\n" + names
+    + (uses ? "\n\n" + T2(uses + " davon liegen auf Plätzen – die Plätze behalten ihre eigene Kopie.", uses + " of them are on slots – the slots keep their own copy.") : ""))) return;
+  stop();
+  const run = ids.length > 20 ? progStart(T2("Lieder löschen", "Deleting songs"), ids.length) : null;
+  let i = 0;
+  for (const id of ids) {
+    if (run) { if (run.stop) break; progStep(run, i, libShown(LIB.lieder[id])); if (i % 10 === 0) await nextFrame(); }
+    await libRemove(id); i++;
+  }
+  if (run) progEnd(run);
+  await libSave(); await saveConfig(); libRefresh();
+  toast(i + T2(" Lieder gelöscht.", " songs deleted."));
+}
+function libRender() {
+  const all = Object.values(LIB.lieder), n = all.length, favs = all.filter(l => l.fav).length;
+  $("libCount").textContent = "(" + n + (n === 1 ? T2(" Lied", " song") : T2(" Lieder", " songs")) + (favs ? ", " + favs + " ★" : "") + ")";
+  libGroupsInto($("libGroup"));
+  $("libList").innerHTML = libTable(libRows($("libQ").value, $("libGroup").value, $("libFav").checked), false);
+  libSelBar();
+}
+function dLibRender() { $("dLibList").innerHTML = libTable(libRows($("dLibQ").value, $("dLibGroup").value, $("dLibFav").checked), true); }
+function libRefresh() { libRender(); if (dlg) dLibRender(); renderList(); }
+async function libClick(e) {
+  const tr = e.target.closest("tr[data-lied]"); if (!tr) return;
+  const id = tr.dataset.lied, l = LIB.lieder[id]; if (!l) return;
+  if (e.target.closest(".libChk")) return libTick(e, id, e.target.checked);
+  if (e.target.closest(".st")) { if (l.fav) delete l.fav; else l.fav = true; await libSave(); libRefresh(); }
+  else if (e.target.closest(".libPlay")) {
+    const path = l.offen ? "spiel:" + hKey(l.herkunft) : MUSIK_PATH + "/lieder/" + id + ".ADX";
+    if (playing && playing.key === path) return stop();
+    if (!l.offen) return playAdxFile(path, libShown(l), tr);
+    try {
+      let entry = bufCache.get(path);
+      if (!entry) {
+        $("nowTitle").textContent = T2("wird geladen …", "loading …"); await nextFrame();
+        const m = await spielLesen(l.herkunft);
+        const buf = actx().createBuffer(2, Math.max(1, m.samples), m.rate);
+        for (let c = 0; c < 2; c++) buf.copyToChannel(m.channels[Math.min(c, m.channels.length - 1)], c);
+        entry = { buf, loop: m.loop, loopStart: m.loopStart / m.rate, loopEnd: (m.loopEnd || m.samples) / m.rate };
+        bufCache.set(path, entry);
+        if (!l.seconds) { l.seconds = m.samples / m.rate; libSave(); libRender(); if (dlg) dLibRender(); }
+      }
+      playBuffer(entry.buf, { title: libShown(l), el: tr, loop: entry.loop, loopStart: entry.loopStart, loopEnd: entry.loopEnd, key: path });
+    } catch (x) { toast(T2("Abspielen nicht möglich: ", "Cannot play: ") + x.message, "err"); $("nowTitle").textContent = "–"; }
+  } else if (e.target.closest(".libPick")) await libAssign(id);
+  else if (e.target.closest(".libDel")) {
+    const uses = libUses(id);
+    if (!confirm("„" + libShown(l) + "“ " + T2("aus der Bibliothek löschen?", "delete from the library?")
+      + (uses ? "\n\n" + T2("Die " + uses + " belegten Plätze behalten ihre eigene Kopie.", "The " + uses + " slots using it keep their own copy.") : ""))) return;
+    stop();
+    await libRemove(id);
+    await libSave(); await saveConfig(); libRefresh();
+  }
+}
+async function libNick(e) {                             // nickname field: Enter / leaving the field saves
+  const inp = e.target.closest(".nick"); if (!inp) return;
+  const tr = inp.closest("tr[data-lied]"), l = tr && LIB.lieder[tr.dataset.lied]; if (!l) return;
+  const v = inp.value.trim(), nick = v && v !== l.name ? v.slice(0, 80) : "";
+  if ((l.spitzname || "") === nick) return;
+  if (nick) l.spitzname = nick; else delete l.spitzname;
+  await libSave(); libRefresh();
+}
+async function libAssign(id) {                         // library song -> the slot of the open dialog
+  if (!dlg) return;
+  const l = LIB.lieder[id], { key, d } = dlg, file = fileFor(key, d), old = config.slots[slotKey(key, d)];
+  if (l.offen) {                                        // game song: convert now (once)
+    const run = progStart(T2("„" + libShown(l) + "“ wird umgewandelt", "Converting “" + libShown(l) + "”"), 1);
+    $("progStop").disabled = true; progStep(run, 0, l.herkunft.datei); await nextFrame();
+    try { await libUmwandeln(id); } catch (e) { progEnd(run); toast(T2("Umwandeln fehlgeschlagen: ", "Conversion failed: ") + e.message, "err"); return; }
+    progEnd(run);
+  }
+  try { await writeMusik(file, await libRead(id)); } catch (e) { toast(T2("Übernehmen fehlgeschlagen: ", "Could not use it: ") + e.message, "err"); return; }
+  const slot = { file, name: l.name, seconds: l.seconds, loop: l.loop, bytes: l.bytes, lied: id, source: l.source || l.name };
+  if (l.quelle) slot.quelle = l.quelle;
+  if (l.schnitt) slot.schnitt = l.schnitt;
+  if (l.herkunft) { slot.spiel = { id: l.herkunft.id, datei: l.herkunft.datei, groesse: l.herkunft.groesse }; if (l.herkunft.paar) slot.spiel.paar = l.herkunft.paar; }
+  config.slots[slotKey(key, d)] = slot;
+  await offenErledigt(slotKey(key, d));
+  if (old && old.quelle && old.quelle !== l.quelle) await removeSource(old);
+  bufCache.delete(MUSIK_PATH + "/" + file);
+  await saveConfig();
+  const info = rowInfo(key);
+  closeDialog(); renderList(); libRender();
+  toast("„" + libShown(l) + "“ " + T2("liegt jetzt auf ", "is now on ") + info.name + " " + dirInfo(d)[1] + ".");
+}
+// songs already on slots (before the library existed) -> library, once
+async function libMigrate() {
+  const todo = Object.entries(config.slots).filter(([, s]) => !s.lied || !LIB.lieder[s.lied]);
+  if (!todo.length) return;
+  const run = progStart(T2("Bisherige Lieder in die Bibliothek übernehmen", "Moving your songs into the library"), todo.length);
+  let n = 0;
+  for (const [k, s] of todo) {
+    if (run.stop) break;
+    progStep(run, n, s.name);
+    try {
+      const twin = Object.entries(LIB.lieder).find(([, l]) => l.name === s.name && l.bytes === s.bytes);   // same song twice: once
+      let id = twin && twin[0];
+      if (!id) {
+        id = libNewId();
+        const bytes = new Uint8Array(await (await readFile(MUSIK_PATH + "/" + s.file)).arrayBuffer());
+        await libWrite(id, bytes);
+        const l = { name: s.name, seconds: s.seconds, loop: s.loop, bytes: s.bytes || bytes.length,
+                    gruppe: /^Future /.test(s.name) ? "SR Future" : T2("Bisher eingetragen", "Already on slots"), source: s.source, neu: Date.now() };
+        if (s.quelle) l.quelle = s.quelle;
+        if (s.schnitt) l.schnitt = s.schnitt;
+        LIB.lieder[id] = l;
+      }
+      s.lied = id;
+    } catch (e) { console.warn("Übernahme", k, e); }
+    if (++n % 10 === 0) { await libSave(); await saveConfig(); }
+  }
+  await libSave(); await saveConfig();
+  progEnd(run);
+  libRefresh();
+  toast(n + T2(" bisherige Lieder liegen jetzt auch in der Liederbibliothek.", " existing songs are now in the song library too."));
+}
+// ---- progress overlay
+function progStart(title, total) {
+  const run = { stop: false, total };
+  $("progTitle").textContent = title; $("progText").textContent = ""; $("progBar").firstElementChild.style.width = "0";
+  $("prog").hidden = false; $("progStop").disabled = false;
+  $("progStop").onclick = () => { run.stop = true; $("progStop").disabled = true; $("progText").textContent = T2("wird nach diesem Lied beendet …", "stopping after this song …"); };
+  return run;
+}
+function progStep(run, i, text) {
+  $("progBar").firstElementChild.style.width = (100 * i / Math.max(1, run.total)) + "%";
+  if (!run.stop) $("progText").textContent = (i + 1) + " / " + run.total + " · " + text;
+}
+function progEnd() { $("prog").hidden = true; }
+// ---- automatic conversion (folder / game import): 48 kHz, loop from the file or found, level matched
+async function resample48(chans, rate) {
+  if (rate === RATE) return chans;
+  const n = chans[0].length, m = Math.ceil(n * RATE / rate);
+  const oc = new OfflineAudioContext(chans.length, m, RATE), b = oc.createBuffer(chans.length, n, rate);
+  chans.forEach((c, i) => b.copyToChannel(c, i));
+  const src = oc.createBufferSource(); src.buffer = b; src.connect(oc.destination); src.start();
+  const out = await oc.startRendering();
+  return Array.from({ length: out.numberOfChannels }, (_, i) => out.getChannelData(i));
+}
+async function autoConvert(chans, rate, hint, cut) {   // hint: {loop, loopStart, loopEnd} in samples at `rate`; cut: a recipe's cut
+  chans = await resample48(chans, rate);
+  const dur = chans[0].length / RATE;
+  let end = dur, loop = false, loopAt = 0;
+  if (cut && typeof cut.end === "number") {
+    const sc = { start: Math.max(0, cut.start || 0), end: Math.min(dur, cut.end), loop: !!cut.loop, loopAt: cut.loopAt || 0, norm: cut.norm !== false,
+                 gainDb: typeof cut.gainDb === "number" ? cut.gainDb : -1, fadeIn: cut.fadeIn || 0, fadeOut: cut.fadeOut || 0 };
+    const rr = MUSIKPROC.render(chans, RATE, sc);
+    const by = ADX.encode(rr.channels, { rate: RATE, loop: sc.loop, loopStart: rr.loopStart });
+    return { bytes: by, seconds: rr.channels[0].length / RATE, loop: sc.loop,
+             schnitt: { start: sc.start, end: sc.end, loopAt: sc.loopAt, norm: sc.norm, gainDb: sc.gainDb, fadeIn: sc.fadeIn, fadeOut: sc.fadeOut } };
+  }
+  if (hint && hint.loop && hint.loopEnd > hint.loopStart + rate) {                 // the game's own loop
+    loop = true; loopAt = hint.loopStart / rate; end = Math.min(dur, hint.loopEnd / rate);
+  } else if (dur >= 30) {
+    await nextFrame();
+    const r = LOOPFIND.find(chans, RATE, {});
+    if (r && r.quality >= 0.75) { loop = true; loopAt = r.loopStart; end = r.loopEnd; }
+  }
+  const s = { start: 0, end, loop, loopAt, norm: true, gainDb: -1, fadeIn: 0, fadeOut: loop ? 0 : Math.min(2, dur / 4) };
+  const r = MUSIKPROC.render(chans, RATE, s);
+  const bytes = ADX.encode(r.channels, { rate: RATE, loop, loopStart: r.loopStart });
+  return { bytes, seconds: r.channels[0].length / RATE, loop,
+           schnitt: { start: 0, end: +end.toFixed(4), loopAt: +loopAt.toFixed(4), norm: true, gainDb: -1, fadeIn: 0, fadeOut: s.fadeOut } };
+}
+// ---- folder import
+const AUDIO_EXT = /\.(mp3|wav|ogg|oga|flac|m4a|aac|opus|webm)$/i;
+async function importFolder(files) {
+  files = [...files].filter(f => AUDIO_EXT.test(f.name))
+    .sort((a, b) => (a.webkitRelativePath || a.name).localeCompare(b.webkitRelativePath || b.name, "de", { numeric: true }));
+  if (!files.length) { toast(T2("Im Ordner sind keine Audiodateien (MP3, WAV, FLAC, OGG, M4A).", "The folder has no audio files (MP3, WAV, FLAC, OGG, M4A)."), "err"); return; }
+  const group = (files[0].webkitRelativePath || "").split("/")[0] || T2("Ordner", "Folder");
+  const have = new Set(Object.values(LIB.lieder).filter(l => l.gruppe === group).map(l => l.source));
+  const todo = files.filter(f => !have.has(f.webkitRelativePath || f.name));
+  if (!todo.length) { toast(T2("Alle Lieder aus „" + group + "“ sind schon in der Bibliothek.", "Every song of “" + group + "” is already in the library.")); return; }
+  stop();
+  const run = progStart(T2("Ordner „" + group + "“ importieren", "Importing folder “" + group + "”"), todo.length);
+  decodeCtx = decodeCtx || new AudioContext({ sampleRate: RATE });
+  let ok = 0, bad = 0, i = 0;
+  for (const f of todo) {
+    if (run.stop) break;
+    progStep(run, i++, f.name); await nextFrame();
+    try {
+      const raw = await f.arrayBuffer();
+      const buf = await decodeCtx.decodeAudioData(raw.slice(0));
+      const chans = Array.from({ length: buf.numberOfChannels }, (_, c) => buf.getChannelData(c));
+      const c = await autoConvert(chans, buf.sampleRate, null);
+      const id = libNewId(), srcName = "lied_" + id + "_" + f.name.replace(/[\\/:*?"<>|]/g, "_");
+      await libWrite(id, c.bytes);
+      await writeSource(srcName, raw);                // the original, so the loop can be redone later
+      LIB.lieder[id] = { name: f.name.replace(/\.[^.]+$/, ""), seconds: c.seconds, loop: c.loop, bytes: c.bytes.length, gruppe: group,
+                         source: f.webkitRelativePath || f.name, quelle: "quellen/" + srcName, schnitt: c.schnitt, neu: Date.now() };
+      ok++;
+      if (ok % 5 === 0) await libSave();
+    } catch (e) { bad++; console.warn("Import", f.name, e); }
+  }
+  await libSave(); progEnd(run);
+  $("libPanel").open = true; libRefresh(); $("libGroup").value = group; libRender();
+  toast(ok + T2(" Lieder aus „", " songs from “") + group + T2("“ in die Bibliothek übernommen", "” added to the library")
+    + (bad ? ", " + bad + T2(" nicht lesbar", " not readable") : "") + (run.stop ? T2(" (abgebrochen)", " (stopped)") : "") + ".", bad ? "err" : "ok");
+}
+// ---- game import (GameCube images; BOOST lists them and reads single files: /api/musik/...)
+let gState = null;
+async function openGameDialog() {
+  if (!window.BOOST_FS) { toast(T2("Spiele importieren geht nur, wenn der Editor in BOOST geöffnet ist.", "Importing games only works when the editor is opened in BOOST."), "err"); return; }
+  gState = { spiel: null, dateien: [], wahl: new Set() };
+  $("gDlg").hidden = false;
+  await gGames();
+}
+async function gGames() {
+  $("gTitle").textContent = T2("Spiel importieren", "Import game");
+  $("gBar").innerHTML = '<button id="gAddDir">' + T2("Ordner mit Spielen hinzufügen …", "Add a folder with games …") + '</button><span class="hint" id="gDirs"></span>';
+  $("gFoot").innerHTML = "";
+  $("gList").onchange = null;
+  $("gList").innerHTML = '<div class="hint" style="padding:8px">' + T2("Suche Spiele mit Musik … (beim ersten Mal kann das etwas dauern)", "Looking for games with music … (the first time can take a while)") + "</div>";
+  $("gAddDir").onclick = async () => {
+    const r = await (await fetch("/api/musik/ordner", { method: "POST", body: "{}" })).json();
+    if (r.ok) gGames();
+  };
+  try {
+    const r = await (await fetch("/api/musik/spiele")).json();
+    $("gDirs").textContent = T2("Durchsucht: ", "Searched: ") + (r.ordner || []).join(" · ");
+    const sp = r.spiele || [];
+    $("gList").innerHTML = sp.length
+      ? sp.map((g, i) => '<div class="row2 click" data-i="' + i + '"><b>' + esc(spielGruppe(g)) + '</b><span class="hint">' + esc(g.konsole || "GameCube") + " · " + esc(g.id) + " · " + g.anzahl + T2(" Musikdateien", " music files") + (g.gemerkt ? " · " + T2("über BOOST eingelesen", "read in via BOOST") : "") + "</span></div>").join("")
+      : '<div class="hint" style="padding:8px">' + T2("Keine Spiele mit Musik gefunden. Über „Ordner mit Spielen hinzufügen …“ den Ordner mit deinen Abbildern wählen (.iso, .wbfs, .3ds, .cxi oder Wii-U-Spielordner).",
+                                                       "No games with music found. Choose the folder with your images via “Add a folder with games …” (.iso, .wbfs, .3ds, .cxi or Wii U game folders).") + "</div>";
+    $("gList").onclick = e => { const d = e.target.closest(".row2[data-i]"); if (d) gFiles(sp[+d.dataset.i]); };
+  } catch (e) { $("gList").innerHTML = '<div class="warn" style="padding:8px">' + esc(e.message) + "</div>"; }
+}
+async function gFiles(g) {
+  gState.spiel = g; gState.wahl = new Set();
+  const group = spielGruppe(g);
+  $("gTitle").textContent = group;
+  $("gBar").innerHTML = '<button id="gBack">← ' + T2("Spiele", "Games") + '</button><input type="text" id="gQ" class="libsearch" placeholder="' + T2("Filtern, z. B. bgm", "Filter, e.g. bgm") + '" style="width:200px">'
+    + '<button id="gAll">' + T2("alle", "all") + '</button><button id="gNone">' + T2("keine", "none") + '</button><span class="hint" id="gCnt"></span>';
+  $("gList").onclick = null;
+  $("gList").innerHTML = '<div class="hint" style="padding:8px">' + T2("Lese die Liederliste … (Wii-Spiele beim ersten Mal etwas länger)", "Reading the song list … (Wii games take longer the first time)") + "</div>";
+  $("gBack").onclick = gGames;
+  const r = await (await fetch("/api/musik/dateien?pfad=" + encodeURIComponent(g.pfad))).json();
+  const have = new Set(Object.values(LIB.lieder).filter(l => l.herkunft && l.herkunft.id === g.id).map(l => l.herkunft.datei));
+  if (r.error) { $("gList").innerHTML = '<div class="warn" style="padding:8px">' + esc(r.error) + "</div>"; return; }
+  gState.dateien = (r.dateien || []).filter(d => !have.has(d.datei));
+  const known = (r.dateien || []).length - gState.dateien.length;
+  gState.dateien.forEach(d => gState.wahl.add(d.datei));
+  $("gFoot").innerHTML = '<span class="hint" style="flex:1">' + T2("Gruppe in der Bibliothek: ", "Group in the library: ") + "<b>" + esc(group) + '</b></span><button id="gImport" class="primary"></button>';
+  const draw = () => {
+    const q = ($("gQ").value || "").toLowerCase(), list = gState.dateien.filter(d => !q || d.datei.toLowerCase().includes(q));
+    $("gList").innerHTML = list.map(d => '<label class="row2"><input type="checkbox" data-f="' + esc(d.datei) + '"' + (gState.wahl.has(d.datei) ? " checked" : "") + "> " + esc(d.datei)
+      + ' <span class="hint">' + d.format + (d.paar ? " · Stereo (L/R)" : "") + (d.groesse ? " · " + mb(d.groesse) : "") + "</span></label>").join("")
+      || '<div class="hint" style="padding:8px">' + T2("Keine (weiteren) Musikdateien.", "No (more) music files.") + "</div>";
+    $("gCnt").textContent = gState.wahl.size + T2(" gewählt", " chosen") + (known ? " · " + known + T2(" schon in der Bibliothek", " already in the library") : "");
+    $("gImport").disabled = !gState.wahl.size;
+    $("gImport").textContent = T2("Importieren", "Import") + " (" + gState.wahl.size + ")";
+  };
+  const visible = () => { const q = ($("gQ").value || "").toLowerCase(); return gState.dateien.filter(d => !q || d.datei.toLowerCase().includes(q)); };
+  $("gQ").oninput = draw;
+  $("gAll").onclick = () => { visible().forEach(d => gState.wahl.add(d.datei)); draw(); };
+  $("gNone").onclick = () => { visible().forEach(d => gState.wahl.delete(d.datei)); draw(); };
+  $("gList").onchange = e => { const c = e.target.closest("input[data-f]"); if (c) { if (c.checked) gState.wahl.add(c.dataset.f); else gState.wahl.delete(c.dataset.f); draw(); } };
+  $("gImport").onclick = () => importGame(g, group, gState.dateien.filter(d => gState.wahl.has(d.datei)));
+  draw();
+}
+async function importGame(g, group, list) {          // B2: references only - converted when used on a slot
+  $("gDlg").hidden = true;
+  const have = new Set(Object.values(LIB.lieder).filter(l => l.herkunft).map(l => hKey(l.herkunft)));
+  let n = 0;
+  for (const d of list) n += libVerweis(g, d, have) ? 1 : 0;
+  LIB.entfernt = LIB.entfernt.filter(k => !list.some(d => k === g.id + "|" + d.datei));
+  await libSave();
+  $("libPanel").open = true; libRefresh(); $("libGroup").value = group; libRender();
+  toast(n + T2(" Lieder aus „", " songs from “") + group + T2("“ in der Bibliothek. Umgewandelt wird ein Lied erst, wenn du es auf einen Platz legst.", "” are in the library. A song is converted when you put it on a slot."));
+}
+
+// ---------------------------------------------------------------------------
+// misc
+// ---------------------------------------------------------------------------
+function toast(msg, kind) {
+  const t = document.createElement("div");
+  t.className = "toast" + (kind === "err" ? " err" : "");
+  t.textContent = msg;
+  $("toasts").appendChild(t);
+  setTimeout(() => { t.classList.add("hide"); setTimeout(() => t.remove(), 600); }, kind === "err" ? 9000 : 5000);
+}
+
+function init() {
+  if (!window.showDirectoryPicker) {
+    $("intro").innerHTML = '<h2>Browser wird nicht unterstützt</h2><p>Der Editor braucht <b>Microsoft Edge</b> oder <b>Google Chrome</b>, damit er Dateien in deinem Projektordner speichern kann. Öffne diese Datei bitte dort.</p>';
+    $("openDir").disabled = true;
+    return;
+  }
+  kvGet("root").then(h => { if (h) { $("openDir").textContent = "„" + h.name + "“ öffnen"; $("openDir").dataset.stored = "1"; } }).catch(() => {});
+  $("openDir").onclick = () => openProject($("openDir").dataset.stored === "1" && !root);
+  if (window.BOOST_FS) { $("openDir").textContent = "Projekt neu laden"; setTimeout(() => openProject(false), 0); }   // BOOST: open at once
+  $("future").onclick = importFuture;
+  // whole music assignment (13.12., laptop test): every slot as references / names, importing only notes the songs
+  const belSub = () => { const t = new URLSearchParams(location.search).get("musikordner"); return t && /^[\w-]+$/.test(t) ? t : ""; };
+  $("belExp").onclick = async () => {
+    const j = await (await fetch("/api/musik/belegung/export", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ musikordner: belSub() }) })).json();
+    if (j.error) return toast(T2(j.error, j.error_en || j.error), "err");
+    toast(T2("Musikbelegung gespeichert: " + j.datei + " (" + j.lieder + " Lieder auf " + j.plaetze + " Plätzen, ohne Musikdaten)",
+             "Music assignment saved: " + j.datei + " (" + j.lieder + " songs on " + j.plaetze + " slots, no music data)"));
+  };
+  $("belImp").onclick = () => $("belFile").click();
+  $("belFile").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    let daten; try { daten = JSON.parse(await f.text()); } catch (x) { return toast(T2("Das ist keine Musikbelegung von BOOST.", "This is not a BOOST music assignment."), "err"); }
+    const j = await (await fetch("/api/musik/belegung/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ musikordner: belSub(), daten }) })).json();
+    if (j.error) return toast(T2(j.error, j.error_en || j.error), "err");
+    await offenLaden(); renderList();
+    toast(T2(j.neu + " Lied(er) vorgemerkt – mit „Erzeugen“ aus deinen Discs holen" + (j.gleich ? ", " + j.gleich + " schon so belegt" : ""),
+             j.neu + " song(s) noted – use “Make it” to get them from your discs" + (j.gleich ? ", " + j.gleich + " already assigned like this" : "")));
+  };
+  for (const box of ["libList", "dLibList"]) {
+    $(box).addEventListener("click", libClick);
+    $(box).addEventListener("change", libNick);
+    $(box).addEventListener("keydown", e => { if (e.key === "Enter" && e.target.closest(".nick")) e.target.blur(); });
+  }
+  $("libDelSel").onclick = libDeleteSelected;
+  $("libSelNone").onclick = () => { libSel.clear(); libRender(); };
+  $("libQ").oninput = libRender; $("libGroup").onchange = libRender; $("libFav").onchange = libRender;
+  $("dLibQ").oninput = dLibRender; $("dLibGroup").onchange = dLibRender; $("dLibFav").onchange = dLibRender;
+  $("libImpDir").onclick = () => $("libDirInput").click();
+  $("libDirInput").onchange = e => { const f = e.target.files; if (f && f.length) importFolder(f); e.target.value = ""; };
+  $("libImpGame").onclick = openGameDialog;
+  $("gClose").onclick = () => { $("gDlg").hidden = true; };
+  $("stop").onclick = stop;
+  $("vol").oninput = () => { if (playing) playing.gain.gain.value = +$("vol").value; };
+  $("list").addEventListener("click", onListClick);
+  $("dClose").onclick = closeDialog;
+  $("dCancel").onclick = closeDialog;
+  $("dPick").onclick = () => $("dFile").click();
+  $("dFile").onchange = e => { const f = e.target.files[0]; if (f) loadAudio(f); e.target.value = ""; };
+  $("dDrop").addEventListener("dragover", e => { e.preventDefault(); });
+  $("dDrop").addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) loadAudio(f); });
+  ["dStart", "dEnd", "dLoop", "dLoopAt", "dNorm", "dGain", "dFadeIn", "dFadeOut"].forEach(id => $(id).addEventListener("input", updateDialog));
+  $("dWave").addEventListener("click", e => {
+    if (!dlg || !dlg.src) return;
+    const r = e.target.getBoundingClientRect();
+    dlg.cursor = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * dlg.src.duration;
+    drawWave();
+  });
+  $("dSetStart").onclick = () => { $("dStart").value = dlg.cursor.toFixed(2); updateDialog(); };
+  $("dSetEnd").onclick = () => { $("dEnd").value = dlg.cursor.toFixed(2); updateDialog(); };
+  $("dSetLoop").onclick = () => { $("dLoopAt").value = dlg.cursor.toFixed(2); $("dLoop").checked = true; updateDialog(); };
+  $("dPlaySrc").onclick = playSource;
+  $("dPreview").onclick = () => preview(false);
+  $("dPreviewLoop").onclick = () => preview(true);
+  $("dStop").onclick = stop;
+  $("dInsert").onclick = insert;
+  $("dAutoLoop").onclick = autoLoop;
+  window.addEventListener("resize", drawWave);
+  document.addEventListener("dragover", e => e.preventDefault());
+  document.addEventListener("drop", e => e.preventDefault());
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !$("dlg").hidden) closeDialog();
+    if (e.key === "Escape" && !$("gDlg").hidden) $("gDlg").hidden = true;
+    if (e.key === " " && (e.target === document.body || e.target.tagName === "BUTTON")) { e.preventDefault(); stop(); }
+  });
+  requestAnimationFrame(tickTime);
+}
+init();
+})();
+</script>
+</body>
+</html>

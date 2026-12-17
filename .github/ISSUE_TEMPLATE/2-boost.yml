@@ -1,0 +1,20 @@
+name: "🛠️ BOOST / Editor"
+description: "Bug in the BOOST window or an editor"
+labels: ["boost"]
+body:
+  - type: dropdown
+    id: part
+    attributes:
+      label: "Part"
+      options: ["Main window", "Track editor", "Kit", "Library", "Reading in games", "ISO / quick swap", "Dolphin start / test run", "Other"]
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes: {label: "Steps to reproduce", placeholder: "1. ...\n2. ...\n3. ..."}
+    validations: {required: true}
+  - type: textarea
+    id: log
+    attributes: {label: "Log", render: text}
+  - type: input
+    id: version
+    attributes: {label: "BOOST version, Windows version"}

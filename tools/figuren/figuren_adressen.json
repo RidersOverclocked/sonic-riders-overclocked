@@ -1,0 +1,141 @@
+{
+ "format": "figuren_adressen",
+ "version": 1,
+ "kopf_woerter": 12,
+ "hinweis": "eigene Analyse: nur Adressen/Abst\u00e4nde und Pr\u00fcfsummen, keine Spieldaten (funk_us.py --tabelle)",
+ "funktionen": {
+  "Action_SkillFly": {
+   "pal": 2156373512,
+   "groesse": 4012,
+   "us_abstand": 501068,
+   "kopf": "f51fc55bf196fdb4",
+   "voll": "7b53fcdab3a426c4"
+  },
+  "BeginDrawEffectFlowLine": {
+   "pal": 2156632892,
+   "groesse": 2248,
+   "us_abstand": 760340,
+   "kopf": "3461c50e428fbb54",
+   "voll": "15e97b5956e13e95"
+  },
+  "BeginDrawEffectFlowLineTrick": {
+   "pal": 2156630740,
+   "groesse": 2152,
+   "us_abstand": 758188,
+   "kopf": "f8269f622ea35276",
+   "voll": "56056adf0babc4d7"
+  },
+  "CalculateEffectFlowLine": {
+   "pal": 2156635140,
+   "groesse": 996,
+   "us_abstand": 762588,
+   "kopf": "075a45f486b5f2d0",
+   "voll": "c6c482bbe565e454"
+  },
+  "CharaSelect_Task": {
+   "pal": 2157172068,
+   "groesse": 9116,
+   "us_abstand": 1299184,
+   "kopf": "5049eca223ecd5cd",
+   "voll": "e5060354a1805681"
+  },
+  "InitPlayer": {
+   "pal": 2155965528,
+   "groesse": 1548,
+   "us_abstand": 93084,
+   "kopf": "0e55e071459a2cbd",
+   "voll": "207dc6785bb0f63c"
+  },
+  "InitTagStay2D": {
+   "pal": 2157045100,
+   "groesse": 1216,
+   "us_abstand": 1172216,
+   "kopf": "c5581ebd5636e92d",
+   "voll": "f853b39c2d6c225c"
+  },
+  "Multi_Speed_Timer_Task": {
+   "pal": 2156049524,
+   "groesse": 9812,
+   "us_abstand": 177080,
+   "kopf": "e536b70d7a2cfc5e",
+   "voll": "70bc75db99a36aca"
+  },
+  "SearchPlanGearNo": {
+   "pal": 2156648552,
+   "groesse": 88,
+   "us_abstand": 776036,
+   "kopf": "69da18fb493020a8",
+   "voll": "3869190197a9d4b3"
+  },
+  "SearchUpUsableGear": {
+   "pal": 2156648448,
+   "groesse": 104,
+   "us_abstand": 775932,
+   "kopf": "0926d8f3f369fa6d",
+   "voll": "8a08c259bdc6098d"
+  },
+  "SetEmptyModel": {
+   "pal": 2157189524,
+   "groesse": 344,
+   "us_abstand": 1316640,
+   "kopf": "0bb7d0a76a35cd07",
+   "voll": "02ff53569ce2001c"
+  },
+  "SetUsableGear": {
+   "pal": 2157188888,
+   "groesse": 636,
+   "us_abstand": 1316004,
+   "kopf": "174d5c8b2d43a10e",
+   "voll": "628c81a1192546b7"
+  },
+  "Speed_Timer_Task": {
+   "pal": 2156074796,
+   "groesse": 8272,
+   "us_abstand": 202352,
+   "kopf": "8f97ddf2a5b8e04e",
+   "voll": "e34c7e96e16d6d21"
+  },
+  "Speed_Timer_Twin_Task": {
+   "pal": 2156068588,
+   "groesse": 5508,
+   "us_abstand": 196144,
+   "kopf": "6d56c18e33727703",
+   "voll": "480da4ab8bfe38c9"
+  },
+  "TM2D_CharaIcon": {
+   "pal": 2157183072,
+   "groesse": 220,
+   "us_abstand": 1310188,
+   "kopf": "b88d88e736227867",
+   "voll": "21c09a3e7b839e65"
+  },
+  "TM2D_CharaSelEntry": {
+   "pal": 2157186132,
+   "groesse": 508,
+   "us_abstand": 1313248,
+   "kopf": "1b50ec0f9cb01135",
+   "voll": "f765b5fd016d920b"
+  },
+  "iCalculateEffectMiniWave": {
+   "pal": 2156639164,
+   "groesse": 1076,
+   "us_abstand": 766612,
+   "kopf": "21b8cb246c3b1f5a",
+   "voll": "c6ac0a6ff2204274"
+  },
+  "iDrawPlayerNo": {
+   "pal": 2156083068,
+   "groesse": 4724,
+   "us_abstand": 210624,
+   "kopf": "1659f26eb478da90",
+   "voll": "4113dbc9c7603f14"
+  },
+  "iMultiDrawPlayerNo": {
+   "pal": 2156059336,
+   "groesse": 5468,
+   "us_abstand": 186892,
+   "kopf": "02d0e49d0841984f",
+   "voll": "fd49ad3e196a3365"
+  }
+ }
+}

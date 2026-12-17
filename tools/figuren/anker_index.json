@@ -1,0 +1,1032 @@
+[
+{
+"tabelle": "saPlayerNodeData",
+"pal_tabelle": 2157714568,
+"stelle": 2156111128,
+"funktion": "GhostDraw_Task+0x2C",
+"anker": [
+4476,
+4476,
+4476,
+4476,
+4484,
+4476,
+4464,
+4480,
+4496,
+4488,
+4484,
+4492,
+4480
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "saPlayerNodeData",
+"pal_tabelle": 2157714568,
+"stelle": 2156116984,
+"funktion": "InitGame+0x74",
+"anker": [
+4480,
+4504
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "saPlayerNodeData",
+"pal_tabelle": 2157734024,
+"stelle": 2156559932,
+"funktion": "CalculateEffectBackRibbon+0x44",
+"anker": [
+4368,
+4808,
+4808,
+4812,
+4816,
+4820,
+4824,
+4808,
+4828
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "saPlayerNodeData",
+"pal_tabelle": 2157734024,
+"stelle": 2156561108,
+"funktion": "BeginDrawEffectBackRibbonFly+0x70",
+"anker": [
+4832,
+4796,
+4800,
+4804,
+4828,
+4808,
+4836,
+4844,
+4820,
+4808,
+4840,
+4844,
+4848,
+4852,
+4856,
+4828,
+4808,
+4776
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "saPlayerNodeData",
+"pal_tabelle": 2157734024,
+"stelle": 2156562340,
+"funktion": "BeginDrawEffectBackRibbon+0x70",
+"anker": [
+4832,
+4784,
+4788,
+4792,
+4828,
+4808,
+4836,
+4844,
+4820,
+4808,
+4840,
+4864,
+4844,
+4848,
+4852,
+4856,
+4828,
+4808,
+4776
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "saPlayerNodeData",
+"pal_tabelle": 2157740272,
+"stelle": 2156630804,
+"funktion": "BeginDrawEffectFlowLineTrick+0x40",
+"anker": [
+4420,
+4424,
+4428,
+4464,
+4368,
+4436,
+4432,
+4440,
+4444,
+4432,
+4448,
+4432,
+4440,
+4472,
+4452,
+4436,
+4432,
+4432,
+4448,
+4432
+],
+"index": false,
+"indizes": [
+[
+"BeginDrawEffectFlowLineTrick+0xA8",
+0,
+"lbz 0xBA(r3) @BeginDrawEffectFlowLineTrick+0x80"
+]
+]
+},
+{
+"tabelle": "saPlayerNodeData",
+"pal_tabelle": 2157740272,
+"stelle": 2156633036,
+"funktion": "BeginDrawEffectFlowLine+0x90",
+"anker": [
+4408,
+4412,
+4416,
+4376,
+4384,
+4432,
+4500,
+4472,
+4436,
+4480,
+4484,
+4488,
+4492,
+4464,
+4440,
+4496,
+4472,
+4452,
+4436,
+4432,
+4456
+],
+"index": false,
+"indizes": [
+[
+"BeginDrawEffectFlowLine+0xE8",
+0,
+"lbz 0xBA(r30) @BeginDrawEffectFlowLine+0xC4"
+]
+]
+},
+{
+"tabelle": "saPlayerNodeData",
+"pal_tabelle": 2157740272,
+"stelle": 2156635220,
+"funktion": "CalculateEffectFlowLine+0x50",
+"anker": [
+4464,
+4508,
+4504,
+4504,
+4484,
+4440,
+4432,
+4436,
+4464,
+4512,
+4480,
+4516,
+4464,
+4512,
+4480,
+4516,
+4464,
+4512,
+4480,
+4516
+],
+"index": false,
+"indizes": [
+[
+"CalculateEffectFlowLine+0xA0",
+0,
+"lbz 0xBA(r27) @CalculateEffectFlowLine+0x54"
+]
+]
+},
+{
+"tabelle": "saPlayerNodeData",
+"pal_tabelle": 2157744792,
+"stelle": 2156639216,
+"funktion": "iCalculateEffectMiniWave+0x34",
+"anker": [
+4376,
+4380,
+4384,
+4400,
+4400,
+4404,
+4408,
+4412,
+4400,
+4416
+],
+"index": false,
+"indizes": [
+[
+"iCalculateEffectMiniWave+0x60",
+0,
+"lbz 0xBA(r30) @iCalculateEffectMiniWave+0x38"
+]
+]
+},
+{
+"tabelle": "saPlayerNodeData",
+"pal_tabelle": 2157744792,
+"stelle": 2156640420,
+"funktion": "BeginDrawEffectMiniWave+0xB4",
+"anker": [
+4420,
+4388,
+4392,
+4396,
+4480,
+4424,
+4416,
+4480,
+4428,
+4432,
+4436,
+4440,
+4440,
+4480,
+4440,
+4444,
+4416,
+4480,
+4436,
+4448,
+4400,
+4452,
+4416,
+4460,
+4400,
+4456,
+4480,
+4432,
+4404,
+4448,
+4460,
+4464,
+4488,
+4460,
+4468,
+4472,
+4476,
+4416,
+4400
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2155970120,
+"funktion": "iDrawAirChargeEffect+0x38",
+"anker": [
+1160,
+1140,
+1160,
+1144,
+1160,
+1148,
+1160,
+1148,
+1160,
+1144,
+1160,
+1152,
+1160,
+1152,
+1160,
+1148,
+1160,
+1148
+],
+"index": false,
+"indizes": [
+[
+"iDrawAirChargeEffect+0x120",
+0,
+"lbz 0x12(r25) @iDrawAirChargeEffect+0xF4"
+],
+[
+"iDrawAirChargeEffect+0x4D8",
+0,
+"lbz 0x12(r25) @iDrawAirChargeEffect+0x4B0"
+],
+[
+"iDrawAirChargeEffect+0x5D4",
+0,
+"lbz 0x12(r25) @iDrawAirChargeEffect+0x5A8"
+],
+[
+"iDrawAirChargeEffect+0x724",
+0,
+"lbz 0x12(r25) @iDrawAirChargeEffect+0x6F4"
+]
+]
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2155973324,
+"funktion": "CourseMap_Task+0x74",
+"anker": [
+1160,
+1200,
+1168,
+1160,
+1172,
+1160,
+1148,
+1160,
+1148,
+1200
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2155981384,
+"funktion": "Mission_Information_Task+0x28",
+"anker": [
+884,
+884
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2155986828,
+"funktion": "iDrawStart+0x20",
+"anker": [
+1096,
+1160,
+1148,
+1228,
+1160,
+1148,
+1228,
+1160,
+1148,
+1228,
+1160,
+1148,
+1228,
+1160,
+1148,
+1228
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2155995160,
+"funktion": "StartTime_Task+0x28",
+"anker": [
+1200,
+1200,
+1240,
+1160,
+1148,
+1160,
+1160,
+1160,
+1148,
+1244,
+1248,
+1160,
+1160
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2155999304,
+"funktion": "Bonus_Task+0x28",
+"anker": [
+1200,
+1240,
+1272,
+1248,
+1160,
+1160,
+1160,
+1148,
+1160,
+1160,
+1160,
+1148,
+1276,
+1160,
+1160
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2156002812,
+"funktion": "Path_Gimmick_Task+0x24",
+"anker": [
+196,
+1160,
+1228,
+1200,
+1144,
+1200,
+1152,
+1160,
+1228
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2156003832,
+"funktion": "Multi_Information_Task+0x30",
+"anker": [
+68,
+132,
+196,
+884,
+884,
+884
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2156011696,
+"funktion": "Information_Task+0x38",
+"anker": [
+884,
+884,
+884
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2156036076,
+"funktion": "SpeedTimerForTagTaskMain+0x60",
+"anker": [
+1160,
+1148,
+1160,
+928,
+1160,
+1148,
+1160,
+1148,
+1160,
+1148,
+1160,
+1196,
+1312,
+1160,
+1188,
+1316,
+1160,
+1188,
+1160
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2156049556,
+"funktion": "Multi_Speed_Timer_Task+0x20",
+"anker": [
+1072,
+1076,
+1024,
+1320,
+992,
+916,
+916,
+1080,
+1084,
+1088,
+1092,
+1200
+],
+"index": false,
+"indizes": [
+[
+"Multi_Speed_Timer_Task+0x9E8",
+0,
+"lbz 0xBA(r21) @Multi_Speed_Timer_Task+0x9A8"
+],
+[
+"Multi_Speed_Timer_Task+0xCD4",
+0,
+"lbz 0xBA(r21) @Multi_Speed_Timer_Task+0xC5C"
+]
+]
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2156059460,
+"funktion": "iMultiDrawPlayerNo+0x7C",
+"anker": [
+1332,
+1336,
+1340,
+1344,
+1348,
+1352,
+1356,
+1144,
+1192,
+1360,
+1188,
+1192,
+1320,
+1364,
+1368,
+1192,
+1220,
+1372,
+1160,
+1284,
+1160,
+1376,
+1160,
+1284
+],
+"index": false,
+"indizes": [
+[
+"iMultiDrawPlayerNo+0x484",
+0,
+"lbz 0xBA(r27) @iMultiDrawPlayerNo+0x464"
+]
+]
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2156068628,
+"funktion": "Speed_Timer_Twin_Task+0x28",
+"anker": [
+1056,
+1060,
+1064,
+1068,
+1320,
+1040,
+1200
+],
+"index": false,
+"indizes": [
+[
+"Speed_Timer_Twin_Task+0x964",
+0,
+"lbz 0xBA(r21) @Speed_Timer_Twin_Task+0x930"
+],
+[
+"Speed_Timer_Twin_Task+0xA50",
+0,
+"lbz 0xBA(r21) @Speed_Timer_Twin_Task+0xA34"
+]
+]
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2156074856,
+"funktion": "Speed_Timer_Task+0x3C",
+"anker": [
+916,
+916
+],
+"index": false,
+"indizes": [
+[
+"Speed_Timer_Task+0x724",
+0,
+"lbz 0xBA(r26) @Speed_Timer_Task+0x6FC"
+],
+[
+"Speed_Timer_Task+0xA74",
+0,
+"lbz 0xBA(r26) @Speed_Timer_Task+0xA38"
+]
+]
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2156083112,
+"funktion": "iDrawPlayerNo+0x2C",
+"anker": [
+1360,
+1188,
+1192,
+1320,
+1364,
+1344,
+1192,
+1220,
+1372,
+1160,
+1284,
+1160,
+1376,
+1160,
+1284,
+1160,
+1284
+],
+"index": false,
+"indizes": [
+[
+"iDrawPlayerNo+0x2C0",
+0,
+"lbz 0xBA(r30) @iDrawPlayerNo+0x2A0"
+]
+]
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2156091240,
+"funktion": "DrawScreenLineMulti+0x1C",
+"anker": [
+1024,
+1320,
+992
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2156091376,
+"funktion": "DrawTagRanking2DMulti+0x38",
+"anker": [
+1160,
+1196,
+1312,
+1160,
+1188,
+1316,
+1160,
+1188,
+1160,
+1148
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcoau32CharaColor",
+"pal_tabelle": 2157713144,
+"stelle": 2156093428,
+"funktion": "LevelCheck+0x24",
+"anker": [
+916,
+1408,
+1412,
+1144,
+1416,
+1144,
+1316,
+1144,
+1416,
+1144,
+1420
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcosPlayerSkillOffsetData",
+"pal_tabelle": 2157730424,
+"stelle": 2156370136,
+"funktion": "SetPlayerSkillPower+0x24",
+"anker": [
+308,
+312,
+316,
+308,
+312,
+308,
+320,
+316,
+308,
+308,
+316,
+308,
+312,
+308,
+316,
+308,
+308,
+296,
+328,
+296,
+328
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcosPlayerSkillOffsetData",
+"pal_tabelle": 2157730424,
+"stelle": 2156371776,
+"funktion": "Action_SkillPower+0x1C",
+"anker": [
+308,
+308,
+312,
+316,
+308,
+312,
+308,
+320,
+316,
+308,
+312,
+308,
+316,
+308,
+308,
+296,
+328,
+296,
+328
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcosPlayerSkillOffsetData",
+"pal_tabelle": 2157730424,
+"stelle": 2156373536,
+"funktion": "Action_SkillFly+0x18",
+"anker": [
+340,
+336,
+308,
+308,
+308,
+344,
+316,
+308,
+308,
+328,
+316,
+352,
+348,
+356,
+360,
+364,
+308,
+368,
+372,
+376,
+368,
+380,
+308,
+384,
+388,
+392,
+396,
+400,
+368,
+380,
+404,
+408,
+412,
+308,
+416,
+420,
+308,
+424,
+428,
+448,
+336,
+272,
+448,
+272,
+448
+],
+"index": false,
+"indizes": [
+[
+"Action_SkillFly+0x48",
+0,
+"lbz 0xBA(r3) @Action_SkillFly+0x2C"
+]
+]
+},
+{
+"tabelle": "gcosPlayerSkillOffsetData",
+"pal_tabelle": 2157730424,
+"stelle": 2156377556,
+"funktion": "Action_InitSkillFly+0x20",
+"anker": [
+308,
+308,
+344,
+316,
+308,
+308
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcosPlayerSkillOffsetData",
+"pal_tabelle": 2157730424,
+"stelle": 2156377828,
+"funktion": "Action_SkillSpeed+0x18",
+"anker": [
+456,
+448,
+348,
+356,
+460,
+308,
+448,
+316,
+308,
+308,
+308,
+308,
+464,
+464,
+368,
+464,
+464,
+308,
+368,
+284,
+448,
+284,
+448,
+448
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcosPlayerSkillOffsetData",
+"pal_tabelle": 2157730424,
+"stelle": 2156382492,
+"funktion": "Action_Path_LR_Move+0x14",
+"anker": [
+488,
+308,
+308,
+316,
+308,
+308,
+316,
+308,
+308,
+308,
+448,
+492,
+400,
+496,
+392,
+308,
+308,
+464,
+464,
+368,
+464,
+464,
+308,
+368,
+308,
+308,
+384,
+388,
+308,
+368
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcosPlayerSkillOffsetData",
+"pal_tabelle": 2157730424,
+"stelle": 2156384132,
+"funktion": "Action_Path+0x14",
+"anker": [
+400,
+400,
+448,
+348,
+356,
+500,
+504,
+508,
+512,
+448,
+348,
+356,
+500,
+448,
+348,
+356,
+308,
+308,
+308,
+464,
+464,
+308
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gcosPlayerSkillOffsetData",
+"pal_tabelle": 2157730424,
+"stelle": 2156388360,
+"funktion": "PlayerPathSearch+0x18",
+"anker": [
+424,
+472,
+520,
+316,
+308,
+308,
+424
+],
+"index": false,
+"indizes": []
+},
+{
+"tabelle": "gtsTexSrc_Icon",
+"pal_tabelle": 2157909944,
+"stelle": 2157045916,
+"funktion": "InitTagStay2D+0x330",
+"anker": [
+30000
+],
+"index": true,
+"indizes": [
+[
+"InitTagStay2D+0x380",
+0,
+"lbz 0xBA(r10) @InitTagStay2D+0x374"
+],
+[
+"InitTagStay2D+0x3B8",
+0,
+"lbz 0xBA(r10) @InitTagStay2D+0x3AC"
+],
+[
+"InitTagStay2D+0x3F0",
+0,
+"lbz 0xBA(r8) @InitTagStay2D+0x3E4"
+],
+[
+"InitTagStay2D+0x428",
+0,
+"lbz 0xBA(r6) @InitTagStay2D+0x41C"
+]
+]
+}
+]

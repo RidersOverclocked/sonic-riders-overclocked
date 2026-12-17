@@ -1,0 +1,17 @@
+name: "🎵 Music"
+description: "Music editor, song choice in the game"
+labels: ["music"]
+body:
+  - type: markdown
+    attributes:
+      value: "Please don't upload songs here."
+  - type: textarea
+    id: what
+    attributes: {label: "What happens?"}
+    validations: {required: true}
+  - type: input
+    id: track
+    attributes: {label: "Track"}
+  - type: textarea
+    id: log
+    attributes: {label: "Log", render: text}

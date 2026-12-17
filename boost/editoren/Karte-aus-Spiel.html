@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>BOOST – Strecke aus einem Spiel</title>
+<style>
+  :root {
+    --bg: #14161c; --panel: #1f222b; --text: #e9ecf2; --muted: #9aa3b5; --line: #323745;
+    --accent: #ff8a1d; --accent-soft: #3a2a18; --ok: #5fd39a; --warn: #ff8a80; --input: #191c24;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 14px/1.4 system-ui, "Segoe UI", sans-serif; background: var(--bg); color: var(--text);
+         display: grid; grid-template-columns: 330px 1fr; height: 100vh; overflow: hidden; }
+  aside { background: var(--panel); border-right: 1px solid var(--line); padding: 12px; overflow-y: auto; }
+  h1 { font-size: 17px; margin: 0 0 4px; color: var(--accent); }
+  h2 { font-size: 14px; margin: 14px 0 6px; }
+  .sub { color: var(--muted); font-size: 12px; }
+  label { display: block; margin: 6px 0; }
+  input, select, button { font: inherit; color: var(--text); background: var(--input); border: 1px solid var(--line);
+                          border-radius: 6px; padding: 5px 8px; }
+  input[type=text], input[type=search], select { width: 100%; }
+  input[type=number] { width: 90px; }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #111; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  #orte { height: 170px; width: 100%; }
+  main { position: relative; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+  #hilfe { position: absolute; left: 10px; bottom: 10px; background: #000a; padding: 6px 10px; border-radius: 6px;
+           font-size: 12px; color: #ddd; pointer-events: none; }
+  #befund { font-size: 13px; }
+  #befund li { margin: 2px 0; cursor: pointer; }
+  #befund .warn { color: var(--warn); }
+  #befund .ok { color: var(--ok); }
+  #pruefbild { position: absolute; inset: 20px; background: #000d; display: flex; align-items: center; justify-content: center;
+               border-radius: 8px; }
+  #pruefbild img { max-width: 100%; max-height: 100%; }
+  #pruefbild button { position: absolute; top: 10px; right: 10px; }
+  #meldung { margin-top: 8px; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>Strecke aus einem Spiel</h1>
+  <div class="sub">Einen Ort aus deiner Bibliothek wählen, die Wegpunkte der Runde in die Draufsicht klicken, prüfen, anlegen.
+    BOOST folgt dem Boden zwischen den Punkten und bringt die Runde auf Riders-Größe.</div>
+
+  <h2>1. Ort</h2>
+  <input id="suche" type="search" placeholder="Suchen, z. B. Wind Waker Room11">
+  <select id="orte" size="8"></select>
+  <div class="sub" id="ortInfo"></div>
+
+  <h2>2. Runde</h2>
+  <label>Name <input id="name" type="text" placeholder="z. B. Windfall Island"></label>
+  <label>Region (Platz im Kursmenü) <select id="region"></select></label>
+  <label>Form <select id="form"><option value="runde">Rundkurs</option><option value="offen">Abschnittsstrecke (von A nach B)</option></select></label>
+  <label>Länge einer Runde (Riders) <input id="ziel" type="number" value="3600" min="1500" max="12000" step="100"></label>
+  <label class="row"><input id="wasserAn" type="checkbox"> Meer / See als befahrbares Wasser auf Höhe
+    <input id="wasser" type="number" value="0" step="10"></label>
+  <label>Himmel <select id="himmel"><option value="tag">Tag</option><option value="abend">Abend</option><option value="nacht">Nacht</option><option value="sturm">Sturm</option><option value="daten">Cyberspace</option></select></label>
+
+  <h2>3. Wegpunkte</h2>
+  <div class="sub">Klick: Punkt setzen · Klick auf die Linie: Punkt einfügen · Ziehen: verschieben · Rechtsklick: löschen ·
+    Doppelklick: Beschriftung · Mausrad: zoomen · Leertaste oder mittlere Taste + Ziehen: verschieben der Ansicht</div>
+  <div class="row" style="margin-top:6px">
+    <button id="rueck">Rückgängig</button><button id="leeren">Alle löschen</button><span class="sub" id="anzahl">0 Punkte</span>
+  </div>
+
+  <h2>4. Prüfen und anlegen</h2>
+  <div class="row"><button id="pruefen">Prüfen</button><button id="anlegen" class="primary" disabled>Anlegen</button></div>
+  <div id="meldung" class="sub"></div>
+  <ul id="befund"></ul>
+</aside>
+<main>
+  <canvas id="cv"></canvas>
+  <div id="hilfe">Erst links einen Ort wählen.</div>
+  <div id="pruefbild" hidden><img id="pruefImg" alt=""><button id="pruefZu">Schließen</button></div>
+</main>
+<script src="/boost/ui/i18n.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const L = (de, en) => (window.BoostLang && BoostLang.get() === "en") ? en : de;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+async function api(path, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => ({ error: "Antwort nicht lesbar" }));
+  if (j.error) melde(j.error, true);
+  return j;
+}
+function melde(t, warn) { $("meldung").textContent = t; $("meldung").style.color = warn ? "var(--warn)" : ""; }
+
+const REGION_NAMES = ["", "Stadt (Metal City / Night Chase)", "Canyon (Splash / Red Canyon)", "Fabrik (Egg / Ice Factory)", "Höhle (Green / White Cave)",
+  "Wüste (Sand Ruins / Dark Desert)", "Babylon Garden / Sky Road", "Digital (Digital Dimension / Babylon Guardian)", "SEGA (Carnival / Illusion)"];
+$("region").innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map(r => `<option value="${r}">${r} – ${REGION_NAMES[r]}</option>`).join("");
+const q = new URLSearchParams(location.search);
+if (q.get("name")) $("name").value = q.get("name");
+if (q.get("region")) $("region").value = q.get("region");
+if (q.get("himmel")) $("himmel").value = q.get("himmel");
+
+// ---------------------------------------------------------------- places
+let orte = [], ort = null, meta = null, bildEl = null;
+let suchTimer = 0;
+async function ladeOrte() {
+  const r = await api("/api/karte/orte", { suche: $("suche").value });
+  orte = r.orte || [];
+  $("orte").innerHTML = orte.map((o, i) => `<option value="${i}">${esc(o.name)} · ${o.dreiecke} ${L("Dreiecke", "triangles")}${o.kollision ? "" : " · " + L("ohne Kollision", "no collision")}</option>`).join("");
+  $("ortInfo").textContent = r.gesamt > orte.length ? L(`${r.gesamt} Orte, die größten ${orte.length} gezeigt – Suche eingrenzen.`, `${r.gesamt} places, the ${orte.length} largest shown – narrow the search.`)
+    : L(`${r.gesamt || 0} Orte`, `${r.gesamt || 0} places`);
+}
+$("suche").oninput = () => { clearTimeout(suchTimer); suchTimer = setTimeout(ladeOrte, 300); };
+$("orte").onchange = async () => {
+  const o = orte[+$("orte").value];
+  if (!o) return;
+  if (punkte.length && ort && (o.spiel !== ort.spiel || o.ort !== ort.ort) && !confirm(L("Anderer Ort – die gesetzten Wegpunkte werden gelöscht. Weiter?", "Other place – the waypoints will be removed. Continue?"))) return;
+  melde(L("Draufsicht wird erstellt …", "Making the top view …"));
+  const r = await api("/api/karte/bild", { spiel: o.spiel, ort: o.ort });
+  if (!r.url) return;
+  ort = o; meta = r.meta;
+  if (punkte.length && (punkte.spiel !== o.spiel || punkte.ort !== o.ort)) { punkte = []; verlauf = []; }
+  punkte.spiel = o.spiel; punkte.ort = o.ort;
+  bildEl = new Image();
+  bildEl.onload = () => { ansichtEinpassen(); zeichne(); melde(""); };
+  bildEl.src = r.url;
+  $("hilfe").textContent = L("Klick setzt Wegpunkte. Der rote Punkt ist der Start.", "Click to set waypoints. The red point is the start.");
+  aenderung();
+};
+
+// ---------------------------------------------------------------- view + waypoints
+const cv = $("cv"), cx = cv.getContext("2d");
+let zoom = 1, ox = 0, oy = 0;                      // screen = image px * zoom + offset
+let punkte = [], verlauf = [], gezogen = -1, pan = null, leer = false, geprueft = false;
+const welt = (px, py) => [(px - meta.rand) / meta.s + meta.x0, (py - meta.rand) / meta.s + meta.z0];
+const bildpx = (x, z) => [meta.rand + (x - meta.x0) * meta.s, meta.rand + (z - meta.z0) * meta.s];
+const schirm = p => { const b = bildpx(p[0], p[1]); return [b[0] * zoom + ox, b[1] * zoom + oy]; };
+const ausSchirm = (sx, sy) => welt((sx - ox) / zoom, (sy - oy) / zoom);
+function groesse() { cv.width = cv.clientWidth * devicePixelRatio; cv.height = cv.clientHeight * devicePixelRatio; cx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); }
+function ansichtEinpassen() {
+  groesse();
+  const w = cv.clientWidth, h = cv.clientHeight;
+  zoom = Math.min(w / bildEl.width, h / bildEl.height) * 0.95;
+  ox = (w - bildEl.width * zoom) / 2; oy = (h - bildEl.height * zoom) / 2;
+}
+addEventListener("resize", () => { groesse(); zeichne(); });
+function zeichne() {
+  cx.fillStyle = "#0c0d12"; cx.fillRect(0, 0, cv.clientWidth, cv.clientHeight);
+  if (!bildEl || !bildEl.complete) return;
+  cx.imageSmoothingEnabled = zoom < 2;
+  cx.drawImage(bildEl, ox, oy, bildEl.width * zoom, bildEl.height * zoom);
+  if (!punkte.length) return;
+  const S = punkte.map(schirm);
+  cx.lineWidth = 6; cx.strokeStyle = "#000";
+  cx.beginPath(); S.forEach((p, i) => i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]));
+  if ($("form").value === "runde" && S.length > 2) cx.closePath();
+  cx.stroke(); cx.lineWidth = 3; cx.strokeStyle = geprueft ? "#ffffff" : "#ffd27a"; cx.stroke();
+  S.forEach((p, i) => {
+    cx.beginPath(); cx.arc(p[0], p[1], 9, 0, 7); cx.fillStyle = i === 0 ? "#d22" : "#222"; cx.fill();
+    cx.lineWidth = 2; cx.strokeStyle = "#fff"; cx.stroke();
+    cx.fillStyle = "#fff"; cx.font = "bold 11px system-ui"; cx.textAlign = "center"; cx.textBaseline = "middle";
+    cx.fillText(i === 0 ? "S" : String(i), p[0], p[1]);
+    if (punkte[i][2]) { cx.textAlign = "left"; cx.lineWidth = 3; cx.strokeStyle = "#000"; cx.strokeText(punkte[i][2], p[0] + 12, p[1] - 10); cx.fillText(punkte[i][2], p[0] + 12, p[1] - 10); }
+  });
+}
+function treffer(sx, sy) {
+  let best = -1, bd = 14 * 14;
+  punkte.forEach((p, i) => { const s = schirm(p), d = (s[0] - sx) ** 2 + (s[1] - sy) ** 2; if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+function linieTreffer(sx, sy) {                    // segment index i (between i and i+1) near the click
+  const S = punkte.map(schirm), n = S.length, zu = $("form").value === "runde";
+  let best = -1, bd = 8 * 8;
+  for (let i = 0; i < n - (zu ? 0 : 1); i++) {
+    const a = S[i], b = S[(i + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((sx - a[0]) * dx + (sy - a[1]) * dy) / l));
+    const d = (a[0] + t * dx - sx) ** 2 + (a[1] + t * dy - sy) ** 2;
+    if (d < bd) { bd = d; best = i; }
+  }
+  return best;
+}
+function sichern() { verlauf.push(JSON.stringify(punkte)); if (verlauf.length > 100) verlauf.shift(); }
+function aenderung() { geprueft = false; $("anlegen").disabled = true; $("anzahl").textContent = L(`${punkte.length} Punkte`, `${punkte.length} points`); zeichne(); }
+const pos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cv.onmousedown = e => {
+  if (!meta) return;
+  const [sx, sy] = pos(e);
+  if (e.button === 1 || (e.button === 0 && leer)) { pan = [sx - ox, sy - oy]; e.preventDefault(); return; }
+  if (e.button !== 0) return;
+  const i = treffer(sx, sy);
+  if (i >= 0) { sichern(); gezogen = i; return; }
+  sichern();
+  const w = ausSchirm(sx, sy), seg = punkte.length > 1 ? linieTreffer(sx, sy) : -1;
+  if (seg >= 0) { punkte.splice(seg + 1, 0, [Math.round(w[0]), Math.round(w[1])]); gezogen = seg + 1; }
+  else { punkte.push([Math.round(w[0]), Math.round(w[1])]); gezogen = punkte.length - 1; }
+  aenderung();
+};
+cv.onmousemove = e => {
+  const [sx, sy] = pos(e);
+  if (pan) { ox = sx - pan[0]; oy = sy - pan[1]; zeichne(); return; }
+  if (gezogen >= 0) { const w = ausSchirm(sx, sy); punkte[gezogen][0] = Math.round(w[0]); punkte[gezogen][1] = Math.round(w[1]); aenderung(); }
+};
+addEventListener("mouseup", () => { gezogen = -1; pan = null; });
+cv.oncontextmenu = e => {
+  e.preventDefault();
+  const [sx, sy] = pos(e), i = treffer(sx, sy);
+  if (i >= 0) { sichern(); punkte.splice(i, 1); aenderung(); }
+};
+cv.ondblclick = e => {
+  const [sx, sy] = pos(e), i = treffer(sx, sy);
+  if (i < 0) return;
+  const t = prompt(L("Beschriftung des Wegpunkts (nur für dich):", "Waypoint label (just for you):"), punkte[i][2] || "");
+  if (t === null) return;
+  sichern(); if (t.trim()) punkte[i][2] = t.trim().slice(0, 40); else punkte[i].length = 2; zeichne();
+};
+cv.onwheel = e => {
+  e.preventDefault();
+  const [sx, sy] = pos(e), f = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+  ox = sx - (sx - ox) * f; oy = sy - (sy - oy) * f; zoom *= f; zeichne();
+};
+addEventListener("keydown", e => {
+  if (e.code === "Space" && e.target === document.body) { leer = true; e.preventDefault(); }
+  if (e.ctrlKey && e.key.toLowerCase() === "z") { e.preventDefault(); rueck(); }
+});
+addEventListener("keyup", e => { if (e.code === "Space") leer = false; });
+function rueck() { if (!verlauf.length) return; const s = punkte.spiel, o = punkte.ort; punkte = JSON.parse(verlauf.pop()); punkte.spiel = s; punkte.ort = o; aenderung(); }
+$("rueck").onclick = rueck;
+$("leeren").onclick = () => { if (punkte.length && confirm(L("Alle Wegpunkte löschen?", "Remove all waypoints?"))) { sichern(); const s = punkte.spiel, o = punkte.ort; punkte = []; punkte.spiel = s; punkte.ort = o; aenderung(); } };
+for (const id of ["form", "ziel", "wasserAn", "wasser"]) $(id).onchange = aenderung;
+
+// ---------------------------------------------------------------- check + create
+function verlaufDaten() {
+  return { spiel: ort.spiel, ort: ort.ort, punkte: punkte.map(p => p.slice()), offen: $("form").value === "offen",
+           wasser: $("wasserAn").checked ? +$("wasser").value : null, ziel: +$("ziel").value, himmel: $("himmel").value };
+}
+function befundListe(b) {
+  const li = [], f = (n, de, en) => n ? `<li class="warn">${n} × ${L(de, en)}</li>` : "";
+  li.push(`<li class="ok">${L("Runde", "Lap")} ${b.ziel} Riders · ${L("Maßstab", "scale")} 1/${b.massstab} · ${L("Höhenunterschied", "height difference")} ${b.hoehenunterschied_riders} Riders</li>`);
+  li.push(f(b.luecken.length, "Lücke ohne Boden (wird mit Fahrbahn überbrückt)", "gap without floor (bridged with road)"));
+  li.push(f(b.kanten.length, "Kante oder Stufe (Höhensprung)", "edge or step (height jump)"));
+  li.push(f(b.steil.length, "sehr steile Stelle", "very steep part"));
+  if (b.wasser.length) li.push(`<li>${b.wasser.length} × ${L("Abschnitt über Wasser", "part over water")} (${Math.round(b.wasser.reduce((a, g) => a + g.laenge_riders, 0))} Riders)</li>`);
+  if (!b.luecken.length && !b.kanten.length) li.push(`<li class="ok">${L("Keine Lücken und Kanten.", "No gaps or edges.")}</li>`);
+  $("befund").innerHTML = li.join("");
+}
+$("pruefen").onclick = async () => {
+  if (!ort) return melde(L("Erst einen Ort wählen.", "Choose a place first."), true);
+  if (punkte.length < 3) return melde(L("Mindestens 3 Wegpunkte setzen.", "Set at least 3 waypoints."), true);
+  melde(L("Prüfe …", "Checking …")); $("pruefen").disabled = true;
+  const r = await api("/api/karte/pruefen", { verlauf: verlaufDaten() });
+  $("pruefen").disabled = false;
+  if (!r.befund) return;
+  melde(L("Geprüft. Weiße Linie = Verlauf, Farben im Prüfbild: hellblau Wasser, lila Lücke, rot Kante oder sehr steil, gelb steil.",
+          "Checked. White line = course; colours in the check picture: light blue water, purple gap, red edge or very steep, yellow steep."));
+  befundListe(r.befund);
+  geprueft = true; $("anlegen").disabled = false; zeichne();
+  $("pruefImg").src = r.url; $("pruefbild").hidden = false;
+};
+$("pruefZu").onclick = () => { $("pruefbild").hidden = true; };
+$("anlegen").onclick = async () => {
+  const name = $("name").value.trim();
+  if (!name) return melde(L("Bitte einen Namen eingeben.", "Please enter a name."), true);
+  $("anlegen").disabled = true;
+  const r = await api("/api/neue_strecke", { form: "spiel", name, region: +$("region").value, himmel: $("himmel").value, verlauf: verlaufDaten() });
+  if (!r.id) { $("anlegen").disabled = false; return; }
+  melde(L(`„${name}“ wird gebaut (Platz ${r.platz}) – das dauert etwa eine Minute …`, `Building “${name}” (slot ${r.platz}) – about a minute …`));
+  const warte = async () => {
+    const j = await (await fetch("/api/job?id=" + r.id)).json();
+    if (j.state === "läuft") return setTimeout(warte, 1500);
+    if (j.state === "fertig") { melde(L("Fertig – der Strecken-Editor öffnet sich.", "Done – the track editor opens.")); api("/api/open", { what: "editor", platz: r.platz }); }
+    else melde(L("Bauen fehlgeschlagen – siehe Protokoll im BOOST-Hauptfenster.", "Build failed – see the log in the BOOST main window."), true);
+  };
+  warte();
+};
+groesse(); zeichne(); ladeOrte();
+</script>
+</body>
+</html>

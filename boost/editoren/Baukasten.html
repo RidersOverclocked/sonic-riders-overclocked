@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/boost/ui/boost.png">
+<title>Strecken-Baukasten</title>
+<style>
+:root{--bg:#14161b;--panel:#1c1f26;--line:#2c313b;--text:#e6e8ec;--dim:#8b93a3;--acc:#4da3ff;--ok:#5fd38d;--warn:#ffb648}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.4 system-ui,"Segoe UI",sans-serif}
+[hidden]{display:none!important}
+#app{display:grid;grid-template-columns:340px 1fr;grid-template-rows:auto 1fr;height:100%;overflow:hidden}
+#top{grid-column:1/3;display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+#top h1{font-size:15px;margin:0 8px 0 0}
+button,select,input{background:#11131a;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font:inherit}
+button{cursor:pointer}button:hover:not(:disabled){border-color:var(--acc)}button:disabled{opacity:.45;cursor:default}
+button.primary{background:#1d3a5c;border-color:var(--acc)}
+button.on{border-color:var(--acc);color:var(--acc)}
+input[type=number]{width:74px}
+#side{overflow:auto;border-right:1px solid var(--line);background:var(--panel);padding:10px 12px;min-height:0}
+#side h2{font-size:13px;margin:14px 0 6px;color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
+#side h2:first-child{margin-top:0}
+.row{display:flex;gap:6px;align-items:center;margin:4px 0;flex-wrap:wrap}
+.row label{color:var(--dim);min-width:70px}
+.list{border:1px solid var(--line);border-radius:6px;max-height:220px;overflow:auto}
+.item{padding:4px 8px;cursor:pointer;display:flex;justify-content:space-between;gap:6px}
+.item:hover{background:#252a33}.item.on{background:#203450}
+.item .c{color:var(--dim)}
+.hint{color:var(--dim);font-size:12px;margin:4px 0}
+#stage{position:relative;min-width:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;left:12px;top:10px;background:#000a;padding:8px 10px;border-radius:8px;max-width:60%;pointer-events:none}
+#help{position:absolute;left:12px;bottom:10px;color:var(--dim);background:#000a;padding:6px 10px;border-radius:8px;max-width:calc(100% - 24px)}
+#toast{position:absolute;right:12px;bottom:12px;padding:8px 12px;border-radius:8px;background:#203450;display:none;max-width:420px}
+#toast.err{background:#5c1d1d}
+#intro{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#14161bee}
+#intro>div{max-width:560px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 22px}
+#busy{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:16px;background:#0006}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <h1>Strecken-Baukasten</h1>
+    <button id="openDir" class="primary">Projektordner öffnen …</button>
+    <select id="track" disabled></select>
+    <button id="newTrack" disabled>Neue Strecke …</button>
+    <span style="flex:1"></span>
+    <button id="mSource" class="on">Quelle</button>
+    <button id="mBuild">Bauen</button>
+    <span style="flex:1"></span>
+    <button id="save" disabled>Bauplan speichern</button>
+    <button id="bake" class="primary" disabled>Backen</button>
+  </div>
+  <aside id="side">
+    <div id="pSource">
+      <h2>Quelle</h2>
+      <div class="hint" id="styleInfo">Noch keine Strecke geöffnet.</div>
+      <div class="row"><select id="srcLevel" style="flex:1"></select></div>
+      <div class="row"><label>Ebenen</label><span id="srcLayers"></span></div>
+      <h2>Bauteil ausschneiden</h2>
+      <div class="hint">Shift + Ziehen: Rahmen aufziehen (auf Höhe des Kamera-Ziels). Strg + Klick auf eine Fläche: Anschlusspunkt setzen, die Blickrichtung gibt die Ausfahrtsrichtung an.</div>
+      <div class="row"><label>X</label><input id="bx0" type="number" step="10"><input id="bx1" type="number" step="10"></div>
+      <div class="row"><label>Y</label><input id="by0" type="number" step="10"><input id="by1" type="number" step="10"></div>
+      <div class="row"><label>Z</label><input id="bz0" type="number" step="10"><input id="bz1" type="number" step="10"></div>
+      <div class="row"><label>Anschlüsse</label><span id="anchorInfo" class="c">keine</span><button id="clearAnchors">leeren</button></div>
+      <div class="row"><input id="pieceName" placeholder="Name des Bauteils" style="flex:1"><button id="savePiece" class="primary">Als Teil</button></div>
+      <div class="hint" id="cutInfo"></div>
+    </div>
+    <div id="pBuild" hidden>
+      <h2>Bauteile</h2>
+      <div class="list" id="pieces"></div>
+      <div class="row"><button id="place" disabled>Einsetzen</button><button id="delPiece" disabled>Teil löschen</button></div>
+      <h2>Grundform</h2>
+      <div class="row"><select id="primType" style="flex:1">
+        <option value="road">Fahrbahn gerade</option><option value="curve">Kurve</option><option value="ramp">Rampe</option>
+        <option value="hall">Halle mit Säulen</option><option value="tube">Tunnel</option><option value="pillar">Pfeiler</option>
+        <option value="building">Gebäude (Dach befahrbar)</option>
+        <option value="pillarpath">Säulenweg (befahrbar, auch schräg)</option>
+      </select></div>
+      <div id="primParams"></div>
+      <div class="row"><label>Textur</label><select id="primTex" style="flex:1"></select></div>
+      <div class="row" id="primTex2Row" hidden><label>Dach</label><select id="primTex2" style="flex:1"></select></div>
+      <div class="row"><button id="addPrim" class="primary">Grundform anlegen</button></div>
+      <h2>Ausgewählt</h2>
+      <div id="selInfo" class="hint">Nichts ausgewählt. Klick auf ein Teil im Bild.</div>
+      <div id="selEdit" hidden>
+        <div class="row"><label>Position</label><input id="ix" type="number" step="10"><input id="iy" type="number" step="10"><input id="iz" type="number" step="10"></div>
+        <div class="row"><label>Drehung</label><input id="iyaw" type="number" step="15" title="Gier (°)"><input id="ipitch" type="number" step="5" title="Neigung (°)"><input id="iroll" type="number" step="5" title="Rollen (°)"></div>
+        <div class="row"><label>Maßstab</label><input id="iscale" type="number" step="0.05"></div>
+        <div class="row"><button id="dup">Kopieren</button><button id="del">Entfernen</button></div>
+      </div>
+      <h2>Stimmung</h2>
+      <div class="row"><label>Farbe</label><input id="tintColor" type="color" value="#ff9a5a"><label style="min-width:0">Stärke</label><input id="tintAmt" type="range" min="0" max="100" value="0" style="flex:1"></div>
+    </div>
+  </aside>
+  <main id="stage">
+    <canvas id="c"></canvas>
+    <div id="hud"></div>
+    <div id="help"></div>
+    <div id="toast"></div>
+    <div id="busy">Lädt …</div>
+    <div id="intro"><div>
+      <h2>Strecken-Baukasten</h2>
+      <p>Hier setzt du neue Strecken aus Bauteilen der Asset-Bibliothek zusammen.</p>
+      <ol>
+        <li><b>Projektordner öffnen</b>: den Ordner „Sonic Riders“ wählen.</li>
+        <li><b>Neue Strecke</b> anlegen und eine Stilquelle wählen. Alle Bauteile kommen dann aus diesem Spiel, damit die Strecke einheitlich aussieht.</li>
+        <li><b>Quelle</b>: Level laden, Bauteile ausschneiden, Anschlusspunkte setzen.</li>
+        <li><b>Bauen</b>: Teile einsetzen, drehen, einrasten. Fehlende Stücke als Grundform mit Texturen der Quelle.</li>
+        <li><b>Backen</b>: Das fertige Level liegt danach im Streckenordner. Die Fahrlinie zeichnest du im Strecken-Editor.</li>
+      </ol>
+    </div></div>
+  </main>
+</div>
+<script src="boost/ui/boostfs.js"></script>
+<script src="boost/ui/i18n.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString("de-DE");
+const D2R = Math.PI / 180;
+function toast(msg, kind){ const t = $("toast"); t.textContent = msg; t.className = kind || ""; t.style.display = "block"; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = "none", 4500); }
+const busy = on => $("busy").style.display = on ? "flex" : "none";
+
+// ================================================================ files
+// Project folder via File System Access (read + write). Fallback when served over http:
+// read-only access to strecken/ (for previews), saving disabled.
+let root = null, streckenDir = null;
+const HTTP = location.protocol.startsWith("http");
+function idb(){ return new Promise((res, rej) => { const r = indexedDB.open("srx-strecken", 1); r.onupgradeneeded = () => r.result.createObjectStore("kv"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function kvGet(k){ const db = await idb(); return new Promise(res => { const t = db.transaction("kv").objectStore("kv").get(k); t.onsuccess = () => res(t.result); t.onerror = () => res(null); }); }
+async function kvSet(k, v){ const db = await idb(); return new Promise(res => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = res; t.onerror = res; }); }
+async function dirOf(path, create){
+  let d = streckenDir;
+  for (const part of path.split("/").filter(Boolean)) d = await d.getDirectoryHandle(part, { create: !!create });
+  return d;
+}
+async function getFile(path){            // path relative to strecken/
+  if (streckenDir) {
+    const i = path.lastIndexOf("/"), d = i < 0 ? streckenDir : await dirOf(path.slice(0, i)), fh = await d.getFileHandle(path.slice(i + 1));
+    return await fh.getFile();
+  }
+  const r = await fetch("strecken/" + path); if (!r.ok) throw new Error(path + ": " + r.status); return await r.blob();
+}
+const readJSON = async p => JSON.parse(await (await getFile(p)).text());
+const readBin = async p => await (await getFile(p)).arrayBuffer();
+async function fileURL(p){ if (!streckenDir) return "strecken/" + p; return URL.createObjectURL(await getFile(p)); }
+async function writeFile(path, data){
+  if (!streckenDir) throw new Error("Zum Speichern bitte den Projektordner öffnen.");
+  const i = path.lastIndexOf("/"), d = i < 0 ? streckenDir : await dirOf(path.slice(0, i), true);
+  const w = await (await d.getFileHandle(path.slice(i + 1), { create: true })).createWritable();
+  await w.write(data); await w.close();
+}
+async function openProject(useStored){
+  try {
+    let h = window.BOOST_FS ? BoostFS.root() : useStored ? await kvGet("root") : null;   // BOOST: no folder permission
+    if (h && !window.BOOST_FS) { try { if ((await h.queryPermission({ mode: "readwrite" })) !== "granted" && (await h.requestPermission({ mode: "readwrite" })) !== "granted") h = null; } catch (e) { h = null; } }
+    if (!h) h = await window.showDirectoryPicker({ id: "srx-projekt", mode: "readwrite" });
+    let d; try { d = await h.getDirectoryHandle("strecken"); } catch (e) { toast("In diesem Ordner gibt es keinen Unterordner „strecken“. Bitte „Sonic Riders“ wählen.", "err"); return; }
+    root = h; streckenDir = d; if (!window.BOOST_FS) await kvSet("root", h);
+    await afterOpen();
+  } catch (e) { if (e.name !== "AbortError") toast("Ordner konnte nicht geöffnet werden: " + e.message, "err"); }
+}
+let CAT = null;
+async function afterOpen(){
+  CAT = await readJSON("bibliothek_viewer.json");
+  const sel = $("track"); sel.innerHTML = "";
+  const names = [];
+  if (streckenDir) {
+    for await (const [name, e] of streckenDir.entries())
+      if (e.kind === "directory" && !name.startsWith("_")) {
+        try { await (await streckenDir.getDirectoryHandle(name)).getFileHandle("bauplan.json"); names.push(name); } catch (e) {}
+      }
+  } else {
+    try { for (const n of (await readJSON("baukasten_index.json")).tracks) names.push(n); } catch (e) {}
+  }
+  names.sort();
+  for (const n of names) sel.append(new Option(n, n));
+  sel.disabled = !names.length; $("newTrack").disabled = !streckenDir;
+  $("openDir").classList.remove("primary"); $("openDir").textContent = window.BOOST_FS ? "Projekt neu laden" : streckenDir ? "Anderen Ordner …" : "Projektordner öffnen …";
+  $("intro").hidden = true;
+  if (names.length) await loadTrack(names[0]); else toast(streckenDir ? "Noch keine Baukasten-Strecke. Lege mit „Neue Strecke“ eine an." : "Nur Ansicht: Projektordner öffnen, um zu bauen.");
+}
+
+// ================================================================ bauplan
+let plan = null, trackName = null, dirty = false;
+const GAMES = { heroes: 7, shadow: 7, sa2b: 7, sadx: 7, riders: 1, gens: 7, slw: 7, shadowgens: 7 };
+function markDirty(){ dirty = true; $("save").disabled = !streckenDir; bakeSperre(); }
+async function loadTrack(name){
+  if (dirty && !confirm(T2("Ungespeicherte Änderungen verwerfen?", "Discard unsaved changes?"))) { $("track").value = trackName; return; }
+  busy(true);
+  try {
+    plan = await readJSON(name + "/bauplan.json");
+    plan.pieces = plan.pieces || {}; plan.placed = plan.placed || []; plan.tint = plan.tint || { color: "#ff9a5a", amount: 0 };
+    trackName = name; dirty = false; $("save").disabled = true; bakeSperre();
+    $("track").value = name;
+    $("tintColor").value = plan.tint.color; $("tintAmt").value = Math.round(plan.tint.amount * 100);
+    const g = CAT.games.find(x => x.id === plan.style);
+    $("styleInfo").textContent = "Stilquelle: " + (g ? g.title : plan.style) + " · Maßstab 1 : " + plan.scale;
+    const s = $("srcLevel"); s.innerHTML = "";
+    for (const lv of (g ? g.levels : [])) s.append(new Option(lv.id + " (" + fmt(lv.triangles) + " Dreiecke)", lv.path));
+    instances.length = 0; selected = -1;
+    for (const e of pieceGeo.values()) freeGeo(e.gl);    // ids repeat across tracks (gelaende, deko …): never reuse another track's piece
+    pieceGeo.clear();
+    for (const id in plan.pieces) await ensurePiece(id);
+    await fillPrimTextures();
+    renderPieces(); renderSel(); setMode(plan.placed.length ? "build" : "source");
+    if (mode === "source" && s.options.length) await loadSource(s.value);
+    frameAll();
+  } catch (e) { toast("Strecke konnte nicht geladen werden: " + e.message, "err"); console.error(e); }
+  busy(false);
+}
+const T2 = (de, en) => (window.BoostLang && BoostLang.get() === "en") ? en : de;
+async function newTrack(){
+  const name = (prompt(T2("Name der neuen Strecke (Ordnername, z. B. sunset_heights_bau):", "Name of the new track (folder name, e.g. sunset_heights_bau):")) || "").trim().replace(/[^A-Za-z0-9_-]/g, "_");
+  if (!name) return;
+  const opts = CAT.games.filter(g => g.levels.length).map(g => g.id + " = " + g.title).join("\n");
+  const style = (prompt(T2("Stilquelle (alle Bauteile kommen aus diesem Spiel):", "Style source (all parts come from this game):") + "\n" + opts, "shadow") || "").trim();
+  if (!CAT.games.find(g => g.id === style)) { toast(T2("Unbekannte Stilquelle: ", "Unknown style source: ") + style, "err"); return; }
+  const p = { version: 1, name, style, scale: GAMES[style] || 7, tint: { color: "#ff9a5a", amount: 0 }, pieces: {}, placed: [] };
+  await writeFile(name + "/bauplan.json", JSON.stringify(p, null, 1));
+  $("track").append(new Option(name, name)); $("track").disabled = false;
+  dirty = false; await loadTrack(name);
+}
+async function savePlan(){
+  try {
+    plan.tint = { color: $("tintColor").value, amount: +$("tintAmt").value / 100 };
+    const clean = JSON.stringify(plan, (k, v) => typeof v === "number" ? Math.round(v * 1000) / 1000 : v, 1);
+    await writeFile(trackName + "/bauplan.json", clean);
+    dirty = false; $("save").disabled = true; toast("Bauplan gespeichert.");
+  } catch (e) { toast("Speichern fehlgeschlagen: " + e.message, "err"); }
+}
+
+// ================================================================ level loading
+const levelCache = new Map();
+async function loadLevel(path){                    // path like "_shadow/stg0100"
+  if (levelCache.has(path)) return levelCache.get(path);
+  const meta = await readJSON(path + "/level.json"), buf = await readBin(path + "/level.bin");
+  const n = meta.triangles, v = n * 3;
+  const L = { path, meta, n, pos: new Float32Array(buf, 0, v * 3), col: new Uint8Array(buf, v * 12, v * 4),
+    uv: new Float32Array(buf.slice(v * 16, v * 24)), layer: new Uint8Array(buf, v * 24, n), mat: new Uint16Array(buf.slice(v * 24 + n * 2, v * 24 + n * 4)) };   // after layer u8 + flags u8 per triangle (= baukasten.load_level n*74)
+  levelCache.set(path, L);
+  if (levelCache.size > 4) levelCache.delete(levelCache.keys().next().value);
+  return L;
+}
+// geometry container: {pos Float32Array(3/vtx), uv, col Uint8Array(4/vtx), mats:[{tex, url}], draws:[{first,count,mat}], anchors}
+function geoFromTris(L, triIdx){
+  const n = triIdx.length, byMat = new Map();
+  for (const t of triIdx) { const m = L.mat[t]; if (!byMat.has(m)) byMat.set(m, []); byMat.get(m).push(t); }
+  const pos = new Float32Array(n * 9), uv = new Float32Array(n * 6), col = new Uint8Array(n * 12), mats = [], draws = [];
+  let k = 0;
+  for (const [m, list] of byMat) {
+    const mm = L.meta.materials[m] || {};
+    mats.push({ tex: mm.texture || "", url: mm.file ? L.path + "/" + mm.file : null });
+    draws.push({ first: k, count: list.length, mat: mats.length - 1 });
+    for (const t of list) {
+      pos.set(L.pos.subarray(t * 9, t * 9 + 9), k * 9); uv.set(L.uv.subarray(t * 6, t * 6 + 6), k * 6); col.set(L.col.subarray(t * 12, t * 12 + 12), k * 12); k++;
+    }
+  }
+  return { pos, uv, col, mats, draws, n };
+}
+function trisInBox(L, box, layers){
+  const out = [], P = L.pos;
+  for (let t = 0; t < L.n; t++) {
+    if (layers && !layers.has(L.layer[t])) continue;
+    const o = t * 9, x = (P[o] + P[o + 3] + P[o + 6]) / 3, y = (P[o + 1] + P[o + 4] + P[o + 7]) / 3, z = (P[o + 2] + P[o + 5] + P[o + 8]) / 3;
+    if (x >= box[0] && x <= box[3] && y >= box[1] && y <= box[4] && z >= box[2] && z <= box[5]) out.push(t);
+  }
+  return out;
+}
+
+// ================================================================ primitives
+const PRIMS = {
+  road:   { name: "Fahrbahn", params: { length: 800, width: 300, rise: 0, rail: 60 } },
+  curve:  { name: "Kurve", params: { radius: 600, angle: 90, width: 300, rise: 0, rail: 60 } },
+  ramp:   { name: "Rampe", params: { length: 400, width: 300, height: 120 } },
+  hall:   { name: "Halle", params: { length: 1600, width: 900, height: 360, pillars: 400 } },
+  tube:   { name: "Tunnel", params: { length: 1200, radius: 260, sides: 12 } },
+  pillar: { name: "Pfeiler", params: { height: 1200, size: 120 } },
+  building: { name: "Gebäude", params: { length: 800, width: 700, height: 1500 } },
+  pillarpath: { name: "Säulenweg", params: { length: 600, width: 480, height: 1200, rise: 0, tile: 480 } },
+};
+const LABELS = { tile: "Kachel", length: "Länge", width: "Breite", rise: "Steigung", rail: "Planke", radius: "Radius", angle: "Winkel °", height: "Höhe", pillars: "Säulen alle", sides: "Seiten", size: "Stärke" };
+// All primitives in source units, built along +Z from the origin; anchors: start (facing -Z) and end.
+function primGeometry(type, p, tex, tex2){
+  const V = [], U = [];   // vertices [x,y,z], uvs
+  const quad = (a, b, c, d, ua, ub, uc, ud) => { V.push(a, b, c, a, c, d); U.push(ua, ub, uc, ua, uc, ud); };
+  const T = 1 / 300;      // texture repeat every 300 units
+  let anchors = [];
+  const strip = (pts, half, rail) => {     // pts: [{x,y,z,dx,dz,s}] centre line with direction
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1];
+      const L = (q, s) => [q.x - q.dz * s, q.y, q.z + q.dx * s];
+      const al = L(a, -half), ar = L(a, half), bl = L(b, -half), br = L(b, half);
+      quad(al, bl, br, ar, [0, a.s * T], [0, b.s * T], [1, b.s * T], [1, a.s * T]);
+      if (rail > 0) for (const side of [-half, half]) {
+        const p0 = L(a, side), p1 = L(b, side);
+        quad(p0, [p0[0], p0[1] + rail, p0[2]], [p1[0], p1[1] + rail, p1[2]], p1, [0, a.s * T], [0.25, a.s * T], [0.25, b.s * T], [0, b.s * T]);
+      }
+    }
+  };
+  if (type === "road" || type === "ramp") {
+    const len = p.length, h = type === "ramp" ? p.height : p.rise, n = Math.max(2, Math.ceil(len / 100));
+    const pts = [];
+    for (let i = 0; i <= n; i++) { const t = i / n; pts.push({ x: 0, y: type === "ramp" ? h * t * t : h * t, z: len * t, dx: 0, dz: 1, s: len * t }); }
+    strip(pts, p.width / 2, type === "ramp" ? 0 : p.rail);
+    anchors = [{ p: [0, 0, 0], yaw: Math.PI }, { p: [0, h, len], yaw: 0 }];
+  } else if (type === "curve") {
+    const R = p.radius, A = p.angle * D2R, n = Math.max(4, Math.ceil(Math.abs(p.angle) / 7.5)), pts = [];
+    const sgn = Math.sign(A) || 1;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, a = A * t;
+      // turning right for positive angles: centre at (R, 0)
+      pts.push({ x: sgn * (R - R * Math.cos(a)), y: p.rise * t, z: R * Math.sin(Math.abs(a)), dx: sgn * Math.sin(Math.abs(a)), dz: Math.cos(a), s: R * Math.abs(a) });
+    }
+    strip(pts, p.width / 2, p.rail);
+    const e = pts[pts.length - 1];
+    anchors = [{ p: [0, 0, 0], yaw: Math.PI }, { p: [e.x, e.y, e.z], yaw: Math.atan2(e.dx, e.dz) }];
+  } else if (type === "hall") {
+    const L = p.length, W = p.width / 2, H = p.height;
+    quad([-W, 0, 0], [-W, 0, L], [W, 0, L], [W, 0, 0], [0, 0], [0, L * T], [W * 2 * T, L * T], [W * 2 * T, 0]);                 // floor
+    quad([-W, H, 0], [W, H, 0], [W, H, L], [-W, H, L], [0, 0], [W * 2 * T, 0], [W * 2 * T, L * T], [0, L * T]);                 // ceiling
+    for (const s of [-W, W]) quad([s, 0, 0], [s, H, 0], [s, H, L], [s, 0, L], [0, 0], [0, H * T], [L * T, H * T], [L * T, 0]); // walls
+    const step = Math.max(150, p.pillars), r = 30;
+    for (let z = step / 2; z < L; z += step) for (const x of [-W / 2, W / 2]) {
+      const c = [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
+      for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; quad([a[0], 0, a[1]], [a[0], H, a[1]], [b[0], H, b[1]], [b[0], 0, b[1]], [0, 0], [0, H * T], [0.2, H * T], [0.2, 0]); }
+    }
+    anchors = [{ p: [0, 0, 0], yaw: Math.PI }, { p: [0, 0, L], yaw: 0 }];
+  } else if (type === "tube") {
+    const L = p.length, R = p.radius, n = Math.max(6, p.sides | 0), segs = Math.max(2, Math.ceil(L / 150));
+    for (let s = 0; s < segs; s++) {
+      const z0 = L * s / segs, z1 = L * (s + 1) / segs;
+      for (let i = 0; i < n; i++) {
+        const a0 = Math.PI * 2 * i / n - Math.PI / 2, a1 = Math.PI * 2 * (i + 1) / n - Math.PI / 2;
+        const P = (a, z) => [Math.cos(a) * R, R + Math.sin(a) * R, z];
+        quad(P(a0, z0), P(a1, z0), P(a1, z1), P(a0, z1), [i / n, z0 * T], [(i + 1) / n, z0 * T], [(i + 1) / n, z1 * T], [i / n, z1 * T]);
+      }
+    }
+    anchors = [{ p: [0, 0, 0], yaw: Math.PI }, { p: [0, 0, L], yaw: 0 }];
+  } else if (type === "pillarpath") {
+    // walkway on a solid pillar: sloped top (rise), vertical side walls down to -height,
+    // top texture tiled once across the width (repeats along the length), walls tiled by "tile"
+    const L = p.length, W = p.width / 2, H = p.height, R = p.rise, tl = Math.max(1, p.tile), n = Math.max(1, Math.ceil(L / 200));
+    const top = z => R * z / L;
+    for (let i = 0; i < n; i++) {
+      const z0 = L * i / n, z1 = L * (i + 1) / n;
+      for (const [a, b] of [[-W, W], [W, -W]]) {   // walls on both sides (a = this side)
+        if (a < b) quad([a, -H, z1], [a, top(z1), z1], [a, top(z0), z0], [a, -H, z0], [z1 / tl, (H + top(z1)) / tl], [z1 / tl, 0], [z0 / tl, 0], [z0 / tl, (H + top(z0)) / tl]);
+        else quad([a, -H, z0], [a, top(z0), z0], [a, top(z1), z1], [a, -H, z1], [z0 / tl, (H + top(z0)) / tl], [z0 / tl, 0], [z1 / tl, 0], [z1 / tl, (H + top(z1)) / tl]);
+      }
+    }
+    quad([-W, -H, 0], [-W, 0, 0], [W, 0, 0], [W, -H, 0], [0, H / tl], [0, 0], [2 * W / tl, 0], [2 * W / tl, H / tl]);        // front
+    quad([W, -H, L], [W, R, L], [-W, R, L], [-W, -H, L], [0, (H + R) / tl], [0, 0], [2 * W / tl, 0], [2 * W / tl, (H + R) / tl]); // back
+    const nWall = V.length;
+    for (let i = 0; i < n; i++) {
+      const z0 = L * i / n, z1 = L * (i + 1) / n;
+      quad([-W, top(z0), z0], [-W, top(z1), z1], [W, top(z1), z1], [W, top(z0), z0], [0, z0 / (2 * W)], [0, z1 / (2 * W)], [1, z1 / (2 * W)], [1, z0 / (2 * W)]);
+    }
+    anchors = [{ p: [0, 0, 0], yaw: Math.PI }, { p: [0, R, L], yaw: 0 }];
+    const nv = V.length, pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Uint8Array(nv * 4).fill(255);
+    V.forEach((q, i) => pos.set(q, i * 3)); U.forEach((q, i) => uv.set(q, i * 2));
+    return { pos, uv, col, mats: [{ tex: tex ? tex.name : "", url: tex ? tex.url : null }, { tex: tex2 ? tex2.name : "", url: tex2 ? tex2.url : null }],
+             draws: [{ first: 0, count: nWall / 3, mat: 0 }, { first: nWall / 3, count: (nv - nWall) / 3, mat: 1 }], n: nv / 3, anchors };
+  } else if (type === "building") {
+    // facade box hanging down from the roof (y = 0 .. -height); roof = second material
+    const L = p.length, W = p.width / 2, H = p.height;
+    const wall = (a, b, len) => quad([a[0], -H, a[1]], [a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], -H, b[1]], [0, H * T], [0, 0], [len * T, 0], [len * T, H * T]);
+    wall([-W, 0], [W, 0], 2 * W); wall([W, 0], [W, L], L); wall([W, L], [-W, L], 2 * W); wall([-W, L], [-W, 0], L);
+    const nWall = V.length;
+    quad([-W, 0, 0], [-W, 0, L], [W, 0, L], [W, 0, 0], [0, 0], [0, L * T], [W * 2 * T, L * T], [W * 2 * T, 0]);
+    anchors = [{ p: [0, 0, 0], yaw: Math.PI }, { p: [0, 0, L], yaw: 0 }];
+    const nv = V.length, pos = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), col = new Uint8Array(nv * 4).fill(255);
+    V.forEach((q, i) => pos.set(q, i * 3)); U.forEach((q, i) => uv.set(q, i * 2));
+    return { pos, uv, col, mats: [{ tex: tex ? tex.name : "", url: tex ? tex.url : null }, { tex: tex2 ? tex2.name : "", url: tex2 ? tex2.url : null }],
+             draws: [{ first: 0, count: nWall / 3, mat: 0 }, { first: nWall / 3, count: (nv - nWall) / 3, mat: 1 }], n: nv / 3, anchors };
+  } else if (type === "pillar") {
+    const H = p.height, r = p.size / 2;
+    const c = [[-r, -r], [r, -r], [r, r], [-r, r]];
+    for (let i = 0; i < 4; i++) { const a = c[i], b = c[(i + 1) % 4]; quad([a[0], -H, a[1]], [a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], -H, b[1]], [0, 0], [0, H * T], [p.size * T, H * T], [p.size * T, 0]); }
+    anchors = [{ p: [0, 0, 0], yaw: 0 }];
+  }
+  const n = V.length / 3, pos = new Float32Array(V.length * 3), uv = new Float32Array(U.length * 2), col = new Uint8Array(V.length * 4).fill(255);
+  V.forEach((q, i) => pos.set(q, i * 3)); U.forEach((q, i) => uv.set(q, i * 2));
+  return { pos, uv, col, mats: [{ tex: tex ? tex.name : "", url: tex ? tex.url : null }], draws: [{ first: 0, count: n, mat: 0 }], n, anchors };
+}
+
+// ================================================================ pieces
+const pieceGeo = new Map();      // id -> {geo, gl}
+async function ensurePiece(id){
+  if (pieceGeo.has(id)) return pieceGeo.get(id);
+  const pc = plan.pieces[id];
+  let geo;
+  if (pc.kind === "prim") geo = primGeometry(pc.type, pc.params, pc.texture, pc.texture2);
+  else if (pc.kind === "raw" || pc.kind === "model") geo = await serverPiece(id);   // made by the BOOST build tools
+  else {
+    const L = await loadLevel(pc.source);
+    geo = geoFromTris(L, trisInBox(L, pc.box, pc.layers ? new Set(pc.layers) : null));
+    // pieces are stored relative to their pivot (box centre at floor height)
+    const piv = pc.pivot;
+    for (let i = 0; i < geo.pos.length; i += 3) { geo.pos[i] -= piv[0]; geo.pos[i + 1] -= piv[1]; geo.pos[i + 2] -= piv[2]; }
+    geo.anchors = (pc.anchors || []).map(a => ({ p: [a.p[0] - piv[0], a.p[1] - piv[1], a.p[2] - piv[2]], yaw: a.yaw }));
+  }
+  const e = { geo, gl: uploadGeo(geo) };
+  pieceGeo.set(id, e);
+  return e;
+}
+// "raw" (<track>/*.npz) and "model" (library archive) pieces come from the Python build tools; BOOST reads them
+// (/api/baukasten/teil) -> u32 header length, JSON {n, mats, draws}, pos f32, uv f32, col u8 (already local)
+async function serverPiece(id){
+  const r = await fetch("/api/baukasten/teil?strecke=" + encodeURIComponent(trackName) + "&id=" + encodeURIComponent(id));
+  if (!r.ok) { let m = r.status; try { m = (await r.json()).error || m; } catch (e) {} throw new Error(m); }
+  const buf = await r.arrayBuffer(), h = new DataView(buf).getUint32(0, true);
+  const kopf = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, h))), n = kopf.n, o = 4 + h;
+  return { pos: new Float32Array(buf, o, n * 9), uv: new Float32Array(buf, o + n * 36, n * 6), col: new Uint8Array(buf, o + n * 60, n * 12),
+    mats: kopf.mats, draws: kopf.draws, n, anchors: [] };
+}
+// a plan with such pieces is built by BOOST (bake + build steps); baking here would overwrite that level
+const vonBoostGebaut = () => !!plan && Object.values(plan.pieces).some(pc => pc.kind === "raw" || pc.kind === "model");
+function bakeSperre(){
+  const b = $("bake"), gesperrt = vonBoostGebaut();
+  b.disabled = !streckenDir || gesperrt;
+  b.title = gesperrt ? "Diese Strecke baut BOOST selbst: Bauplan speichern, dann im Strecken-Editor „Neu bauen“" : "";
+}
+function renderPieces(){
+  const L = $("pieces"); L.innerHTML = "";
+  const ids = Object.keys(plan ? plan.pieces : {});
+  if (!ids.length) L.innerHTML = '<div class="item"><span class="c">Noch keine Bauteile.</span></div>';
+  for (const id of ids) {
+    const pc = plan.pieces[id], d = document.createElement("div");
+    d.className = "item" + (id === curPiece ? " on" : "");
+    const g = pieceGeo.get(id);
+    d.innerHTML = "<span></span><span class='c'></span>";
+    d.firstChild.textContent = pc.name; d.lastChild.textContent = (pc.kind === "prim" ? "Grundform" : fmt(g ? g.geo.n : 0) + " △");
+    d.onclick = () => { curPiece = id; renderPieces(); };
+    d.ondblclick = () => placePiece(id);
+    L.append(d);
+  }
+  $("place").disabled = !curPiece; $("delPiece").disabled = !curPiece;
+}
+let curPiece = null;
+function newId(){ return "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+
+// ================================================================ WebGL
+const cv = $("c"), gl = cv.getContext("webgl2", { antialias: true });
+const VS = `#version 300 es
+in vec3 p; in vec2 t; in vec4 c;
+uniform mat4 vp, model; uniform vec3 boxLo, boxHi; uniform int useBox;
+out vec2 vt; out vec4 vc; out vec3 wp; out float inBox;
+void main(){ vec4 w = model * vec4(p, 1.0); wp = w.xyz; vt = t; vc = c;
+  inBox = (useBox == 1 && all(greaterThanEqual(p, boxLo)) && all(lessThanEqual(p, boxHi))) ? 1.0 : 0.0;
+  gl_Position = vp * w; }`;
+const FS = `#version 300 es
+precision highp float;
+in vec2 vt; in vec4 vc; in vec3 wp; in float inBox; out vec4 o;
+uniform sampler2D tex; uniform int useTex, flat_; uniform vec4 tint, flatCol; uniform float tintAmt;
+void main(){
+  if (flat_ == 1) { o = flatCol; return; }
+  vec4 col = useTex == 1 ? texture(tex, vt) : vec4(0.75, 0.77, 0.8, 1.0);
+  col *= vc;
+  if (col.a < 0.35) discard;
+  col.rgb = mix(col.rgb, col.rgb * tint.rgb * 1.6, tintAmt);
+  vec3 n = normalize(cross(dFdx(wp), dFdy(wp)));
+  col.rgb *= 0.55 + 0.45 * abs(dot(n, normalize(vec3(0.4, 1.0, 0.3))));
+  if (inBox > 0.5) col.rgb = mix(col.rgb, vec3(1.0, 0.75, 0.2), 0.45);
+  o = vec4(col.rgb, 1.0);
+}`;
+let prog, U = {};
+function initGL(){
+  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(x); return x; };
+  prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+  gl.bindAttribLocation(prog, 0, "p"); gl.bindAttribLocation(prog, 1, "t"); gl.bindAttribLocation(prog, 2, "c"); gl.linkProgram(prog);
+  for (const n of ["vp", "model", "boxLo", "boxHi", "useBox", "tex", "useTex", "flat_", "tint", "flatCol", "tintAmt"]) U[n] = gl.getUniformLocation(prog, n);
+}
+const texCache = new Map();
+function texFor(url){
+  if (!url) return null;
+  if (texCache.has(url)) return texCache.get(url);
+  const e = { tex: null }; texCache.set(url, e);
+  fileURL(url).then(u => {
+    const img = new Image();
+    img.onload = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      e.tex = t; e.img = img; draw(); };
+    img.src = u;
+  }).catch(() => {});
+  return e;
+}
+function uploadGeo(geo){
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const bufs = [];
+  [[geo.pos, 3, gl.FLOAT, false], [geo.uv, 2, gl.FLOAT, false], [geo.col, 4, gl.UNSIGNED_BYTE, true]].forEach(([d, n, ty, nm], i) => {
+    const b = gl.createBuffer(); bufs.push(b); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, ty, nm, 0, 0);
+  });
+  gl.bindVertexArray(null);
+  return { vao, bufs, texs: geo.mats.map(m => texFor(m.url)) };
+}
+function freeGeo(g){ gl.deleteVertexArray(g.vao); g.bufs.forEach(b => gl.deleteBuffer(b)); }
+// lines (box outline, anchors, grid)
+const lineVao = gl.createVertexArray(), lineBuf = gl.createBuffer(); let lineN = 0;
+function setLines(pts){
+  gl.bindVertexArray(lineVao); gl.bindBuffer(gl.ARRAY_BUFFER, lineBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2);
+  gl.bindVertexArray(null); lineN = pts.length / 3;
+}
+
+// ================================================================ math
+function mul(a, b){ const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; }
+function persp(f, asp, n, fa){ const t = 1 / Math.tan(f / 2); return new Float32Array([t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]); }
+function lookAt(e, c){
+  let z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]]; const zl = Math.hypot(...z); z = z.map(v => v / zl);
+  let x = [z[2], 0, -z[0]]; const xl = Math.hypot(...x) || 1; x = x.map(v => v / xl);
+  const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+  return new Float32Array([x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1]);
+}
+// instance matrix: T * Ry(yaw) * Rx(pitch) * Rz(roll) * S   (column major, column vectors)
+function instMatrix(it){
+  const cy = Math.cos(it.yaw * D2R), sy = Math.sin(it.yaw * D2R), cx = Math.cos(it.pitch * D2R), sx = Math.sin(it.pitch * D2R), cz = Math.cos(it.roll * D2R), sz = Math.sin(it.roll * D2R), s = it.scale;
+  const Ry = [[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]], Rx = [[1, 0, 0], [0, cx, -sx], [0, sx, cx]], Rz = [[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]];
+  const m3 = (a, b) => a.map((r, i) => [0, 1, 2].map(j => r[0] * b[0][j] + r[1] * b[1][j] + r[2] * b[2][j]));
+  const R = m3(m3(Ry, Rx), Rz);
+  return new Float32Array([R[0][0] * s, R[1][0] * s, R[2][0] * s, 0, R[0][1] * s, R[1][1] * s, R[2][1] * s, 0, R[0][2] * s, R[1][2] * s, R[2][2] * s, 0, it.pos[0], it.pos[1], it.pos[2], 1]);
+}
+const xform = (m, p) => [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]];
+const IDENT = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
+
+// ================================================================ camera
+const cam = { target: [0, 0, 0], yaw: 0.8, pitch: 0.6, dist: 3000 };
+let VPm = null, viewport = [1, 1];
+function eye(){ const cp = Math.cos(cam.pitch); return [cam.target[0] + cam.dist * cp * Math.sin(cam.yaw), cam.target[1] + cam.dist * Math.sin(cam.pitch), cam.target[2] + cam.dist * cp * Math.cos(cam.yaw)]; }
+function frameBox(lo, hi){ cam.target = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2]; cam.dist = Math.max(hi[0] - lo[0], hi[2] - lo[2], hi[1] - lo[1], 200) * 1.1; draw(); }
+function frameAll(){
+  if (mode === "source" && srcLevel) { const b = robustBox(srcLevel.pos); frameBox(b.slice(0, 3), b.slice(3)); return; }
+  if (!plan || !plan.placed.length) return;
+  const lo = [1e30, 1e30, 1e30], hi = [-1e30, -1e30, -1e30];
+  for (const it of plan.placed) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], it.pos[k] - 500); hi[k] = Math.max(hi[k], it.pos[k] + 500); }
+  frameBox(lo, hi);
+}
+function robustBox(pos){
+  const n = pos.length / 3, step = Math.max(1, Math.floor(n / 20000)), ax = [[], [], []];
+  for (let i = 0; i < n; i += step) for (let k = 0; k < 3; k++) ax[k].push(pos[i * 3 + k]);
+  const b = [0, 0, 0, 0, 0, 0];
+  for (let k = 0; k < 3; k++) { const a = ax[k].sort((x, y) => x - y); b[k] = a[Math.floor(a.length * 0.03)] || 0; b[k + 3] = a[Math.floor(a.length * 0.97)] || 0; }
+  return b;
+}
+function rayFrom(mx, my){
+  const r = cv.getBoundingClientRect(), x = (mx - r.left) / r.width * 2 - 1, y = 1 - (my - r.top) / r.height * 2;
+  const inv = invert(VPm); const p0 = unproj(inv, x, y, -1), p1 = unproj(inv, x, y, 1);
+  const d = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], l = Math.hypot(...d);
+  return { o: p0, d: d.map(v => v / l) };
+}
+function unproj(m, x, y, z){ const v = [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14], m[3] * x + m[7] * y + m[11] * z + m[15]]; return [v[0] / v[3], v[1] / v[3], v[2] / v[3]]; }
+function invert(m){
+  const a = m, inv = new Float32Array(16);
+  inv[0] = a[5]*a[10]*a[15]-a[5]*a[11]*a[14]-a[9]*a[6]*a[15]+a[9]*a[7]*a[14]+a[13]*a[6]*a[11]-a[13]*a[7]*a[10];
+  inv[4] = -a[4]*a[10]*a[15]+a[4]*a[11]*a[14]+a[8]*a[6]*a[15]-a[8]*a[7]*a[14]-a[12]*a[6]*a[11]+a[12]*a[7]*a[10];
+  inv[8] = a[4]*a[9]*a[15]-a[4]*a[11]*a[13]-a[8]*a[5]*a[15]+a[8]*a[7]*a[13]+a[12]*a[5]*a[11]-a[12]*a[7]*a[9];
+  inv[12] = -a[4]*a[9]*a[14]+a[4]*a[10]*a[13]+a[8]*a[5]*a[14]-a[8]*a[6]*a[13]-a[12]*a[5]*a[10]+a[12]*a[6]*a[9];
+  inv[1] = -a[1]*a[10]*a[15]+a[1]*a[11]*a[14]+a[9]*a[2]*a[15]-a[9]*a[3]*a[14]-a[13]*a[2]*a[11]+a[13]*a[3]*a[10];
+  inv[5] = a[0]*a[10]*a[15]-a[0]*a[11]*a[14]-a[8]*a[2]*a[15]+a[8]*a[3]*a[14]+a[12]*a[2]*a[11]-a[12]*a[3]*a[10];
+  inv[9] = -a[0]*a[9]*a[15]+a[0]*a[11]*a[13]+a[8]*a[1]*a[15]-a[8]*a[3]*a[13]-a[12]*a[1]*a[11]+a[12]*a[3]*a[9];
+  inv[13] = a[0]*a[9]*a[14]-a[0]*a[10]*a[13]-a[8]*a[1]*a[14]+a[8]*a[2]*a[13]+a[12]*a[1]*a[10]-a[12]*a[2]*a[9];
+  inv[2] = a[1]*a[6]*a[15]-a[1]*a[7]*a[14]-a[5]*a[2]*a[15]+a[5]*a[3]*a[14]+a[13]*a[2]*a[7]-a[13]*a[3]*a[6];
+  inv[6] = -a[0]*a[6]*a[15]+a[0]*a[7]*a[14]+a[4]*a[2]*a[15]-a[4]*a[3]*a[14]-a[12]*a[2]*a[7]+a[12]*a[3]*a[6];
+  inv[10] = a[0]*a[5]*a[15]-a[0]*a[7]*a[13]-a[4]*a[1]*a[15]+a[4]*a[3]*a[13]+a[12]*a[1]*a[7]-a[12]*a[3]*a[5];
+  inv[14] = -a[0]*a[5]*a[14]+a[0]*a[6]*a[13]+a[4]*a[1]*a[14]-a[4]*a[2]*a[13]-a[12]*a[1]*a[6]+a[12]*a[2]*a[5];
+  inv[3] = -a[1]*a[6]*a[11]+a[1]*a[7]*a[10]+a[5]*a[2]*a[11]-a[5]*a[3]*a[10]-a[9]*a[2]*a[7]+a[9]*a[3]*a[6];
+  inv[7] = a[0]*a[6]*a[11]-a[0]*a[7]*a[10]-a[4]*a[2]*a[11]+a[4]*a[3]*a[10]+a[8]*a[2]*a[7]-a[8]*a[3]*a[6];
+  inv[11] = -a[0]*a[5]*a[11]+a[0]*a[7]*a[9]+a[4]*a[1]*a[11]-a[4]*a[3]*a[9]-a[8]*a[1]*a[7]+a[8]*a[3]*a[5];
+  inv[15] = a[0]*a[5]*a[10]-a[0]*a[6]*a[9]-a[4]*a[1]*a[10]+a[4]*a[2]*a[9]+a[8]*a[1]*a[6]-a[8]*a[2]*a[5];
+  let det = a[0]*inv[0]+a[1]*inv[4]+a[2]*inv[8]+a[3]*inv[12]; det = 1 / det;
+  for (let i = 0; i < 16; i++) inv[i] *= det; return inv;
+}
+// ray / triangle soup (Moeller-Trumbore), positions in the geometry's own space
+function rayGeo(o, d, pos){
+  let best = Infinity;
+  for (let i = 0; i < pos.length; i += 9) {
+    const e1x = pos[i+3]-pos[i], e1y = pos[i+4]-pos[i+1], e1z = pos[i+5]-pos[i+2], e2x = pos[i+6]-pos[i], e2y = pos[i+7]-pos[i+1], e2z = pos[i+8]-pos[i+2];
+    const px = d[1]*e2z-d[2]*e2y, py = d[2]*e2x-d[0]*e2z, pz = d[0]*e2y-d[1]*e2x, det = e1x*px+e1y*py+e1z*pz;
+    if (Math.abs(det) < 1e-9) continue;
+    const inv = 1 / det, tx = o[0]-pos[i], ty = o[1]-pos[i+1], tz = o[2]-pos[i+2], u = (tx*px+ty*py+tz*pz)*inv;
+    if (u < 0 || u > 1) continue;
+    const qx = ty*e1z-tz*e1y, qy = tz*e1x-tx*e1z, qz = tx*e1y-ty*e1x, v = (d[0]*qx+d[1]*qy+d[2]*qz)*inv;
+    if (v < 0 || u + v > 1) continue;
+    const t = (e2x*qx+e2y*qy+e2z*qz)*inv;
+    if (t > 0 && t < best) best = t;
+  }
+  return best;
+}
+
+// ================================================================ state + drawing
+let mode = "source", srcLevel = null, srcGL = null, srcLayers = new Set();
+let box = null, anchors = [];
+const instances = [];          // per placed item: cached matrix
+let selected = -1;
+function setMode(m){
+  mode = m; $("mSource").classList.toggle("on", m === "source"); $("mBuild").classList.toggle("on", m === "build");
+  $("pSource").hidden = m !== "source"; $("pBuild").hidden = m !== "build";
+  $("help").textContent = m === "source"
+    ? "Ziehen: drehen · Rechts-Ziehen: verschieben · Rad: zoomen · WASD/QE: fliegen · Shift+Ziehen: Rahmen · Strg+Klick: Anschluss · F: einpassen"
+    : "Klick: Teil wählen · Ziehen am Teil: verschieben (Shift: Höhe) · Q/E: drehen 15° (Alt: 1°) · R/T: neigen · Strg+D: kopieren · Entf: entfernen · Teile rasten an Anschlüssen ein";
+  if (m === "source" && !srcLevel && $("srcLevel").value) loadSource($("srcLevel").value);
+  updateLines(); hud(); draw();
+}
+let pending = false;
+function draw(){ if (!pending) { pending = true; requestAnimationFrame(render); } }
+function render(){
+  pending = false;
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth * dpr | 0, h = cv.clientHeight * dpr | 0;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  viewport = [w, h];
+  gl.viewport(0, 0, w, h); gl.clearColor(0.08, 0.09, 0.11, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(prog);
+  const far = Math.max(cam.dist * 30, 5000);
+  VPm = mul(persp(0.9, w / h, Math.max(1, far / 1e5), far), lookAt(eye(), cam.target));
+  gl.uniformMatrix4fv(U.vp, false, VPm);
+  const tc = hexRGB($("tintColor").value);
+  gl.uniform4f(U.tint, tc[0], tc[1], tc[2], 1); gl.uniform1f(U.tintAmt, mode === "build" ? +$("tintAmt").value / 100 : 0);
+  gl.uniform1i(U.flat_, 0);
+  const drawGeo = (g, glg, model, boxOn) => {
+    gl.uniformMatrix4fv(U.model, false, model);
+    gl.uniform1i(U.useBox, boxOn ? 1 : 0);
+    gl.bindVertexArray(glg.vao);
+    for (const d of g.draws) {
+      if (g.layerOf && !srcLayers.has(g.layerOf[d.first])) continue;
+      const t = glg.texs[d.mat]; gl.uniform1i(U.useTex, t && t.tex ? 1 : 0); gl.bindTexture(gl.TEXTURE_2D, t && t.tex ? t.tex : null);
+      gl.drawArrays(gl.TRIANGLES, d.first * 3, d.count * 3);
+    }
+  };
+  if (mode === "source" && srcLevel && srcGL) {
+    if (box) { gl.uniform3f(U.boxLo, box[0], box[1], box[2]); gl.uniform3f(U.boxHi, box[3], box[4], box[5]); }
+    drawGeo(srcLevel.geo, srcGL, IDENT, !!box);
+  }
+  if (mode === "build" && plan) {
+    plan.placed.forEach((it, i) => {
+      const e = pieceGeo.get(it.piece); if (!e) return;
+      const m = instMatrix(it);
+      drawGeo(e.geo, e.gl, m, false);
+      if (i === selected) {   // highlight: wire-ish overlay with polygon offset
+        gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1);
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.uniform1i(U.flat_, 1); gl.uniform4f(U.flatCol, 0.3, 0.65, 1.0, 0.25);
+        gl.bindVertexArray(e.gl.vao); gl.drawArrays(gl.TRIANGLES, 0, e.geo.n * 3);
+        gl.uniform1i(U.flat_, 0); gl.disable(gl.BLEND); gl.disable(gl.POLYGON_OFFSET_FILL);
+      }
+    });
+  }
+  if (lineN) {
+    gl.uniform1i(U.flat_, 1); gl.uniform4f(U.flatCol, 1.0, 0.8, 0.2, 1); gl.uniformMatrix4fv(U.model, false, IDENT);
+    gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(lineVao); gl.drawArrays(gl.LINES, 0, lineN); gl.enable(gl.DEPTH_TEST);
+    gl.uniform1i(U.flat_, 0);
+  }
+  gl.bindVertexArray(null);
+}
+const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+function hud(){
+  let t = "";
+  if (mode === "source") t = srcLevel ? "<b>Quelle: " + srcLevel.path.split("/").pop() + "</b><br>" + fmt(srcLevel.n) + " Dreiecke" : "<b>Quelle</b><br>Level links wählen";
+  else t = "<b>" + (plan ? plan.name : "") + "</b><br>" + (plan ? plan.placed.length : 0) + " Teile gesetzt";
+  $("hud").innerHTML = t;
+}
+function updateLines(){
+  const L = [];
+  const anchorLines = (p, yaw, len) => { L.push(...p, p[0], p[1] + len, p[2]); L.push(p[0], p[1] + len * 0.5, p[2], p[0] + Math.sin(yaw) * len, p[1] + len * 0.5, p[2] + Math.cos(yaw) * len); };
+  if (mode === "source") {
+    if (box) {
+      const [a, b, c, d, e, f] = box, C = [[a, b, c], [d, b, c], [d, b, f], [a, b, f], [a, e, c], [d, e, c], [d, e, f], [a, e, f]];
+      for (const [i, j] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]) L.push(...C[i], ...C[j]);
+    }
+    const s = Math.max(30, cam.dist * 0.04);
+    for (const a of anchors) anchorLines(a.p, a.yaw, s);
+  } else if (plan) {
+    const s = Math.max(30, cam.dist * 0.03);
+    plan.placed.forEach((it, i) => {
+      const e = pieceGeo.get(it.piece); if (!e || !e.geo.anchors) return;
+      const m = instMatrix(it);
+      for (const a of e.geo.anchors) anchorLines(xform(m, a.p), a.yaw + it.yaw * D2R, i === selected ? s * 1.5 : s);
+    });
+  }
+  setLines(L);
+}
+
+// ================================================================ source mode
+async function loadSource(path){
+  busy(true);
+  try {
+    const L = await loadLevel(path);
+    // remember the layer of each draw (draws are grouped by material only -> split by layer)
+    const byKey = new Map();
+    for (let t = 0; t < L.n; t++) { const k = L.mat[t] * 256 + L.layer[t]; if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(t); }
+    const order = [...byKey.keys()].sort((a, b) => a - b);
+    const g2 = geoFromTrisOrdered(L, order.map(k => byKey.get(k)));
+    if (srcGL) freeGeo(srcGL);
+    srcLevel = { path, n: L.n, pos: L.pos, L, geo: g2 };
+    srcGL = uploadGeo(g2);
+    srcLayers = new Set(L.meta.layers.map((_, i) => i).filter(i => !["DN", "D", "far", "sky"].includes(L.meta.layers[i])));
+    const box_ = $("srcLayers"); box_.innerHTML = "";
+    L.meta.layers.forEach((name, i) => {
+      const lab = document.createElement("label"), cb = document.createElement("input");
+      cb.type = "checkbox"; cb.checked = srcLayers.has(i); cb.onchange = () => { cb.checked ? srcLayers.add(i) : srcLayers.delete(i); draw(); };
+      lab.append(cb, " " + name + " "); lab.style.minWidth = "0"; box_.append(lab);
+    });
+    box = null; anchors = []; syncBoxInputs(); updateAnchorInfo();
+    const b = robustBox(L.pos); frameBox(b.slice(0, 3), b.slice(3));
+    hud();
+  } catch (e) { toast("Quelle konnte nicht geladen werden: " + e.message, "err"); console.error(e); }
+  busy(false);
+}
+function geoFromTrisOrdered(L, groups){
+  let n = 0; for (const g of groups) n += g.length;
+  const pos = new Float32Array(n * 9), uv = new Float32Array(n * 6), col = new Uint8Array(n * 12), mats = [], draws = [], layerOf = {};
+  const matIndex = new Map(); let k = 0;
+  for (const list of groups) {
+    const m = L.mat[list[0]];
+    if (!matIndex.has(m)) { const mm = L.meta.materials[m] || {}; matIndex.set(m, mats.length); mats.push({ tex: mm.texture || "", url: mm.file ? L.path + "/" + mm.file : null }); }
+    draws.push({ first: k, count: list.length, mat: matIndex.get(m) }); layerOf[k] = L.layer[list[0]];
+    for (const t of list) { pos.set(L.pos.subarray(t * 9, t * 9 + 9), k * 9); uv.set(L.uv.subarray(t * 6, t * 6 + 6), k * 6); col.set(L.col.subarray(t * 12, t * 12 + 12), k * 12); k++; }
+  }
+  return { pos, uv, col, mats, draws, n, layerOf };
+}
+function syncBoxInputs(){
+  const ids = ["bx0", "by0", "bz0", "bx1", "by1", "bz1"];
+  ids.forEach((id, i) => $(id).value = box ? Math.round(box[i]) : "");
+  updateCutInfo();
+}
+function readBoxInputs(){
+  const v = ["bx0", "by0", "bz0", "bx1", "by1", "bz1"].map(id => +$(id).value);
+  if (v.some(x => isNaN(x))) return;
+  box = [Math.min(v[0], v[3]), Math.min(v[1], v[4]), Math.min(v[2], v[5]), Math.max(v[0], v[3]), Math.max(v[1], v[4]), Math.max(v[2], v[5])];
+  updateLines(); updateCutInfo(); draw();
+}
+function updateCutInfo(){
+  if (!box || !srcLevel) { $("cutInfo").textContent = "Noch kein Rahmen."; return; }
+  const n = trisInBox(srcLevel.L, box, srcLayers).length;
+  $("cutInfo").textContent = fmt(n) + " Dreiecke im Rahmen (nur sichtbare Ebenen).";
+}
+function updateAnchorInfo(){ $("anchorInfo").textContent = anchors.length ? anchors.length + " gesetzt" : "keine"; updateLines(); draw(); }
+function fitBoxY(){            // after drawing a rectangle: y range = min/max of the tris inside it
+  if (!box || !srcLevel) return;
+  const P = srcLevel.L.pos; let lo = Infinity, hi = -Infinity;
+  for (let t = 0; t < srcLevel.L.n; t++) {
+    if (!srcLayers.has(srcLevel.L.layer[t])) continue;
+    const o = t * 9, x = (P[o] + P[o + 3] + P[o + 6]) / 3, z = (P[o + 2] + P[o + 5] + P[o + 8]) / 3;
+    if (x < box[0] || x > box[3] || z < box[2] || z > box[5]) continue;
+    const y = (P[o + 1] + P[o + 4] + P[o + 7]) / 3; lo = Math.min(lo, y); hi = Math.max(hi, y);
+  }
+  if (lo <= hi) { box[1] = lo - 1; box[4] = hi + 1; }
+}
+async function savePiece(){
+  if (!plan) { toast("Zuerst eine Strecke öffnen oder anlegen.", "err"); return; }
+  if (!box) { toast("Zuerst mit Shift + Ziehen einen Rahmen aufziehen.", "err"); return; }
+  const n = trisInBox(srcLevel.L, box, srcLayers).length;
+  if (!n) { toast("Im Rahmen sind keine Dreiecke.", "err"); return; }
+  const name = $("pieceName").value.trim() || ("Teil " + (Object.keys(plan.pieces).length + 1));
+  // pivot: box centre on the lowest anchor height (or box floor)
+  const piv = [(box[0] + box[3]) / 2, anchors.length ? Math.min(...anchors.map(a => a.p[1])) : box[1], (box[2] + box[5]) / 2];
+  const id = newId();
+  plan.pieces[id] = { kind: "cut", name, source: srcLevel.path, box: box.slice(), layers: [...srcLayers], pivot: piv,
+                      anchors: anchors.map(a => ({ p: a.p.slice(), yaw: a.yaw })) };
+  await ensurePiece(id); curPiece = id; markDirty(); renderPieces();
+  $("pieceName").value = ""; anchors = []; updateAnchorInfo();
+  toast("Bauteil „" + name + "“ gespeichert (" + fmt(n) + " Dreiecke). Im Modus „Bauen“ einsetzen.");
+}
+
+// ================================================================ build mode
+function placePiece(id){
+  if (!plan || !id) return;
+  const e = pieceGeo.get(id); if (!e) return;
+  plan.placed.push({ piece: id, pos: cam.target.map(v => Math.round(v)), yaw: 0, pitch: 0, roll: 0, scale: 1 });
+  selected = plan.placed.length - 1; markDirty(); renderSel(); updateLines(); hud(); draw();
+}
+function renderSel(){
+  const it = plan && plan.placed[selected];
+  $("selEdit").hidden = !it;
+  if (!it) { $("selInfo").textContent = "Nichts ausgewählt. Klick auf ein Teil im Bild."; return; }
+  $("selInfo").textContent = plan.pieces[it.piece].name;
+  $("ix").value = Math.round(it.pos[0]); $("iy").value = Math.round(it.pos[1]); $("iz").value = Math.round(it.pos[2]);
+  $("iyaw").value = +it.yaw.toFixed(1); $("ipitch").value = +it.pitch.toFixed(1); $("iroll").value = +it.roll.toFixed(1); $("iscale").value = it.scale;
+}
+function readSel(){
+  const it = plan && plan.placed[selected]; if (!it) return;
+  it.pos = [+$("ix").value, +$("iy").value, +$("iz").value]; it.yaw = +$("iyaw").value; it.pitch = +$("ipitch").value; it.roll = +$("iroll").value;
+  it.scale = +$("iscale").value || 1; markDirty(); updateLines(); draw();
+}
+function pickInstance(mx, my){
+  const r = rayFrom(mx, my); let best = Infinity, idx = -1;
+  plan.placed.forEach((it, i) => {
+    const e = pieceGeo.get(it.piece); if (!e) return;
+    const inv = invert(instMatrix(it));
+    const o = xform(inv, r.o), p2 = xform(inv, [r.o[0] + r.d[0], r.o[1] + r.d[1], r.o[2] + r.d[2]]);
+    const d = [p2[0] - o[0], p2[1] - o[1], p2[2] - o[2]], l = Math.hypot(...d);
+    const t = rayGeo(o, d.map(v => v / l), e.geo.pos) * (it.scale || 1);
+    if (t < best) { best = t; idx = i; }
+  });
+  return idx;
+}
+const SNAP = 150;               // source units
+function snap(i){
+  const it = plan.placed[i], e = pieceGeo.get(it.piece); if (!e || !e.geo.anchors || !e.geo.anchors.length) return false;
+  let best = null;
+  const mi = instMatrix(it);
+  plan.placed.forEach((o, j) => {
+    if (j === i) return; const eo = pieceGeo.get(o.piece); if (!eo || !eo.geo.anchors) return;
+    const mo = instMatrix(o);
+    for (const b of eo.geo.anchors) {
+      const bw = xform(mo, b.p);
+      for (const a of e.geo.anchors) {
+        const aw = xform(mi, a.p), d = Math.hypot(aw[0] - bw[0], aw[1] - bw[1], aw[2] - bw[2]);
+        if (d < SNAP && (!best || d < best.d)) best = { d, a, bw, byaw: b.yaw + o.yaw * D2R };
+      }
+    }
+  });
+  if (!best) return false;
+  // facing: anchor a must point opposite to b
+  it.yaw = ((best.byaw + Math.PI - best.a.yaw) / D2R) % 360;
+  it.pitch = 0; it.roll = 0;
+  const m = instMatrix(Object.assign({}, it, { pos: [0, 0, 0] })), aw = xform(m, best.a.p);
+  it.pos = [best.bw[0] - aw[0], best.bw[1] - aw[1], best.bw[2] - aw[2]];
+  return true;
+}
+function deleteSel(){ if (selected < 0) return; plan.placed.splice(selected, 1); selected = -1; markDirty(); renderSel(); updateLines(); hud(); draw(); }
+function dupSel(){ const it = plan.placed[selected]; if (!it) return; const c = JSON.parse(JSON.stringify(it)); c.pos[0] += 200; plan.placed.push(c); selected = plan.placed.length - 1; markDirty(); renderSel(); updateLines(); hud(); draw(); }
+
+// primitives
+function renderPrimParams(){
+  const t = $("primType").value, P = PRIMS[t].params, box_ = $("primParams"); box_.innerHTML = "";
+  $("primTex2Row").hidden = t !== "building" && t !== "pillarpath";
+  for (const k in P) {
+    const row = document.createElement("div"); row.className = "row";
+    row.innerHTML = "<label></label><input type='number'>"; row.firstChild.textContent = LABELS[k] || k;
+    row.lastChild.id = "pp_" + k; row.lastChild.value = P[k]; box_.append(row);
+  }
+}
+async function fillPrimTextures(){
+  const s = $("primTex"); s.innerHTML = "";
+  const seen = new Set();
+  // textures from every level the cut pieces come from (keeps the style consistent)
+  const sources = new Set(Object.values(plan.pieces).filter(p => p.kind === "cut").map(p => p.source));
+  if (srcLevel) sources.add(srcLevel.path);
+  for (const src of sources) {
+    try {
+      const L = await loadLevel(src);
+      for (const m of L.meta.materials) if (m.file && !seen.has(m.texture)) { seen.add(m.texture); s.append(new Option(m.texture + "  (" + src.split("/").pop() + ")", JSON.stringify({ name: m.texture, url: src + "/" + m.file }))); }
+    } catch (e) {}
+  }
+  if (!s.options.length) s.append(new Option("– erst eine Quelle laden –", ""));
+  $("primTex2").innerHTML = s.innerHTML;
+}
+async function addPrim(){
+  if (!plan) return;
+  const t = $("primType").value, params = {};
+  for (const k in PRIMS[t].params) params[k] = +$("pp_" + k).value;
+  const tex = $("primTex").value ? JSON.parse($("primTex").value) : null;
+  const tex2 = (t === "building" || t === "pillarpath") && $("primTex2").value ? JSON.parse($("primTex2").value) : null;
+  const id = newId();
+  plan.pieces[id] = { kind: "prim", name: PRIMS[t].name + " " + Object.values(params).join("/"), type: t, params, texture: tex };
+  if (tex2) plan.pieces[id].texture2 = tex2;
+  await ensurePiece(id); curPiece = id; markDirty(); renderPieces(); placePiece(id);
+}
+
+// ================================================================ baking
+// Writes <track>/level.bin + level.json + tex/*.png in the same format as the library levels:
+// pos f32x3 per vertex, rgba u8 per vertex, uv f32x2 per vertex, layer u8, flags u8, material u16 per triangle.
+async function bake(){
+  if (!plan || !streckenDir) { toast("Zum Backen den Projektordner öffnen.", "err"); return; }
+  if (vonBoostGebaut()) { toast("Diese Strecke baut BOOST selbst: Bauplan speichern, dann im Strecken-Editor „Neu bauen“", "err"); return; }
+  busy(true);
+  try {
+    if (dirty) await savePlan();
+    const parts = [];   // {tex, url, pos(Float32Array world), uv, col, layer}
+    plan.placed.forEach((it, i) => {
+      const e = pieceGeo.get(it.piece); if (!e) return;
+      const m = instMatrix(it), g = e.geo;
+      for (const d of g.draws) {
+        const n = d.count, P = new Float32Array(n * 9);
+        for (let v = 0; v < n * 3; v++) { const s = (d.first * 3 + v) * 3, w = xform(m, [g.pos[s], g.pos[s + 1], g.pos[s + 2]]); P[v * 3] = w[0]; P[v * 3 + 1] = w[1]; P[v * 3 + 2] = w[2]; }
+        parts.push({ tex: g.mats[d.mat].tex, url: g.mats[d.mat].url, pos: P, uv: g.uv.subarray(d.first * 6, (d.first + n) * 6), col: g.col.subarray(d.first * 12, (d.first + n) * 12), layer: plan.pieces[it.piece].kind === "prim" ? 1 : 0 });
+      }
+    });
+    const mats = [...new Set(parts.map(p => p.tex))].sort(), mi = new Map(mats.map((m, i) => [m, i]));
+    parts.sort((a, b) => mi.get(a.tex) - mi.get(b.tex));
+    const nt = parts.reduce((s, p) => s + p.pos.length / 9, 0), nv = nt * 3;
+    const out = new ArrayBuffer(nv * 24 + nt * 4), P = new Float32Array(out, 0, nv * 3), C = new Uint8Array(out, nv * 12, nv * 4),
+          UV = new Float32Array(out, nv * 16, nv * 2), LY = new Uint8Array(out, nv * 24, nt), FL = new Uint8Array(out, nv * 24 + nt, nt);
+    const MT = new DataView(out, nv * 24 + nt * 2, nt * 2);
+    let t = 0; const ranges = mats.map(() => [0, 0]); const lo = [1e30, 1e30, 1e30], hi = [-1e30, -1e30, -1e30];
+    for (const p of parts) {
+      const n = p.pos.length / 9, m = mi.get(p.tex);
+      if (!ranges[m][1]) ranges[m][0] = t; ranges[m][1] += n;
+      P.set(p.pos, t * 9); C.set(p.col, t * 12); UV.set(p.uv, t * 6);
+      for (let k = 0; k < n; k++) { LY[t + k] = p.layer; FL[t + k] = 0; MT.setUint16((t + k) * 2, m, true); }
+      for (let v = 0; v < n * 3; v++) for (let k = 0; k < 3; k++) { const x = p.pos[v * 3 + k]; if (x < lo[k]) lo[k] = x; if (x > hi[k]) hi[k] = x; }
+      t += n;
+    }
+    // textures (with the track's tint baked in)
+    const urlOf = new Map(parts.map(p => [p.tex, p.url]));
+    const tint = hexRGB($("tintColor").value), amt = +$("tintAmt").value / 100;
+    const have = new Set();
+    for (const name of mats) {
+      const url = urlOf.get(name); if (!url) continue;
+      try {
+        const blob = await getFile(url), img = await createImageBitmap(blob);
+        const c = new OffscreenCanvas(img.width, img.height), x = c.getContext("2d"); x.drawImage(img, 0, 0);
+        if (amt > 0) {
+          const id = x.getImageData(0, 0, img.width, img.height), d = id.data;
+          for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) d[i + k] = Math.min(255, d[i + k] * (1 - amt) + d[i + k] * tint[k] * 1.6 * amt);
+          x.putImageData(id, 0, 0);
+        }
+        await writeFile(trackName + "/tex/" + name + ".png", await c.convertToBlob({ type: "image/png" }));
+        have.add(name);
+      } catch (e) { console.warn(name, e); }
+    }
+    const meta = { version: 2, source: "baukasten:" + plan.style, vertices: nv, triangles: nt, layers: ["bauteile", "grundformen"],
+      materials: mats.map(m => ({ texture: m, file: have.has(m) ? "tex/" + m + ".png" : null, water: false })),
+      ranges, water_triangles: 0, bbox: lo.concat(hi), units: plan.style };
+    await writeFile(trackName + "/level.bin", out);
+    await writeFile(trackName + "/level.json", JSON.stringify(meta, null, 1));
+    // route.json is kept (drawn in the Strecken-Editor); a new one only gets the scale
+    try { await getFile(trackName + "/route.json"); } catch (e) { await writeFile(trackName + "/route.json", JSON.stringify({ scale: plan.scale, points: [], sections: [], ramps: [], rides: [] }, null, 1)); }
+    toast("Gebacken: " + fmt(nt) + " Dreiecke, " + mats.length + " Materialien. Die Fahrlinie zeichnest du jetzt im Strecken-Editor.");
+  } catch (e) { toast("Backen fehlgeschlagen: " + e.message, "err"); console.error(e); }
+  busy(false);
+}
+
+// ================================================================ input
+let drag = null;
+cv.addEventListener("contextmenu", e => e.preventDefault());
+function groundPoint(mx, my, y){ const r = rayFrom(mx, my); if (Math.abs(r.d[1]) < 1e-6) return null; const t = (y - r.o[1]) / r.d[1]; if (t < 0) return null; return [r.o[0] + r.d[0] * t, y, r.o[2] + r.d[2] * t]; }
+cv.addEventListener("pointerdown", e => {
+  cv.setPointerCapture(e.pointerId);
+  if (mode === "source" && e.shiftKey && e.button === 0 && srcLevel) {
+    const p = groundPoint(e.clientX, e.clientY, cam.target[1]); if (!p) return;
+    drag = { kind: "box", a: p }; return;
+  }
+  if (mode === "source" && e.ctrlKey && e.button === 0 && srcLevel) {
+    const r = rayFrom(e.clientX, e.clientY), t = rayGeo(r.o, r.d, srcLevel.geo.pos);
+    if (isFinite(t)) { const p = [r.o[0] + r.d[0] * t, r.o[1] + r.d[1] * t, r.o[2] + r.d[2] * t]; anchors.push({ p, yaw: Math.atan2(-Math.sin(cam.yaw), -Math.cos(cam.yaw)) }); updateAnchorInfo(); }
+    return;
+  }
+  if (mode === "build" && e.button === 0 && plan) {
+    const i = pickInstance(e.clientX, e.clientY);
+    if (i >= 0) {
+      selected = i; renderSel(); updateLines();
+      const it = plan.placed[i];
+      drag = { kind: "move", x: e.clientX, y: e.clientY, start: it.pos.slice(), g0: groundPoint(e.clientX, e.clientY, it.pos[1]) };
+      draw(); return;
+    }
+    selected = -1; renderSel(); updateLines(); draw();
+  }
+  drag = { kind: "cam", x: e.clientX, y: e.clientY, pan: e.button === 2 };
+});
+cv.addEventListener("pointerup", () => {
+  if (drag && drag.kind === "box") { fitBoxY(); syncBoxInputs(); updateLines(); draw(); }
+  if (drag && drag.kind === "move") { const i = selected; if (i >= 0 && snap(i)) toast("Eingerastet."); renderSel(); updateLines(); draw(); }
+  drag = null;
+});
+cv.addEventListener("pointermove", e => {
+  if (!drag) return;
+  if (drag.kind === "box") {
+    const p = groundPoint(e.clientX, e.clientY, cam.target[1]); if (!p) return;
+    const a = drag.a; box = [Math.min(a[0], p[0]), (box ? box[1] : cam.target[1] - 2000), Math.min(a[2], p[2]), Math.max(a[0], p[0]), (box ? box[4] : cam.target[1] + 2000), Math.max(a[2], p[2])];
+    box[1] = -1e6; box[4] = 1e6; updateLines(); draw(); return;
+  }
+  if (drag.kind === "move") {
+    const it = plan.placed[selected];
+    if (e.shiftKey) { it.pos[1] = drag.start[1] - (e.clientY - drag.y) * cam.dist / cv.clientHeight; }
+    else { const g = groundPoint(e.clientX, e.clientY, drag.start[1]); if (g && drag.g0) { it.pos[0] = drag.start[0] + g[0] - drag.g0[0]; it.pos[2] = drag.start[2] + g[2] - drag.g0[2]; } }
+    markDirty(); renderSel(); updateLines(); draw(); return;
+  }
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+  if (drag.pan) { const s = cam.dist / cv.clientHeight, cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw); cam.target[0] -= dx * cy * s; cam.target[2] -= -dx * sy * s; cam.target[1] += dy * s; }
+  else { cam.yaw -= dx * 0.008; cam.pitch = Math.max(-1.55, Math.min(1.55, cam.pitch + dy * 0.008)); }
+  updateLines(); draw();
+});
+cv.addEventListener("wheel", e => { e.preventDefault(); cam.dist *= Math.exp(e.deltaY * 0.0012); updateLines(); draw(); }, { passive: false });
+const keys = new Set(); let flying = false;
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "SELECT") return;
+  const k = e.key.toLowerCase();
+  if (k === "f") frameAll();
+  if (k === "s" && e.ctrlKey) { e.preventDefault(); savePlan(); return; }
+  if (mode === "build" && selected >= 0) {
+    const it = plan.placed[selected], st = e.altKey ? 1 : 15;
+    if (k === "q") { it.yaw = (it.yaw - st) % 360; markDirty(); }
+    else if (k === "e") { it.yaw = (it.yaw + st) % 360; markDirty(); }
+    else if (k === "r") { it.pitch += e.altKey ? 1 : 5; markDirty(); }
+    else if (k === "t") { it.pitch -= e.altKey ? 1 : 5; markDirty(); }
+    else if (k === "delete") { deleteSel(); return; }
+    else if (k === "d" && e.ctrlKey) { e.preventDefault(); dupSel(); return; }
+    if ("qert".includes(k)) { e.preventDefault(); renderSel(); updateLines(); draw(); return; }
+  }
+  keys.add(k); if (!flying) { flying = true; requestAnimationFrame(fly); }
+});
+addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+function fly(){
+  const sp = cam.dist * 0.02, fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw); let mv = false;
+  const go = (x, y, z) => { cam.target[0] += x; cam.target[1] += y; cam.target[2] += z; mv = true; };
+  if (keys.has("w")) go(fx * sp, 0, fz * sp); if (keys.has("s")) go(-fx * sp, 0, -fz * sp);
+  if (keys.has("a")) go(fz * sp, 0, -fx * sp); if (keys.has("d")) go(-fz * sp, 0, fx * sp);
+  if (mode === "source") { if (keys.has("e")) go(0, sp, 0); if (keys.has("q")) go(0, -sp, 0); }
+  if (mv) { updateLines(); draw(); }
+  if (keys.size) requestAnimationFrame(fly); else flying = false;
+}
+
+// ================================================================ wiring
+function init(){
+  if (!gl) { $("intro").innerHTML = "<div><h2>WebGL 2 fehlt</h2><p>Bitte in Microsoft Edge oder Google Chrome öffnen.</p></div>"; return; }
+  initGL();
+  $("openDir").onclick = () => window.showDirectoryPicker ? openProject($("openDir").dataset.stored === "1" && !root) : toast("Dieser Browser kann keine Ordner öffnen. Bitte Edge oder Chrome verwenden.", "err");
+  kvGet("root").then(h => { if (h) { $("openDir").textContent = "„" + h.name + "“ öffnen"; $("openDir").dataset.stored = "1"; } }).catch(() => {});
+  $("track").onchange = () => loadTrack($("track").value);
+  $("newTrack").onclick = newTrack;
+  $("mSource").onclick = () => setMode("source"); $("mBuild").onclick = () => setMode("build");
+  $("save").onclick = savePlan; $("bake").onclick = bake;
+  $("srcLevel").onchange = async () => { await loadSource($("srcLevel").value); await fillPrimTextures(); };
+  ["bx0", "by0", "bz0", "bx1", "by1", "bz1"].forEach(id => $(id).onchange = readBoxInputs);
+  $("clearAnchors").onclick = () => { anchors = []; updateAnchorInfo(); };
+  $("savePiece").onclick = savePiece;
+  $("place").onclick = () => placePiece(curPiece);
+  $("delPiece").onclick = () => {
+    if (!curPiece) return;
+    const used = plan.placed.filter(p => p.piece === curPiece).length;
+    if (used && !confirm(T2("Das Teil ist " + used + "× gesetzt. Trotzdem löschen?", "The part is placed " + used + "×. Delete it anyway?"))) return;
+    plan.placed = plan.placed.filter(p => p.piece !== curPiece); delete plan.pieces[curPiece];
+    const g = pieceGeo.get(curPiece); if (g) freeGeo(g.gl); pieceGeo.delete(curPiece);
+    curPiece = null; selected = -1; markDirty(); renderPieces(); renderSel(); updateLines(); hud(); draw();
+  };
+  ["ix", "iy", "iz", "iyaw", "ipitch", "iroll", "iscale"].forEach(id => $(id).onchange = readSel);
+  $("dup").onclick = dupSel; $("del").onclick = deleteSel;
+  $("primType").onchange = renderPrimParams; renderPrimParams();
+  $("addPrim").onclick = addPrim;
+  $("tintColor").oninput = () => { markDirty(); draw(); }; $("tintAmt").oninput = () => { markDirty(); draw(); };
+  addEventListener("resize", draw);
+  addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+  window.BoostUngespeichert = () => dirty;                                  // BOOST main window asks before closing
+  setMode("source"); draw();
+  if (window.BOOST_FS) { $("openDir").textContent = "Projekt neu laden"; openProject(false); }   // BOOST: open at once
+  if (HTTP && !window.showDirectoryPicker) afterOpen().catch(() => {});
+}
+init();
+window.__bk = { cam, get plan(){ return plan; }, loadTrack, loadSource, setMode, afterOpen, draw, placePiece, savePiece,
+  setBox(b){ box = b; syncBoxInputs(); updateLines(); draw(); }, addAnchor(p, yaw){ anchors.push({ p, yaw }); updateAnchorInfo(); },
+  get selected(){ return selected; }, set selected(v){ selected = v; renderSel(); updateLines(); draw(); }, snap, addPrim, bake };
+</script>
+</body>
+</html>

@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/boost/ui/boost.png">
+<title>Asset-Bibliothek – Viewer</title>
+<style>
+:root{--bg:#14161b;--panel:#1c1f26;--line:#2c313b;--text:#e6e8ec;--dim:#8b93a3;--acc:#4da3ff}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.4 system-ui,"Segoe UI",sans-serif}
+#app{display:grid;grid-template-columns:330px 1fr;grid-template-rows:100%;height:100%;overflow:hidden}
+#side{display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--panel);min-height:0}
+#side header{padding:12px 12px 8px;border-bottom:1px solid var(--line)}
+h1{font-size:15px;margin:0 0 8px}
+select,input{width:100%;background:#11131a;color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
+.tabs{display:flex;gap:4px;margin:8px 0}
+.tabs button{flex:1;background:#11131a;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:5px;cursor:pointer;font:inherit}
+.tabs button.on{color:var(--text);border-color:var(--acc)}
+#list{flex:1;overflow:auto;padding:4px 0}
+.row{padding:4px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+.row:hover{background:#252a33}
+.row.on{background:#203450}
+.row .n{overflow:hidden;text-overflow:ellipsis}
+.row .c{color:var(--dim);font-variant-numeric:tabular-nums}
+.grp{padding:6px 12px 2px;color:var(--acc);cursor:pointer;display:flex;justify-content:space-between}
+.grp:hover{background:#252a33}
+.sub .row{padding-left:26px}
+.more{padding:6px 12px;color:var(--dim)}
+#stage{position:relative;min-width:0;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hud{position:absolute;left:12px;top:10px;background:#000a;padding:8px 10px;border-radius:8px;max-width:60%;pointer-events:none}
+#hud b{font-size:14px}
+#hud .dim{color:var(--dim)}
+#opts{position:absolute;right:12px;top:10px;background:#000a;padding:8px 10px;border-radius:8px;display:flex;flex-direction:column;gap:4px}
+#opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+#opts input{width:auto}
+#help{position:absolute;left:12px;bottom:10px;color:var(--dim);background:#000a;padding:6px 10px;border-radius:8px}
+.row .st{color:var(--dim);cursor:pointer;padding-right:2px}
+.row .st.on{color:#f5c542}
+.row .st:hover{color:#f5c542}
+.row .nn{display:flex;flex-direction:column;min-width:0;flex:1}
+.row .nn small{color:var(--dim);overflow:hidden;text-overflow:ellipsis}
+.row .lft{display:flex;gap:6px;min-width:0;flex:1;align-items:flex-start}
+#favBar{display:flex;gap:6px;align-items:center;margin-top:6px;color:var(--dim)}
+#favBar input{width:auto}
+#nickBox{display:flex;gap:6px;align-items:center;margin-top:6px}
+#nickBox[hidden]{display:none}
+#nickBox button{background:#11131a;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:4px 8px;cursor:pointer;font-size:15px;line-height:1}
+#nickBox button.on{color:#f5c542;border-color:#f5c542}
+#busy{position:absolute;inset:0;display:none;align-items:center;justify-content:center;font-size:16px;background:#0006}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <header>
+      <h1>Asset-Bibliothek</h1>
+      <select id="konsole" title="Nur Spiele dieser Konsole zeigen"><option value="">Alle Konsolen</option></select>
+      <select id="game"></select>
+      <div class="tabs"><button data-t="levels" class="on">Levels</button><button data-t="models">Modelle</button></div>
+      <input id="q" placeholder="Suchen …" title="Findet Originalnamen und Spitznamen">
+      <div id="favBar"><label title="Nur Modelle zeigen, die mit Stern markiert sind"><input type="checkbox" id="onlyFav"> nur Favoriten</label></div>
+      <div id="nickBox" hidden><button id="favBtn" title="Als Favorit markieren">☆</button>
+        <input id="nick" placeholder="Spitzname …" title="Eigener Name für dieses Modell. Die Datei behält ihren Namen, Bauanleitungen bleiben gültig."></div>
+    </header>
+    <div id="list"></div>
+  </aside>
+  <main id="stage">
+    <canvas id="c"></canvas>
+    <div id="hud"><b>Nichts geladen</b><div class="dim">Links ein Level oder Modell wählen.</div></div>
+    <div id="opts">
+      <label><input type="checkbox" id="oTex" checked> Texturen</label>
+      <label><input type="checkbox" id="oVc" checked> Vertexfarben</label>
+      <label><input type="checkbox" id="oLight" checked> Schattierung</label>
+      <label><input type="checkbox" id="oAlpha" checked> Alpha-Ausschnitt</label>
+      <label><input type="checkbox" id="oGrid" checked> Boden-Raster</label>
+      <label title="Fahrlinie aus den Kursdaten des Spiels (rot), falls vorhanden"><input type="checkbox" id="oKurs" checked> Fahrlinie</label>
+      <label><input type="checkbox" id="oCull"> Rückseiten ausblenden</label>
+      <div id="layers"></div>
+    </div>
+    <div id="help">Ziehen: drehen · Rechts/Shift-Ziehen: verschieben · Rad: zoomen · WASD/QE: fliegen · F: einpassen</div>
+    <div id="busy">Lädt …</div>
+  </main>
+</div>
+<script src="/boost/ui/i18n.js"></script>
+<script src="/boost/ui/modellnamen.js"></script>
+<script>
+"use strict";
+const LIB = "strecken/";
+// language (BOOST switch, boost/ui/i18n.js): static texts are translated there, texts built here with TX()
+const EN = () => !!(window.BoostLang && window.BoostLang.get() === "en");
+const TX = (de, en) => EN() ? en : de;
+if (EN()) document.title = "Asset library – viewer";
+const $ = s => document.querySelector(s);
+let CAT = null, game = null, tab = "levels", sel = null;
+const texmaps = {}, archCache = new Map();
+
+// ------------------------------------------------------------------ WebGL
+const cv = $("#c"), gl = cv.getContext("webgl2", {antialias: true});
+const VS = `#version 300 es
+in vec3 p; in vec2 t; in vec4 c;
+uniform mat4 mvp; out vec2 vt; out vec4 vc; out vec3 vp;
+void main(){ vt=t; vc=c; vp=p; gl_Position=mvp*vec4(p,1.0); }`;
+const FS = `#version 300 es
+precision highp float;
+in vec2 vt; in vec4 vc; in vec3 vp; out vec4 o;
+uniform sampler2D tex; uniform int useTex, useVc, useLight, useAlpha; uniform vec3 eye;
+void main(){
+  vec4 col = useTex==1 ? texture(tex, vt) : vec4(0.78,0.8,0.84,1.0);
+  if (useVc==1) col *= vc;
+  if (useAlpha==1 && col.a < 0.35) discard;
+  if (useLight==1){
+    vec3 n = normalize(cross(dFdx(vp), dFdy(vp)));
+    float l = abs(dot(n, normalize(vec3(0.4,1.0,0.3))));
+    col.rgb *= 0.55 + 0.45*l;
+  }
+  o = vec4(col.rgb, 1.0);
+}`;
+function sh(type, src){ const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(s); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+gl.bindAttribLocation(prog, 0, "p"); gl.bindAttribLocation(prog, 1, "t"); gl.bindAttribLocation(prog, 2, "c");
+gl.linkProgram(prog);
+const U = n => gl.getUniformLocation(prog, n);
+const white = gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D, white);
+gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255,255,255,255]));
+
+const texCache = new Map();
+function loadTex(url){
+  if (!url) return null;
+  if (texCache.has(url)) return texCache.get(url);
+  const e = {tex: null};
+  texCache.set(url, e);
+  const img = new Image();
+  img.onload = () => {
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+    e.tex = t; draw();
+  };
+  img.src = url;
+  return e;
+}
+
+// scene: {vao, draws:[{first,count,tex}], bbox, grid}
+let scene = null;
+function upload(pos, uv, col, draws, bbox){
+  if (scene) { gl.deleteVertexArray(scene.vao); scene.bufs.forEach(b => gl.deleteBuffer(b)); }
+  const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+  const bufs = [];
+  [[pos,3,gl.FLOAT,false],[uv,2,gl.FLOAT,false],[col,4,gl.UNSIGNED_BYTE,true]].forEach(([d,n,ty,nm],i) => {
+    const b = gl.createBuffer(); bufs.push(b);
+    gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, ty, nm, 0, 0);
+  });
+  gl.bindVertexArray(null);
+  scene = {vao, bufs, draws, bbox};
+  frame();
+}
+
+// grid
+const gridVao = gl.createVertexArray(); let gridN = 0, gridBuf = gl.createBuffer(), gridCol = gl.createBuffer();
+function buildGrid(size, y){
+  const step = Math.pow(10, Math.floor(Math.log10(size / 4))), n = Math.ceil(size / step);
+  const p = [], c = [];
+  for (let i = -n; i <= n; i++) {
+    p.push(i*step, y, -n*step, i*step, y, n*step, -n*step, y, i*step, n*step, y, i*step);
+    for (let k = 0; k < 4; k++) c.push(70,78,92,255);
+  }
+  gl.bindVertexArray(gridVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gridBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(p), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+  gl.disableVertexAttribArray(1); gl.vertexAttrib2f(1, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gridCol); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(c), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 0, 0);
+  gl.bindVertexArray(null); gridN = p.length / 3;
+}
+
+// ------------------------------------------------------------------ camera
+const cam = {target:[0,0,0], yaw:0.8, pitch:0.5, dist:100, near:0.1};
+function frame(){
+  if (!scene) return;
+  const b = scene.bbox, s = Math.max(b[3]-b[0], b[4]-b[1], b[5]-b[2]) || 1;
+  cam.target = [(b[0]+b[3])/2, (b[1]+b[4])/2, (b[2]+b[5])/2];
+  cam.dist = s * 1.1; cam.near = s / 2000;
+  buildGrid(s, b[1]);
+  draw();
+}
+function eyePos(){
+  const cp = Math.cos(cam.pitch);
+  return [cam.target[0] + cam.dist*cp*Math.sin(cam.yaw), cam.target[1] + cam.dist*Math.sin(cam.pitch), cam.target[2] + cam.dist*cp*Math.cos(cam.yaw)];
+}
+function mul(a, b){ const o = new Float32Array(16);
+  for (let i=0;i<4;i++) for (let j=0;j<4;j++){ let s=0; for (let k=0;k<4;k++) s += a[k*4+j]*b[i*4+k]; o[i*4+j]=s; } return o; }
+function persp(f, asp, n, fa){ const t = 1/Math.tan(f/2);
+  return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(fa+n)/(n-fa),-1, 0,0,2*fa*n/(n-fa),0]); }
+function lookAt(e, c){
+  let z = [e[0]-c[0], e[1]-c[1], e[2]-c[2]]; const zl = Math.hypot(...z); z = z.map(v => v/zl);
+  let x = [z[2], 0, -z[0]]; const xl = Math.hypot(...x) || 1; x = x.map(v => v/xl);
+  const y = [z[1]*x[2]-z[2]*x[1], z[2]*x[0]-z[0]*x[2], z[0]*x[1]-z[1]*x[0]];
+  return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0,
+    -(x[0]*e[0]+x[1]*e[1]+x[2]*e[2]), -(y[0]*e[0]+y[1]*e[1]+y[2]*e[2]), -(z[0]*e[0]+z[1]*e[1]+z[2]*e[2]), 1]);
+}
+
+let pending = false;
+function draw(){ if (!pending) { pending = true; requestAnimationFrame(render); } }
+function render(){
+  pending = false;
+  const dpr = devicePixelRatio || 1, w = cv.clientWidth*dpr|0, h = cv.clientHeight*dpr|0;
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0.08, 0.09, 0.11, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+  gl.useProgram(prog);
+  const far = Math.max(cam.dist * 20, 1000);
+  const m = mul(persp(0.9, w/h, Math.max(cam.near, far/1e5), far), lookAt(eyePos(), cam.target));
+  gl.uniformMatrix4fv(U("mvp"), false, m);
+  gl.uniform1i(U("useVc"), $("#oVc").checked ? 1 : 0);
+  gl.uniform1i(U("useAlpha"), $("#oAlpha").checked ? 1 : 0);
+  if ($("#oGrid").checked && gridN) {
+    gl.uniform1i(U("useTex"), 0); gl.uniform1i(U("useLight"), 0);
+    gl.bindTexture(gl.TEXTURE_2D, white); gl.bindVertexArray(gridVao); gl.drawArrays(gl.LINES, 0, gridN);
+  }
+  if (!scene) return;
+  gl.uniform1i(U("useLight"), $("#oLight").checked ? 1 : 0);
+  if ($("#oCull").checked) { gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); }
+  gl.bindVertexArray(scene.vao);
+  const useTex = $("#oTex").checked;
+  for (const d of scene.draws) {
+    if (d.layer !== undefined && hiddenLayers.has(d.layer)) continue;
+    const t = useTex && d.tex && d.tex.tex;
+    gl.uniform1i(U("useTex"), t ? 1 : 0);
+    gl.bindTexture(gl.TEXTURE_2D, t || white);
+    gl.drawArrays(gl.TRIANGLES, d.first * 3, d.count * 3);
+  }
+  gl.bindVertexArray(null);
+}
+addEventListener("resize", draw);
+document.querySelectorAll("#opts input").forEach(i => i.onchange = draw);
+
+let drag = null;
+cv.addEventListener("contextmenu", e => e.preventDefault());
+cv.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey}; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener("pointerup", () => drag = null);
+cv.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+  if (drag.pan) {
+    const s = cam.dist / cv.clientHeight, cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+    cam.target[0] -= (dx*cy) * s; cam.target[2] -= (-dx*sy) * s; cam.target[1] += dy * s;
+  } else {
+    cam.yaw -= dx * 0.008; cam.pitch = Math.max(-1.55, Math.min(1.55, cam.pitch + dy * 0.008));
+  }
+  draw();
+});
+cv.addEventListener("wheel", e => { e.preventDefault(); cam.dist *= Math.exp(e.deltaY * 0.0012); draw(); }, {passive: false});
+const keys = new Set();
+addEventListener("keydown", e => {
+  if (e.target.tagName === "INPUT") return;
+  if (e.key === "f" || e.key === "F") frame();
+  keys.add(e.key.toLowerCase()); if (!flyLoop) { flyLoop = true; requestAnimationFrame(fly); }
+});
+addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+let flyLoop = false;
+function fly(){
+  const sp = cam.dist * 0.02, fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
+  let moved = false;
+  const mv = (x, y, z) => { cam.target[0] += x; cam.target[1] += y; cam.target[2] += z; moved = true; };
+  if (keys.has("w")) mv(fx*sp, 0, fz*sp);
+  if (keys.has("s")) mv(-fx*sp, 0, -fz*sp);
+  if (keys.has("a")) mv(fz*sp, 0, -fx*sp);
+  if (keys.has("d")) mv(-fz*sp, 0, fx*sp);
+  if (keys.has("e")) mv(0, sp, 0);
+  if (keys.has("q")) mv(0, -sp, 0);
+  if (moved) draw();
+  if (keys.size) requestAnimationFrame(fly); else flyLoop = false;
+}
+
+// ------------------------------------------------------------------ data
+const busy = on => $("#busy").style.display = on ? "flex" : "none";
+async function getJSON(u){ const r = await fetch(u); if (!r.ok) throw new Error(u + ": " + r.status); return r.json(); }
+async function getBin(u){ const r = await fetch(u); if (!r.ok) throw new Error(u + ": " + r.status); return r.arrayBuffer(); }
+
+function hud(title, lines){ $("#hud").innerHTML = "<b>" + esc(title) + "</b>" + lines.map(l => '<div class="dim">' + esc(l) + "</div>").join(""); }
+const esc = s => String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"})[c]);
+const fmt = n => n.toLocaleString(EN() ? "en-US" : "de-DE");
+
+// layers (Heroes/Shadow: layer names from the file names of the level parts)
+const hiddenLayers = new Set();
+const BACKGROUND = new Set(["DN", "D"]);          // Heroes / Shadow: distant background, off by default
+function setLayers(names, draws){
+  hiddenLayers.clear();
+  const box = $("#layers"); box.innerHTML = "";
+  const used = [...new Set(draws.map(d => d.layer))].sort((a, b) => a - b);
+  if (used.length < 2) return;
+  const cnt = {}; draws.forEach(d => cnt[d.layer] = (cnt[d.layer] || 0) + d.count);
+  box.append(Object.assign(document.createElement("div"), {className: "dim", textContent: TX("Ebenen", "Layers"), style: "margin-top:4px;color:var(--dim)"}));
+  for (const l of used) {
+    const lab = document.createElement("label"), cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = !BACKGROUND.has(names[l]);
+    if (!cb.checked) hiddenLayers.add(l);
+    cb.onchange = () => { cb.checked ? hiddenLayers.delete(l) : hiddenLayers.add(l); draw(); };
+    lab.append(cb, " " + (names[l] || TX("Ebene ", "Layer ") + l) + " (" + fmt(cnt[l]) + ")");
+    box.append(lab);
+  }
+}
+
+// bounding box of the 3rd..97th percentile per axis (sky domes and far planes don't count)
+function robustBox(pos, draws){
+  const n = pos.length / 3, step = Math.max(1, Math.floor(n / 20000)), ax = [[], [], []];
+  const skip = new Uint8Array(n);
+  if (draws) for (const d of draws) if (hiddenLayers.has(d.layer)) skip.fill(1, d.first*3, (d.first + d.count)*3);
+  for (let i = 0; i < n; i += step) if (!skip[i]) for (let k = 0; k < 3; k++) ax[k].push(pos[i*3+k]);
+  if (!ax[0].length) for (let i = 0; i < n; i += step) for (let k = 0; k < 3; k++) ax[k].push(pos[i*3+k]);
+  const b = [0,0,0,0,0,0];
+  for (let k = 0; k < 3; k++) { const a = ax[k].sort((x, y) => x - y); b[k] = a[Math.floor(a.length*0.03)]; b[k+3] = a[Math.floor(a.length*0.97)]; }
+  return b;
+}
+
+async function showLevel(lv){
+  busy(true);
+  try {
+    const base = LIB + lv.path + "/";
+    const meta = await getJSON(base + "level.json"), buf = await getBin(base + "level.bin");
+    const n = meta.triangles, v = n * 3;
+    const P = new Float32Array(buf, 0, v*3), C = new Uint8Array(buf, v*12, v*4);
+    const T = new Float32Array(buf.slice(v*16, v*24)), lay = new Uint8Array(buf, v*24, n);
+    // reorder triangles to (material, layer) so layers can be switched off
+    const pos = new Float32Array(v*3), col = new Uint8Array(v*4), uv = new Float32Array(v*2);
+    const draws = []; let k = 0;
+    meta.materials.forEach((m, i) => {
+      const [f0, cnt] = meta.ranges[i], tex = m.file ? loadTex(base + m.file) : null;
+      const byLayer = new Map();
+      for (let t = f0; t < f0 + cnt; t++) { const l = lay[t]; if (!byLayer.has(l)) byLayer.set(l, []); byLayer.get(l).push(t); }
+      for (const [l, list] of byLayer) {
+        draws.push({first: k, count: list.length, tex, layer: l});
+        for (const t of list) {
+          pos.set(P.subarray(t*9, t*9+9), k*9); col.set(C.subarray(t*12, t*12+12), k*12); uv.set(T.subarray(t*6, t*6+6), k*6);
+          k++;
+        }
+      }
+    });
+    setLayers(meta.layers || [], draws);
+    const box = robustBox(pos, draws);
+    let P2 = pos, U2 = uv, C2 = col, info = [];
+    if (lv.kurs && $("#oKurs").checked) {                      // driving line as a red ribbon
+      try {
+        const band = kursBand(await getJSON(LIB + lv.kurs), box);
+        if (band.n) {
+          P2 = new Float32Array(pos.length + band.pos.length); P2.set(pos); P2.set(band.pos, pos.length);
+          U2 = new Float32Array(uv.length + band.n * 6); U2.set(uv);
+          C2 = new Uint8Array(col.length + band.col.length); C2.set(col); C2.set(band.col, col.length);
+          draws.push({first: k, count: band.n, tex: null, layer: -1});
+          info.push(TX("Fahrlinie: ", "Driving line: ") + band.punkte + TX(" Punkte (", " points (") + lv.kurs.split("/").pop() + ")");
+        }
+      } catch (e) { info.push(TX("Fahrlinie nicht lesbar", "Driving line not readable")); }
+    }
+    upload(P2, U2, C2, draws, box);
+    const missing = meta.materials.filter(m => !m.file).length;
+    const art = [lv.ort ? TX("Ort", "Place") : "", lv.kollision ? TX("Kollision", "Collision") + (lv.haupt ? TX(" (Haupt)", " (main)") : "") : "",
+                 lv.gc_von ? TX("GameCube-Maß, aus ", "GameCube size, from ") + lv.gc_von : ""].filter(Boolean).join(" · ");
+    hud(game.title + " · " + lv.id, [fmt(n) + TX(" Dreiecke · ", " triangles · ") + meta.materials.length + TX(" Materialien", " materials") + (missing ? " · " + missing + TX(" ohne Textur", " without texture") : "")]
+        .concat(art ? [art] : [], lv.gruppe ? [TX("Gruppe: ", "Group: ") + lv.gruppe] : [], info));
+  } catch (e) { hud(TX("Fehler", "Error"), [e.message || e]); }
+  busy(false);
+}
+
+function kursBand(k, box){
+  // course data (kurse/*.json): driving line points + groups (start, anzahl, nach) -> ribbon triangles
+  const pts = k.fahrlinie || [], wege = k.fahrlinie_wege && k.fahrlinie_wege.length ? k.fahrlinie_wege
+            : [{start: 0, anzahl: pts.length, nach: [0]}];
+  const ext = box ? Math.max(box[3] - box[0], box[5] - box[2], 1) : 1000, w = ext * 0.003, h = ext * 0.002;
+  const pos = [], col = [];
+  const seg = (a, b) => {
+    const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1, nx = -dz / l * w, nz = dx / l * w;
+    const q = [[a[0]-nx, a[1]+h, a[2]-nz], [a[0]+nx, a[1]+h, a[2]+nz], [b[0]+nx, b[1]+h, b[2]+nz], [b[0]-nx, b[1]+h, b[2]-nz],
+               [a[0], a[1], a[2]], [a[0], a[1]+3*h, a[2]], [b[0], b[1]+3*h, b[2]], [b[0], b[1], b[2]]];
+    for (const o of [0, 4]) for (const t of [[0,1,2],[0,2,3]]) for (const i of t) { pos.push(...q[o+i]); col.push(230, 30, 30, 255); }
+  };
+  wege.forEach(g => {
+    for (let i = g.start; i < g.start + g.anzahl - 1 && i + 1 < pts.length; i++) seg(pts[i].pos, pts[i+1].pos);
+    const last = pts[g.start + g.anzahl - 1];
+    for (const nx of g.nach || []) { const ng = wege[nx]; if (last && ng && pts[ng.start]) seg(last.pos, pts[ng.start].pos); }
+  });
+  return {pos: new Float32Array(pos), col: new Uint8Array(col), n: pos.length / 9, punkte: pts.length};
+}
+
+async function showModel(ar, idx){
+  busy(true);
+  try {
+    let a = archCache.get(ar.path);
+    if (!a) {
+      a = {meta: await getJSON(LIB + ar.path + ".json"), buf: await getBin(LIB + ar.path + ".bin")};
+      archCache.set(ar.path, a);
+      if (archCache.size > 12) archCache.delete(archCache.keys().next().value);
+    }
+    if (!texmaps[game.id]) texmaps[game.id] = await getJSON(LIB + game.texmap).catch(() => ({}));
+    const tm = texmaps[game.id];
+    const m = a.meta.models[idx], dv = new DataView(a.buf);
+    // group triangles by material
+    const groups = new Map();
+    for (let i = 0; i < m.count; i++) {
+      const t = m.first + i, mat = dv.getUint16(a.meta.tri_material + 2*t, true);
+      if (!groups.has(mat)) groups.set(mat, []);
+      groups.get(mat).push(t);
+    }
+    const pos = new Float32Array(m.count*9), uv = new Float32Array(m.count*6), col = new Uint8Array(m.count*12);
+    const draws = []; let k = 0, missing = 0;
+    for (const [mat, list] of groups) {
+      const name = m.materials[mat];
+      const key = name ? name.toLowerCase().replace(/\.gvr$/, "") : null;
+      const file = key && tm[key];
+      if (name && !file) missing++;
+      draws.push({first: k, count: list.length, tex: file ? loadTex(LIB + file) : null});
+      for (const t of list) {
+        for (let j = 0; j < 3; j++) {
+          const o = (t*3 + j) * 24, q = k*3 + j;
+          pos[q*3] = dv.getFloat32(o, true); pos[q*3+1] = dv.getFloat32(o+4, true); pos[q*3+2] = dv.getFloat32(o+8, true);
+          uv[q*2] = dv.getFloat32(o+12, true); uv[q*2+1] = dv.getFloat32(o+16, true);
+          col[q*4] = dv.getUint8(o+20); col[q*4+1] = dv.getUint8(o+21); col[q*4+2] = dv.getUint8(o+22); col[q*4+3] = dv.getUint8(o+23);
+        }
+        k++;
+      }
+    }
+    setLayers([], []);
+    upload(pos, uv, col, draws, m.bbox);
+    const nick = window.ModellNamen.spitzname(ar.path, m.name);
+    hud(game.title + " · " + (nick ? nick + " (" + m.name + ")" : m.name), [ar.id + " · " + fmt(m.count) + TX(" Dreiecke · ", " triangles · ") + groups.size + TX(" Materialien", " materials") + (missing ? " · " + missing + TX(" ohne Textur", " without texture") : "")]);
+  } catch (e) { hud(TX("Fehler", "Error"), [e.message || e]); }
+  busy(false);
+}
+
+// ------------------------------------------------------------------ list
+const open = new Set();
+const LIMIT = 400;
+function renderList(){
+  const q = $("#q").value.trim().toLowerCase(), L = $("#list");
+  L.innerHTML = "";
+  if (!game) return;
+  const frag = document.createDocumentFragment();
+  const row = (name, count, on, click) => {
+    const d = document.createElement("div"); d.className = "row" + (on ? " on" : "");
+    d.innerHTML = '<span class="n"></span><span class="c"></span>';
+    d.firstChild.textContent = name; d.lastChild.textContent = count; d.onclick = click; return d;
+  };
+  if (tab === "levels") {
+    const ls = game.levels.filter(l => !q || l.id.toLowerCase().includes(q));
+    if (!ls.length) frag.append(Object.assign(document.createElement("div"), {className: "more", textContent: TX("Keine Levels für dieses Spiel.", "No levels for this game.")}));
+    for (const l of ls) frag.append(row((l.ort ? "◆ " : l.kollision ? "▦ " : "") + l.id + (l.kurs && l.ort ? " ⤳" : ""),
+                                        fmt(l.triangles), sel === l, () => { sel = l; showLevel(l); renderList(); }));
+  } else {
+    let shown = 0;
+    const MN = window.ModellNamen, onlyFav = $("#onlyFav").checked;
+    for (const ar of game.archives) {
+      const hitArch = !q || ar.id.toLowerCase().includes(q);
+      const ms = ar.models.map((m, i) => [m, i]).filter(([m]) => (hitArch || MN.passt(q, ar.path, m[0])) && (!onlyFav || MN.fav(ar.path, m[0])));
+      if (!ms.length) continue;
+      const isOpen = open.has(ar.path) || (q && !hitArch) || onlyFav;
+      const g = document.createElement("div"); g.className = "grp";
+      g.innerHTML = "<span></span><span class='c'></span>";
+      g.firstChild.textContent = (isOpen ? "▾ " : "▸ ") + ar.id; g.lastChild.textContent = ms.length;
+      g.onclick = () => { open.has(ar.path) ? open.delete(ar.path) : open.add(ar.path); renderList(); };
+      frag.append(g);
+      if (isOpen) {
+        const sub = document.createElement("div"); sub.className = "sub";
+        for (const [m, i] of ms.slice(0, LIMIT)) {
+          const key = ar.path + "|" + i;
+          sub.append(modelRow(ar, m, i, sel === key, () => { sel = key; selModel = {ar, i, raw: m[0]}; showModel(ar, i); renderList(); nickBox(); }));
+        }
+        if (ms.length > LIMIT) sub.append(Object.assign(document.createElement("div"), {className: "more", textContent: (ms.length - LIMIT) + TX(" weitere – Suche eingrenzen", " more – narrow the search")}));
+        frag.append(sub);
+      }
+      if (++shown > 600) break;
+    }
+    if (!shown) frag.append(Object.assign(document.createElement("div"), {className: "more",
+      textContent: onlyFav ? TX("Keine Favoriten in diesem Spiel. Ein Modell wählen und oben den Stern ☆ anklicken.", "No favourites in this game. Choose a model and click the star ☆ above.") : TX("Keine Modelle gefunden.", "No models found.")}));
+  }
+  L.append(frag);
+}
+// one model row: star, nickname big + original small (or just the original), triangles
+function modelRow(ar, m, i, on, click){
+  const MN = window.ModellNamen, nick = MN.spitzname(ar.path, m[0]), fav = MN.fav(ar.path, m[0]);
+  const d = document.createElement("div"); d.className = "row" + (on ? " on" : "");
+  d.innerHTML = '<span class="lft"><span class="st"></span><span class="nn"><span class="n"></span></span></span><span class="c"></span>';
+  const st = d.querySelector(".st"); st.textContent = fav ? "★" : "☆"; st.classList.toggle("on", fav);
+  st.title = fav ? TX("Favorit – Klick nimmt den Stern weg", "Favourite – click removes the star") : TX("Als Favorit markieren", "Mark as favourite");
+  st.onclick = e => { e.stopPropagation(); MN.favoritSetzen(ar.path, m[0], !fav).then(() => { renderList(); nickBox(); }).catch(err => hud(TX("Nicht gespeichert", "Not saved"), [err.message || err])); };
+  d.querySelector(".n").textContent = nick || m[0];
+  if (nick) { const sm = document.createElement("small"); sm.textContent = m[0]; d.querySelector(".nn").append(sm); }
+  d.querySelector(".c").textContent = fmt(m[1]); d.onclick = click; return d;
+}
+let selModel = null;
+function nickBox(){
+  const box = $("#nickBox"), MN = window.ModellNamen;
+  box.hidden = !(selModel && tab === "models");
+  if (box.hidden) return;
+  const fav = MN.fav(selModel.ar.path, selModel.raw);
+  $("#favBtn").textContent = fav ? "★" : "☆"; $("#favBtn").classList.toggle("on", fav);
+  $("#favBtn").title = fav ? TX("Favorit – Klick nimmt den Stern weg", "Favourite – click removes the star") : TX("Als Favorit markieren", "Mark as favourite");
+  if (document.activeElement !== $("#nick")) $("#nick").value = MN.spitzname(selModel.ar.path, selModel.raw);
+}
+$("#favBtn").onclick = () => { if (!selModel) return;
+  window.ModellNamen.favoritSetzen(selModel.ar.path, selModel.raw, !window.ModellNamen.fav(selModel.ar.path, selModel.raw))
+    .then(() => { renderList(); nickBox(); }).catch(e => hud(TX("Nicht gespeichert", "Not saved"), [e.message || e])); };
+const nickSave = () => { if (!selModel) return; const v = $("#nick").value.trim();
+  if (v === window.ModellNamen.spitzname(selModel.ar.path, selModel.raw)) return;
+  window.ModellNamen.spitznameSetzen(selModel.ar.path, selModel.raw, v).then(() => renderList()).catch(e => hud(TX("Nicht gespeichert", "Not saved"), [e.message || e])); };
+$("#nick").onchange = nickSave;
+$("#nick").onkeydown = e => { if (e.key === "Enter") $("#nick").blur(); e.stopPropagation(); };
+$("#onlyFav").onchange = () => { if ($("#onlyFav").checked && tab === "levels") document.querySelector('.tabs button[data-t="models"]').click(); else renderList(); };
+window.ModellNamen.beiAenderung(() => { if (CAT) { renderList(); nickBox(); } });
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
+  tab = b.dataset.t; document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b)); renderList(); nickBox();
+});
+$("#q").oninput = () => { clearTimeout(window._qt); window._qt = setTimeout(renderList, 150); };
+$("#game").onchange = () => { game = CAT.games.find(g => g.id === $("#game").value); open.clear();
+  if (!game.levels.length && tab === "levels") document.querySelector('.tabs button[data-t="models"]').click(); else renderList(); };
+
+if (location.protocol === "file:") {
+  hud(TX("Bitte über die Startdatei öffnen", "Please open it through BOOST"), [TX("Der Browser lädt die Bibliotheksdaten nicht direkt von der Festplatte.", "The browser does not load the library data straight from the disk."),
+    TX("Bitte in BOOST über „Bibliothek“ öffnen.", "Please open it in BOOST under “Library”.")]);
+  $("#hud").style.pointerEvents = "auto";
+}
+function spieleFuellen(){
+  const k = $("#konsole").value, sel0 = game && game.id;
+  $("#game").innerHTML = "";
+  const gs = CAT.games.filter(g => !k || (g.konsole || "") === k);
+  for (const g of gs) {
+    const o = document.createElement("option"); o.value = g.id;
+    o.textContent = g.title + (g.mod ? " · Mod" : "") + (g.konsole ? " [" + g.konsole + "]" : "") + " (" + g.levels.length + " Levels, " + fmt(g.archives.reduce((s, a) => s + a.models.length, 0)) + TX(" Modelle)", " models)");
+    $("#game").append(o);
+  }
+  game = gs.find(g => g.id === sel0) || gs[0] || null;
+  if (game) $("#game").value = game.id;
+  open.clear(); renderList();
+}
+$("#konsole").onchange = spieleFuellen;
+$("#oKurs").onchange = () => { if (sel && typeof sel === "object") showLevel(sel); };
+window.ModellNamen.bereit();
+getJSON(LIB + "bibliothek_viewer.json").then(c => {
+  CAT = c;
+  for (const k of [...new Set(c.games.map(g => g.konsole).filter(Boolean))].sort()) {
+    const o = document.createElement("option"); o.value = k; o.textContent = k; $("#konsole").append(o);
+  }
+  spieleFuellen();
+}).catch(e => { if (location.protocol !== "file:") hud(TX("Katalog fehlt", "Catalogue missing"), [TX("python tools/library_index.py ausführen", "run python tools/library_index.py"), String(e)]); });
+draw();
+window.__viewer = {cam, draw, showLevel, showModel, get game(){ return game; }, get CAT(){ return CAT; }};
+</script>
+</body>
+</html>

@@ -1,0 +1,632 @@
+[
+ {
+  "name": "saPlayerNodeData",
+  "pal": 2157714568,
+  "abschnitt": 2,
+  "groesse": 4352,
+  "element": 256,
+  "us_abstand": 7160,
+  "zugriffe_pal": 4,
+  "zugriffe_us": 4,
+  "funktionen": [
+   "GhostDraw_Task",
+   "InitGame"
+  ]
+ },
+ {
+  "name": "@5341",
+  "pal": 2157858164,
+  "abschnitt": 3,
+  "groesse": 68,
+  "element": 4,
+  "us_abstand": 58292,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "PlayerLandColiReAction_Through"
+  ]
+ },
+ {
+  "name": "saPlayerNodeData",
+  "pal": 2157734024,
+  "abschnitt": 2,
+  "groesse": 4352,
+  "element": 256,
+  "us_abstand": 26616,
+  "zugriffe_pal": 6,
+  "zugriffe_us": 6,
+  "funktionen": [
+   "BeginDrawEffectBackRibbon",
+   "BeginDrawEffectBackRibbonFly",
+   "CalculateEffectBackRibbon"
+  ]
+ },
+ {
+  "name": "saPlayerNodeData",
+  "pal": 2157740272,
+  "abschnitt": 2,
+  "groesse": 4352,
+  "element": 256,
+  "us_abstand": 32864,
+  "zugriffe_pal": 6,
+  "zugriffe_us": 6,
+  "funktionen": [
+   "BeginDrawEffectFlowLine",
+   "BeginDrawEffectFlowLineTrick",
+   "CalculateEffectFlowLine"
+  ]
+ },
+ {
+  "name": "saPlayerNodeData",
+  "pal": 2157744792,
+  "abschnitt": 2,
+  "groesse": 4352,
+  "element": 256,
+  "us_abstand": 37384,
+  "zugriffe_pal": 4,
+  "zugriffe_us": 4,
+  "funktionen": [
+   "BeginDrawEffectMiniWave",
+   "iCalculateEffectMiniWave"
+  ]
+ },
+ {
+  "name": "gsStGateFrame",
+  "pal": 2157895776,
+  "abschnitt": 3,
+  "groesse": 340,
+  "element": 20,
+  "us_abstand": 95904,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "ObjectStGate_Task"
+  ]
+ },
+ {
+  "name": "tau32PlayerOpeningDemoVoiceFrames",
+  "pal": 2157897048,
+  "abschnitt": 3,
+  "groesse": 68,
+  "element": 4,
+  "us_abstand": 97176,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "PlayerOpeningDemoVoiceTask"
+  ]
+ },
+ {
+  "name": "tsTexSrc_Goal_txt",
+  "pal": 2157910704,
+  "abschnitt": 3,
+  "groesse": 544,
+  "element": 32,
+  "us_abstand": 110832,
+  "zugriffe_pal": 4,
+  "zugriffe_us": 4,
+  "funktionen": [
+   "GoalInformation_Task",
+   "LapCountDraw_Task"
+  ]
+ },
+ {
+  "name": "taf32CharaIdLocalPos",
+  "pal": 2157914352,
+  "abschnitt": 3,
+  "groesse": 340,
+  "element": 20,
+  "us_abstand": 114480,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "DrawCharaModel"
+  ]
+ },
+ {
+  "name": "tcoau8CharaImageTexNo",
+  "pal": 2157782616,
+  "abschnitt": 2,
+  "groesse": 17,
+  "element": 1,
+  "us_abstand": 75200,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "TM2D_CharaSelEntry"
+  ]
+ },
+ {
+  "name": "tcoau8CharaNameTexNo",
+  "pal": 2157782636,
+  "abschnitt": 2,
+  "groesse": 17,
+  "element": 1,
+  "us_abstand": 75220,
+  "zugriffe_pal": 4,
+  "zugriffe_us": 4,
+  "funktionen": [
+   "TM2D_CharaSelEntry",
+   "TM2D_Fix_Entry"
+  ]
+ },
+ {
+  "name": "@2649",
+  "pal": 2157939484,
+  "abschnitt": 3,
+  "groesse": 68,
+  "element": 4,
+  "us_abstand": 139428,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "ObjectBatteryLaunchGimmic_Task"
+  ]
+ },
+ {
+  "name": "su16CharFootMarkPointTbl",
+  "pal": 2157943352,
+  "abschnitt": 3,
+  "groesse": 204,
+  "element": 12,
+  "us_abstand": 143296,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "EffectFootMark_Task"
+  ]
+ },
+ {
+  "name": "sf32FootSize",
+  "pal": 2157943556,
+  "abschnitt": 3,
+  "groesse": 136,
+  "element": 8,
+  "us_abstand": 143500,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "EffectFootMark_Task"
+  ]
+ },
+ {
+  "name": "@3082",
+  "pal": 2157954600,
+  "abschnitt": 3,
+  "groesse": 68,
+  "element": 4,
+  "us_abstand": 154544,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "iFuncObject_St19Ufo"
+  ]
+ },
+ {
+  "name": "gcosPlayerSplashData",
+  "pal": 2157712324,
+  "abschnitt": 2,
+  "groesse": 272,
+  "element": 16,
+  "us_abstand": 4916,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "Action_SkillFly"
+  ]
+ },
+ {
+  "name": "tau8NameLength",
+  "pal": 2157800608,
+  "abschnitt": 3,
+  "groesse": 17,
+  "element": 1,
+  "us_abstand": 736,
+  "zugriffe_pal": 8,
+  "zugriffe_us": 8,
+  "funktionen": [
+   "Information_Task",
+   "Multi_Information_Task"
+  ]
+ },
+ {
+  "name": "gcoau32CharaColor",
+  "pal": 2157713144,
+  "abschnitt": 2,
+  "groesse": 68,
+  "element": 4,
+  "us_abstand": 5736,
+  "zugriffe_pal": 44,
+  "zugriffe_us": 44,
+  "funktionen": [
+   "Bonus_Task",
+   "CourseMap_Task",
+   "DrawPointWakuSvl2D",
+   "DrawRaceResultFrame",
+   "DrawScreenLineMulti",
+   "DrawTagRanking2DMulti",
+   "Information_Task",
+   "LevelCheck",
+   "Mission_Information_Task",
+   "Multi_Information_Task",
+   "Multi_Speed_Timer_Task",
+   "Path_Gimmick_Task",
+   "Rank_Task",
+   "Rot_Value_Task",
+   "SpeedTimerForTagTaskMain",
+   "Speed_Timer_Task",
+   "Speed_Timer_Twin_Task",
+   "StartTime_Task",
+   "iDrawAirChargeEffect",
+   "iDrawPlayerNo",
+   "iDrawStart",
+   "iMultiDrawPlayerNo"
+  ]
+ },
+ {
+  "name": "sTexSrc_All_03",
+  "pal": 2157800712,
+  "abschnitt": 3,
+  "groesse": 272,
+  "element": 16,
+  "us_abstand": 840,
+  "zugriffe_pal": 18,
+  "zugriffe_us": 18,
+  "funktionen": [
+   "DrawGoalFontParts",
+   "DrawGoalFontParts_2",
+   "Information_Task",
+   "Mission_Information_Task",
+   "Multi_Information_Task",
+   "iDrawGoalFont",
+   "iDrawGoalFont_7",
+   "iDrawGoalFont_9",
+   "iDrawStart"
+  ]
+ },
+ {
+  "name": "gsTexSrc_Game2D_00",
+  "pal": 2157802420,
+  "abschnitt": 3,
+  "groesse": 2720,
+  "element": 160,
+  "us_abstand": 2548,
+  "zugriffe_pal": 96,
+  "zugriffe_us": 96,
+  "funktionen": [
+   "AirCautionEffect_Task",
+   "AirFuelForTagMain",
+   "AirGauge_Task",
+   "Bonus_Task",
+   "CourseMap_Task",
+   "CtrAirCharge2D",
+   "DrawAirChage",
+   "DrawAirRelease",
+   "DrawAirWarning2D",
+   "DrawCountDown",
+   "DrawMultiPresentLap",
+   "DrawSpeedMeter2D",
+   "DrawSvlHP",
+   "DrawTimer",
+   "Multi_Speed_Timer_Task",
+   "Param_Task",
+   "Rank_Task",
+   "Rot_Value_Draw_Double",
+   "Rot_Value_Draw_Multi",
+   "Rot_Value_Draw_Single",
+   "SpeedTimerForTagTaskMain",
+   "Speed_Timer_Task",
+   "Speed_Timer_Twin_Task",
+   "StartTime_Task",
+   "iDrawAirChargeEffect"
+  ]
+ },
+ {
+  "name": "gcosCharaParamTable",
+  "pal": 2157722552,
+  "abschnitt": 2,
+  "groesse": 544,
+  "element": 32,
+  "us_abstand": 15144,
+  "zugriffe_pal": 52,
+  "zugriffe_us": 52,
+  "funktionen": [
+   "CharaSelect_Task",
+   "DrawParamStar_Task",
+   "GearGalleryMenu_Task",
+   "InitGame",
+   "InitPlayer",
+   "LoadArchiveBinaryInGame",
+   "Shop_Task",
+   "TM2D_CharaSelEntry",
+   "TM2D_Fix_Entry",
+   "TM2D_GearSel",
+   "iLoadModelData"
+  ]
+ },
+ {
+  "name": "gcosPlayerSkillOffsetData",
+  "pal": 2157730424,
+  "abschnitt": 2,
+  "groesse": 272,
+  "element": 16,
+  "us_abstand": 23016,
+  "zugriffe_pal": 16,
+  "zugriffe_us": 16,
+  "funktionen": [
+   "Action_InitSkillFly",
+   "Action_Path",
+   "Action_Path_LR_Move",
+   "Action_SkillFly",
+   "Action_SkillPower",
+   "Action_SkillSpeed",
+   "PlayerPathSearch",
+   "SetPlayerSkillPower"
+  ]
+ },
+ {
+  "name": "gas32DamageVoice",
+  "pal": 2157872200,
+  "abschnitt": 3,
+  "groesse": 68,
+  "element": 4,
+  "us_abstand": 72328,
+  "zugriffe_pal": 94,
+  "zugriffe_us": 94,
+  "funktionen": [
+   "Action_DamageAmyLv1",
+   "Action_DamageAmyLv2",
+   "Action_DamageAmyLv3",
+   "Action_DamageEggmanLv1",
+   "Action_DamageEggmanLv2",
+   "Action_DamageEggmanLv3",
+   "Action_DamageJetLv1",
+   "Action_DamageJetLv2",
+   "Action_DamageJetLv3",
+   "Action_DamageKnucklesLv1",
+   "Action_DamageKnucklesLv2",
+   "Action_DamageKnucklesLv3",
+   "Action_DamageSonicLv1",
+   "Action_DamageSonicLv2",
+   "Action_DamageSonicLv3",
+   "Action_DamageStormLv1",
+   "Action_DamageStormLv2",
+   "Action_DamageStormLv3",
+   "Action_DamageTailsLv1",
+   "Action_DamageTailsLv2",
+   "Action_DamageTailsLv3",
+   "Action_DamageWaveLv1",
+   "Action_DamageWaveLv2",
+   "Action_DamageWaveLv3",
+   "SpecificActionDamageLv1",
+   "SpecificActionDamageLv2",
+   "SpecificActionDamageLv3"
+  ]
+ },
+ {
+  "name": "gas32TrickJampVoice",
+  "pal": 2157872268,
+  "abschnitt": 3,
+  "groesse": 68,
+  "element": 4,
+  "us_abstand": 72396,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "Action_TrickFlip"
+  ]
+ },
+ {
+  "name": "gas32AfterTrickSe",
+  "pal": 2157872336,
+  "abschnitt": 3,
+  "groesse": 136,
+  "element": 8,
+  "us_abstand": 72464,
+  "zugriffe_pal": 4,
+  "zugriffe_us": 4,
+  "funktionen": [
+   "GetDirectTrickBonus"
+  ]
+ },
+ {
+  "name": "gac8AdxName_Jingle",
+  "pal": 2157873824,
+  "abschnitt": 3,
+  "groesse": 68,
+  "element": 4,
+  "us_abstand": 73952,
+  "zugriffe_pal": 34,
+  "zugriffe_us": 34,
+  "funktionen": [
+   "AdxPlay_Jingle",
+   "CheckSt06Launch",
+   "LevelCheck",
+   "ObjectGuardian_Move",
+   "PlayerLandColiReAction_Through",
+   "iCheckPlayerHit"
+  ]
+ },
+ {
+  "name": "gasSfFileData_EvChara",
+  "pal": 2157874144,
+  "abschnitt": 3,
+  "groesse": 476,
+  "element": 28,
+  "us_abstand": 74272,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "SfLocdEventSe"
+  ]
+ },
+ {
+  "name": "gasSfFileData_EvChara_E",
+  "pal": 2157874620,
+  "abschnitt": 3,
+  "groesse": 476,
+  "element": 28,
+  "us_abstand": 74748,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "SfLocdEventSe"
+  ]
+ },
+ {
+  "name": "gas8PlayerVoiceNo",
+  "pal": 2157875328,
+  "abschnitt": 3,
+  "groesse": 153,
+  "element": 9,
+  "us_abstand": 75456,
+  "zugriffe_pal": 170,
+  "zugriffe_us": 170,
+  "funktionen": [
+   "Action_AttackAmyLv1",
+   "Action_AttackAmyLv2",
+   "Action_AttackAmyLv3",
+   "Action_AttackCommonLv1",
+   "Action_AttackCommonLv2",
+   "Action_AttackCommonLv3",
+   "Action_AttackEggmanLv1",
+   "Action_AttackEggmanLv2",
+   "Action_AttackEggmanLv3",
+   "Action_AttackJetLv1",
+   "Action_AttackJetLv2",
+   "Action_AttackJetLv3",
+   "Action_AttackKnucklesLv1",
+   "Action_AttackKnucklesLv2",
+   "Action_AttackKnucklesLv3",
+   "Action_AttackSonicLv1",
+   "Action_AttackSonicLv3",
+   "Action_AttackStormLv1",
+   "Action_AttackStormLv2",
+   "Action_AttackStormLv3",
+   "Action_AttackTailsLv1",
+   "Action_AttackTailsLv3",
+   "Action_AttackWaveLv1",
+   "Action_AttackWaveLv2",
+   "Action_AttackWaveLv3",
+   "Action_DamageAmyLv1",
+   "Action_DamageAmyLv3",
+   "Action_DamageCommonLv1",
+   "Action_DamageCommonLv2",
+   "Action_DamageCommonLv3",
+   "Action_DamageEggmanLv1",
+   "Action_DamageEggmanLv2",
+   "Action_DamageEggmanLv3",
+   "Action_DamageJetLv1",
+   "Action_DamageJetLv2",
+   "Action_DamageJetLv3",
+   "Action_DamageKnucklesLv1",
+   "Action_DamageKnucklesLv2",
+   "Action_DamageKnucklesLv3",
+   "Action_DamageSonicLv1",
+   "Action_DamageSonicLv3",
+   "Action_DamageStormLv1",
+   "Action_DamageStormLv2",
+   "Action_DamageStormLv3",
+   "Action_DamageTailsLv1",
+   "Action_DamageTailsLv2",
+   "Action_DamageTailsLv3",
+   "Action_DamageWaveLv1",
+   "Action_DamageWaveLv2",
+   "Action_DamageWaveLv3",
+   "AdxPlay_PlayerVoice",
+   "LandColliReaction_Goal",
+   "PlayerCtrl_JumpAndTrick",
+   "PlayerOpeningDemoVoiceTask",
+   "SpecificActionAttackLv1",
+   "SpecificActionAttackLv2",
+   "SpecificActionAttackLv3",
+   "SpecificActionDamage",
+   "SpecificActionDamageLv1",
+   "SpecificActionDamageLv2",
+   "SpecificActionDamageLv3"
+  ]
+ },
+ {
+  "name": "copau8ExclusiveMotion",
+  "pal": 2157903936,
+  "abschnitt": 3,
+  "groesse": 340,
+  "element": 20,
+  "us_abstand": 104064,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "iGetSet_UnionPlayerDataInGame"
+  ]
+ },
+ {
+  "name": "gcof32LapTimeProb",
+  "pal": 2157765224,
+  "abschnitt": 2,
+  "groesse": 136,
+  "element": 8,
+  "us_abstand": 57816,
+  "zugriffe_pal": 6,
+  "zugriffe_us": 6,
+  "funktionen": [
+   "ChackStartGoal",
+   "GetRemainderTime",
+   "SetExpGoalTime"
+  ]
+ },
+ {
+  "name": "gcof32WGLapTimeProb",
+  "pal": 2157765360,
+  "abschnitt": 2,
+  "groesse": 136,
+  "element": 8,
+  "us_abstand": 57952,
+  "zugriffe_pal": 6,
+  "zugriffe_us": 6,
+  "funktionen": [
+   "ChackStartGoal",
+   "GetRemainderTime",
+   "SetExpGoalTime"
+  ]
+ },
+ {
+  "name": "gtsTexSrc_Icon",
+  "pal": 2157909944,
+  "abschnitt": 3,
+  "groesse": 272,
+  "element": 16,
+  "us_abstand": 110072,
+  "zugriffe_pal": 4,
+  "zugriffe_us": 4,
+  "funktionen": [
+   "DrawRaceResultItem",
+   "InitTagStay2D"
+  ]
+ },
+ {
+  "name": "pasTrickName_Chara",
+  "pal": 2157953944,
+  "abschnitt": 3,
+  "groesse": 68,
+  "element": 4,
+  "us_abstand": 153888,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "GetTrickName"
+  ]
+ },
+ {
+  "name": "as8TrickNameNum_Chara",
+  "pal": 2157954012,
+  "abschnitt": 3,
+  "groesse": 68,
+  "element": 4,
+  "us_abstand": 153956,
+  "zugriffe_pal": 2,
+  "zugriffe_us": 2,
+  "funktionen": [
+   "GetTrickName"
+  ]
+ }
+]
