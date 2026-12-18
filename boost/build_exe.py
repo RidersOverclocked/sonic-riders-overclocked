@@ -131,7 +131,9 @@ def main_mac():
         info = plistlib.load(f)
     info.update(CFBundleShortVersionString=VERSION, CFBundleVersion=VERSION, CFBundleDisplayName="BOOST",
                 NSHumanReadableCopyright="MIT License", LSMinimumSystemVersion=info.get("LSMinimumSystemVersion", "11.0"),
-                NSAppleEventsUsageDescription="BOOST zeigt Datei-Auswahl und Meldungen über AppleScript an.")
+                NSAppleEventsUsageDescription="BOOST zeigt Datei-Auswahl und Meldungen über AppleScript an.",
+                LSUIElement=True)   # no Dock icon: BOOST has no own window loop (it would bounce / "not responding"),
+                                    # the browser window is its face; closing it ends BOOST
     with open(plist, "wb") as f:
         plistlib.dump(info, f)
     subprocess.run(["codesign", "--force", "--deep", "--sign", "-", app], check=False)   # plist changed: sign again (ad hoc)
