@@ -124,6 +124,15 @@ ROBO_RADIUS = 0x40600000                # 3.5f
 # Dimension, VAR_VARIANT 0) unchanged; tracks without a type-12 zone never set +0x94.
 FARB_SITE = 0x8090D80C
 CMPLWI_R3_0 = 0x28030000
+# Map node toggles of DrawMap08_16 (17.12., Strecken-Karte, live in Dolphin): SEGA Carnival's draw task switches fixed
+# nodes of the divided map (gpsObject_DivMap): set A chunk 7 nodes 1<->2 + chunks 3/4 nodes 2<->3, set B chunks 3/6/10
+# nodes 1<->2. Our chunks are root + one node per area -> chunk 7 (area G) vanished on Data Highway 7-3 (region 7 uses
+# DrawMap08_16 via MAP_REGION_SWAP) and SEGA Legends 8-3, and nodes 2/3 lay behind the node array (foreign memory).
+# On variants the cave skips the whole toggle block (site cmplwi r0,0 -> continue at the join point +0x1A4).
+DIVMAP_SITE = 0x8090F514                 # cmplwi r0, 0 in DrawMap08_16 (static, module at 0x80800000)
+DIVMAP_JOIN = 0x8090F6B8                 # lbz r3, 0x14(r31): first instruction after both toggle sets
+CMPLWI_R0_0 = 0x28000000
+DIVMAP_CODE = MOD_SECTION + 0x3E40       # up to ROBO_CODE (16 words)
 FARB_CODE = MOD_SECTION + 0x3EE0        # 7 words, up to KILL_CODE
 KILL_TABLE = MOD_SECTION + 0x3F80       # 24 floats: (stage - 1) * 3 + (variant - 1), up to +0x3FE0
 # crowd ambience (16.12.): the race start plays SNDF_SeqIdPlay(0x3C) for stage 5 (Sand Ruins colosseum) and 13;
@@ -1931,6 +1940,8 @@ def build_patches(music_slots=None, variant_stages=(1,), sections=None, rides=No
     rel["robokugel"] = [(ROBO_SITE, STW_R3_24_R29, ROBO_CODE, "replace")]
     dol["farbwechsel"] = [(FARB_CODE, _farb_code(), None)]
     rel["farbwechsel"] = [(FARB_SITE, CMPLWI_R3_0, FARB_CODE, "replace")]
+    dol["divmap08"] = [(DIVMAP_CODE, _divmap_code(), None)]
+    rel["divmap08"] = [(DIVMAP_SITE, CMPLWI_R0_0, DIVMAP_CODE, "replace")]
     if kurstexte and (kurstexte[0] or leistung):        # course menu texts: ({slot index: text}, font folder, languages)
         kcode, kent = _kurstext_code()
         dol["kurstext"] = [(KT_CODE, kcode, None)] + _kurstext_data(*kurstexte)
@@ -1963,6 +1974,18 @@ def _robo_code():
     words = a.words()
     if ROBO_CODE + 4 * len(words) > FARB_CODE:
         raise ValueError("robot sphere code too big")
+    return words
+
+
+def _divmap_code():
+    """DrawMap08_16: variants skip the SEGA-Carnival node toggles (17.12.); originals run them unchanged"""
+    a = Asm(DIVMAP_CODE)
+    a(lis(12, ha(VAR_VARIANT)), lwz(12, lo(VAR_VARIANT), 12), cmpwi(12, 0)).br(beq, "orig")
+    a(mflr(12), addi(12, 12, DIVMAP_JOIN - (DIVMAP_SITE + 4)), mtlr(12), blr())   # return to the join point
+    a.label("orig")(CMPLWI_R0_0, blr())                 # the original compare, cr0 for the bne after the site
+    words = a.words()
+    if DIVMAP_CODE + 4 * len(words) > ROBO_CODE:
+        raise ValueError("divmap code too big")
     return words
 
 

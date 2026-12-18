@@ -1571,6 +1571,14 @@ Cause of "lifting off / hitting invisible walls at the same places every lap" (v
 
 **Characters in the release (Dec 16 evening):** the character tool lives in tools/figuren/ (own code and three number tables: addresses, offsets, checksums; no PAL files needed any more) and goes into the package and the exe that way. The build loads it from there, otherwise from the old working location. Without figuren/plaetze.json it builds the standard assignment from the code (slots 17–29). Source games: US Riders (required), Sonic Riders Future = “base Future” (11 characters), Mario Kart: Double Dash!! for Mario (new field rom_dd, “Mario source: Double Dash”; “Choose ROM” detects GM4xxx, and reading it under “More games” sets it when none is set yet). If a game is missing, only its characters drop out; the tab marks them with ⚠. In a fresh project BOOST computes the character previews as the job “Figuren-Vorschau berechnen” the first time the tab opens (figuren_bau --katalog → figuren/katalog.json, images in figuren/_gebaut/, never hand them on); button “Compute previews again” (POST /api/figuren_katalog), e.g. after choosing Future or Double Dash. The type shown is the one the build uses: Super, else a type set by hand (field typ_fest), else Future's type, else the type of the stats donor. Switch off: OC_FIGUREN=0 or "aus": true in figuren/plaetze.json.
 
+## Fly rings without auto correction (17 Dec, night)
+
+User: "What you build should land in the game exactly like that."
+- The export no longer changes rings. `flugkorrektur.ringe_korrigieren` is not called any more; the invisible auto chains (`flugringe_auto`) and `tools/flugkorrektur_zurueck.py` are removed. What the editor shows goes into the game. Only `RING_PAR_MIN` (ring strength) and `objekte_auf_boden` remain.
+- The rings of all release tracks were written back once as the old export put them into the game (`fest`/`fest_dreh`). The built ISO is SHA1-identical to the state before.
+- New route field `flugwege`: the corridor openings along fly chains (collision and AI) as they were computed before. Without the field the export derives them from the rings. If you move rings of a track that has `flugwege`, delete the field so the corridor follows.
+- `tools/flugkorrektur.py` stays as a check tool (`streckenpruefung.py --ringe`). The sections above about the ring correction in the export and the write-back are outdated.
+
 ## 11. Music system
 
 Stage music is started in `InitGame` with `ADXT_StartFname(handle, name)` (DOL `0x8009A564`). The calls are REL relocations and can be redirected:

@@ -338,8 +338,7 @@ def ringketten(route, mit_auto=True):
     sc = float(route.get("scale", 7))
     corr = es.Corridor(route, sc)
     objs = [o for o in route.get("objects", []) if o.get("type") == es.DASHRING]
-    if mit_auto:
-        objs += es.flugringe_auto(route, corr)
+    # 17.12.: the exporter no longer adds automatic ring chains (flugringe_auto removed), mit_auto has no effect
     ketten, cur = [], []
     for o in objs:
         q = o["pos"]

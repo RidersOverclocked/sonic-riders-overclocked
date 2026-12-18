@@ -3573,104 +3573,19 @@ FLUG_GERADE = 15.0           # landing: course turns less than this (deg) over t
 RING_PAR = [170.0, 0.8, 0.0]
 
 
-def flugringe_auto(route, corr):
-    """-> dash ring objects (Riders units) for every fly ramp (route.ramps fly / type FLY) without a ring chain
-    in reach. Start rings straight ahead like the build scripts (sunset_extras.FLY_START_RINGS), then a curve
-    that turns into the course direction and ends over the course line before the next bend; heights fall
-    slowly at first and steeper later (y = h0 - FLUG_FALL*k - c*k^2). route.json is not changed."""
-    import numpy as np
-    sc = float(route.get("scale", 7))
-    rings = [np.array(o["pos"], float) for o in route.get("objects", []) if o.get("type") == DASHRING]
-    P = np.array(corr.p, float)
-    n = len(P)
-    cum = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, [0, 2]], axis=0), axis=1))]
-    out = []
-    try:
-        import sunset_extras
-        start = sunset_extras.fly_start_rings()[:2]
-    except Exception:
-        start = ((29.0, 11.5), (46.0, 14.0))
-
-    def richtung(i):
-        a, b = P[max(0, i - 1)], P[min(n - 1, i + 1)]
-        t = (b - a)[[0, 2]]
-        return t / (np.linalg.norm(t) or 1.0)
-    for rp in route.get("ramps") or []:
-        if not (rp.get("fly") or rp.get("type") == "FLY"):
-            continue
-        p = np.array(rp["p"], float) / sc
-        h = math.radians(rp.get("heading", 0.0))
-        f = np.array([math.sin(h), math.cos(h)])
-        nah = False
-        for q in rings:
-            d = (q - p)[[0, 2]]
-            l = float(np.linalg.norm(d))
-            if l < FLUG_SUCHE and (l < 10 or float(d @ f) / l > math.cos(math.radians(50))):
-                nah = True
-                break
-        if nah:
-            continue
-        top = p[1] + float(rp.get("height", 6.0)) + float(rp.get("lift", 0.4))
-        kette = [np.array([p[0] + f[0] * a, top + hh - float(rp.get("height", 6.0)), p[2] + f[1] * a]) for a, hh in start]
-        A = kette[-1]
-        i0 = int(np.argmin(((P[:, [0, 2]] - A[[0, 2]]) ** 2).sum(1)))
-        # landing point: course line far enough on, where the course runs straight for 60 units
-        land = None
-        for j in range(i0 + 1, i0 + n):
-            jj = j % n
-            weg = (cum[jj] - cum[i0]) % (cum[-1] or 1)
-            if weg < 3 * FLUG_ABSTAND:
-                continue
-            if weg > 9 * FLUG_ABSTAND:
-                break
-            k = jj
-            while (cum[k % n] - cum[jj]) % (cum[-1] or 1) < 60 and k < jj + n:
-                k += 1
-            w = math.degrees(math.acos(max(-1.0, min(1.0, float(richtung(jj) @ richtung(k % n))))))
-            if w < FLUG_GERADE:
-                land = jj
-                break
-        if land is None:
-            land = (i0 + int(np.searchsorted(cum[i0:] - cum[i0], 4 * FLUG_ABSTAND))) % n
-        L = P[land]
-        tL = richtung(land)
-        a2, b2 = A[[0, 2]], L[[0, 2]]
-        k_ = float(np.linalg.norm(b2 - a2)) / 3
-        c1, c2 = a2 + f * k_, b2 - tL * k_
-        T = np.linspace(0, 1, 200)
-        B = ((1 - T) ** 3)[:, None] * a2 + (3 * (1 - T) ** 2 * T)[:, None] * c1 + (3 * (1 - T) * T ** 2)[:, None] * c2 + (T ** 3)[:, None] * b2
-        sl = np.r_[0, np.cumsum(np.linalg.norm(np.diff(B, axis=0), axis=1))]
-        m = max(2, int(round(sl[-1] / FLUG_ABSTAND)))
-        ys_end = L[1] + FLUG_UEBER
-        # fall: linear part FLUG_FALL per ring plus a quadratic part that ends at ys_end (never rising)
-        quad = (A[1] - FLUG_FALL * m - ys_end) / (m * m)
-        for k in range(1, m + 1):
-            s_ = sl[-1] * k / m
-            xz = B[int(np.searchsorted(sl, s_).clip(0, len(B) - 1))]
-            y = A[1] - FLUG_FALL * k - max(0.0, quad) * k * k
-            jn = int(np.argmin(((P[:, [0, 2]] - xz) ** 2).sum(1)))
-            y = max(y, P[jn][1] + FLUG_UEBER)
-            kette.append(np.array([xz[0], y, xz[1]]))
-        frei = len(start)                                # free chain never rises: each ring >= the ones after it
-        for k in range(len(kette) - 2, frei - 1, -1):
-            kette[k][1] = max(kette[k][1], kette[k + 1][1])
-        for k, q in enumerate(kette):
-            nxt = kette[k + 1] - q if k < len(kette) - 1 else q - kette[k - 1]
-            if k == len(kette) - 1:
-                nxt = np.array([tL[0], nxt[1] / (np.linalg.norm(nxt[[0, 2]]) or 1.0), tL[1]])
-            pitch = -math.degrees(math.atan2(nxt[1], math.hypot(nxt[0], nxt[2])))
-            out.append({"type": DASHRING, "pos": [round(float(v), 3) for v in q],
-                        "yaw": round(math.degrees(math.atan2(nxt[0], nxt[2])), 1), "pitch": round(pitch, 1),
-                        "par": list(RING_PAR), "auto_flug": rp.get("id", True)})
-        print("Flugringe erzeugt: Rampe %s, %d Ringe, Landung über Kurspunkt %d" % (rp.get("id", "?"), len(kette), land))
-    return out
-
-
 def fly_paths(route, corr, gap=75.0):
     """flight paths of the ring chains (dash rings 0x848, route objects in Riders units) as shortcut
     lines: the corridor walls open along them. The fly shortcuts only stored start and goal, the rings
     swing out to the side - riders hit the invisible wall there (user 2026-12-03, Oasis Ruins / Mystic
-    Jungle: "da ich aus dem Streckenrand herausfliegen würde")"""
+    Jungle: "da ich aus dem Streckenrand herausfliegen würde")
+    17.12. night: route "flugwege" (written back with the rings, ringe_fest.py) = the corridors as the export made
+    them before the ring correction was removed - kept as stored so the game files stay byte-identical"""
+    if route.get("flugwege") is not None:
+        out = [{"type": "fly", "pts": [list(map(float, q)) for q in f["pts"]], "half_width": f.get("half_width", 18)}
+               for f in route["flugwege"]]
+        if out:
+            print(f"fly paths: {len(out)} ring chains open the corridor walls ({sum(len(o['pts']) for o in out)} points)")
+        return out
     rings = [o["pos"] for o in route.get("objects", []) if o.get("type") == DASHRING]
     chains, cur = [], []
     for q in rings:
@@ -3870,7 +3785,6 @@ def export(with_model=True, src=None, base=None, out=None, loop=False):
     sc = route.get("scale", 7)
     corr = Corridor(route, sc)
     corr.loop = loop                             # _free_edges: lap end instead of the start run-up
-    route["objects"] = list(route.get("objects", [])) + flugringe_auto(route, corr)
     if os.environ.get("OC_WELTENTEILE_AUS"):         # 16.12. test only (Oasis holes: missing part or culling?)
         areas = weltenteile.Areas(corr, dict(route, weltenteile=dict(route.get("weltenteile") or {}, aus=True)), sc, loop=loop)
     else:
@@ -3946,19 +3860,12 @@ def export(with_model=True, src=None, base=None, out=None, loop=False):
     meshes = meshes + narrow_bands(meshes, corr)
     coll = collision.write(meshes)
     dump_collision(meshes, sc)
-    # A3 (15.12.): dash ring chains by the original rules (tools/flugkorrektur.py); the route chains are written back
-    # beforehand by tools/flugkorrektur_zurueck.py (then nothing changes here), the auto chains only live here
-    if not os.environ.get("OC_RINGE_AUS"):
-        import flugkorrektur
-        _objs, _log, _pr = flugkorrektur.ringe_korrigieren(route, flugkorrektur.kollision_aus_meshes(
-            meshes, optik=[[[v / sc for v in pt] for pt in t] for t in tris]))     # all visual, also "no collision" (Dino tunnel roof)
-        if _log or any(e.get("fest") for e in _pr):   # 15.12.: fixed chains only get their rotations (nothing moved)
-            route["objects"] = _objs
-            print("Ringketten korrigiert: %d Ringe in %d Ketten (%d aus Auto-Ketten)" % (
-                len(_log), len({e["kette"] for e in _log}), sum(1 for e in _log if e["auto"])))
-        for e in _pr:
-            if e["nachher"]["fehler"]:
-                print("  Kette %d: Regeln offen %s" % (e["kette"], e["nachher"]["fehler"]))
+    # 17.12. night (user: "Wenn man eine Sache baut, soll die auch exakt so im Spiel landen."): the automatic ring
+    # correction (flugkorrektur.ringe_korrigieren) and the automatic ring chains for fly ramps (flugringe_auto) are
+    # gone - the export takes the rings of route.json as they are. The rings the old export made for the release
+    # tracks were written back once (route objects "fest"/"fest_dreh", corridors in route "flugwege").
+    import flugkorrektur
+    if True:
         # ring par at least like the originals (par1 0.8 was never hit in Dolphin, 1.0 is; route.json keeps its par)
         for o in route["objects"]:
             if o.get("type") == DASHRING:

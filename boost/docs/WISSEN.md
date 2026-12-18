@@ -1725,6 +1725,14 @@ Nur Tails und Wave nehmen die zweite Kette (3–4 Durchfahrten). Ohne Kette in d
 
 **Figuren im Release (16.12. abends):** Das Figuren-Werkzeug liegt in tools/figuren/ (eigener Code und drei Zahlentabellen: Adressen, Abstände, Prüfsummen; keine PAL-Dateien mehr nötig) und kommt so in Paket und exe. Der Bau lädt es von dort, sonst vom alten Arbeitsort. Ohne figuren/plaetze.json baut er die Standardbelegung aus dem Code (Plätze 17–29). Quellspiele: US-Riders (Pflicht), Sonic Riders Future = „Basis Future“ (11 Figuren), Mario Kart: Double Dash!! für Mario (neues Feld rom_dd, „Quelle Mario: Double Dash“; „ROM wählen“ erkennt GM4xxx, und das Einlesen unter „Weitere Spiele“ trägt es ein, wenn noch keins gesetzt ist). Fehlt ein Spiel, fallen nur dessen Figuren weg; der Reiter zeigt sie mit ⚠. Im frischen Projekt berechnet BOOST beim ersten Öffnen des Reiters die Figuren-Vorschau als Auftrag „Figuren-Vorschau berechnen“ (figuren_bau --katalog → figuren/katalog.json, Bilder in figuren/_gebaut/, nie weitergeben); Knopf „Vorschau neu berechnen“ (POST /api/figuren_katalog), z. B. nachdem Future oder Double Dash gewählt wurde. Der Typ im Reiter ist der, den der Bau nimmt: Super, sonst ein selbst gesetzter Typ (Feld typ_fest), sonst der Future-Typ, sonst der Typ der Werte-Figur. Abschalten: OC_FIGUREN=0 oder "aus": true in figuren/plaetze.json.
 
+## Fly-Ringe ohne Autokorrektur (17.12. Nacht)
+
+Nutzer: „Wenn man eine Sache baut, soll die auch exakt so im Spiel landen.“
+- Der Export verändert Ringe nicht mehr. `flugkorrektur.ringe_korrigieren` wird nicht mehr aufgerufen, die unsichtbaren Auto-Ketten (`flugringe_auto`) und `tools/flugkorrektur_zurueck.py` sind entfernt. Was im Editor steht, kommt ins Spiel. Es bleiben nur `RING_PAR_MIN` (Ring-Stärke) und `objekte_auf_boden`.
+- Die Ringe aller Release-Strecken wurden einmal so zurückgeschrieben, wie der alte Export sie ins Spiel gab (`fest`/`fest_dreh`). Die gebaute ISO ist danach SHA1-gleich mit dem Stand davor.
+- Neues Route-Feld `flugwege`: die Korridor-Öffnungen entlang der Fly-Ketten (Kollision und KI), wie sie vorher berechnet wurden. Fehlt das Feld, rechnet der Export sie aus den Ringen. Wer Ringe einer Strecke mit `flugwege` verschiebt, löscht das Feld, damit der Korridor mitwandert.
+- `tools/flugkorrektur.py` bleibt als Prüfwerkzeug (`streckenpruefung.py --ringe`). Die Abschnitte oben zur Ringkorrektur im Export und zum Rückschreiben sind damit überholt.
+
 ## 11. Musiksystem
 
 Die Stage-Musik startet in `InitGame` über `ADXT_StartFname(handle, name)` (DOL `0x8009A564`). Die Aufrufe sind REL-Relocations und lassen sich umleiten:

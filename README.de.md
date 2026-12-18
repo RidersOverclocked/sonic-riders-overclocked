@@ -9,7 +9,9 @@ in Dolphin testest und am Ende eine spielbare ISO erzeugst. Es arbeitet ausschli
 Kopie** des Spiels – dieses Repository enthält keine Spieldaten.
 
 > **Stand:** erste öffentliche Fassung – pünktlich zu Weihnachten. Fehler bitte über *Issues* melden (Vorlagen:
-> Strecke, BOOST, Musik, Frage). **Fragen und Fehlermeldungen beantworten wir nach dem 23. Dezember.**
+> Strecke, BOOST, Musik, Frage). **Fragen und Fehlermeldungen beantworten wir nach dem 26. Dezember.**
+
+**Videos:** [Trailer](https://youtu.be/hQb_WCRcSJo) · [Einrichtung – von der eigenen Disc zur spielbaren ISO](https://youtu.be/0cnhtVkjNEY) (englisch)
 
 ## Was BOOST kann
 
@@ -38,8 +40,10 @@ Kopie** des Spiels – dieses Repository enthält keine Spieldaten.
 Ausführlich: **[GETTING-STARTED.de.md](GETTING-STARTED.de.md)**.
 
 1. `BOOST.exe` aus den *Releases* laden (eine Datei, in einem leeren lokalen Ordner starten – nicht in OneDrive) **oder** mit Python 3.12+ (`numpy`, `Pillow`) `python boost/boost.py` starten.
+   SHA-256 von `BOOST.exe` v1.0.0: `eb0fc229cd5f91165cf9aa4f4543b90beaa0fec64fd27e2db43c82ba6158fcdc`
 2. „ROM wählen …“ → deine Sonic-Riders-US-ISO → „US-ROM umwandeln“.
-3. „+ Neue Strecke …“ oder eine `.boost`-Bauanleitung ins Fenster ziehen.
+3. „+ Neue Strecke …“ oder eine `.boost`-Bauanleitung ins Fenster ziehen. Die 16 Strecken von v1.0.0: `BOOST-recipes-v1.0.0.zip` unter *Releases*
+   (16 Bauanleitungen + `Musikbelegung.json`).
 4. Im Editor gestalten → „⚡ Schnellwechsel“ → „▶ Dolphin“.
 5. Zufrieden? „US-ISO bauen“.
 
@@ -79,8 +83,20 @@ BOOST zeigt dir beim Laden einer Bauanleitung auch, welche Spiele sie braucht.
   bleibt das Original.
 - **16 Strecken sind dabei:** Platz 3 jeder Region hat 8 ganz neue Strecken, Platz 4 hat 8 Strecken, die aus
   anderen Spielen übernommen werden, die du selbst besitzt. (siehe *Strecken in v1.0.0*). **Platz 5 ist frei für deine eigenen Strecken.**
-- **Auf einem echten GameCube kann Oasis Ruins stellenweise noch langsamer laufen** – daran arbeiten wir. Alle anderen Strecken laufen flüssig.
 - **Eigene Strecken: lieber sparsam mit Kulisse, Modellen und Objekten.** Je mehr gleichzeitig im Bild ist, desto eher ruckelt es auf einem echten GameCube. Der Strecken-Editor warnt dich dabei selbst – Details in [GETTING-STARTED.de.md](GETTING-STARTED.de.md).
+
+## Bekannte Fehler (alle behoben in v1.0.1)
+
+Ein paar Ecken sind in 1.0 noch nicht ganz rund – sorry dafür! Sie stehen schon auf der Liste fürs nächste Update:
+
+- **Sunset Heights:** Auf die Power-Abkürzung kommst du nur mit einem Sprung, und weiter hinten kannst du durch den Boden fallen.
+- **Moonlit Canyon:** Die Power-Abkürzung ist in 1.0 geschlossen.
+- **Toxic Factory:** Der letzte Dash-Ring der ersten Flugkette schickt dich direkt gegen eine Wand.
+- **Oasis Ruins:** Einige Wand- und Deckenteile fehlen optisch, im Tunnel ploppt etwas auf,
+  und auf einem echten GameCube kann die Strecke leicht ruckeln.
+- **Hyrule Field:** An der Klippenkante liegt noch ein übrig gebliebenes Bodenstück.
+- **Data Highway:** Fahrer können an beiden Boxenstopp-Paaren hängen bleiben.
+- **SEGA Legends:** Es wird keine Rundenzeit angezeigt – die Strecke führt von A nach B statt im Kreis.
 
 ## Geplant für Updates
 

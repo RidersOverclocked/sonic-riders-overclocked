@@ -1,0 +1,1101 @@
+{
+ "format": "boost-musikbelegung",
+ "version": 1,
+ "erstellt": "2026-12-14 14:33:37",
+ "plaetze": {
+  "01X": [
+   {
+    "richtung": "R",
+    "art": "spiel",
+    "name": "Metal Harbor",
+    "spiel": {
+     "id": "GSNP8P",
+     "datei": "m_harb1.adx",
+     "groesse": 2371584
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 65.824,
+     "loopAt": 1.796,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "L",
+    "art": "spiel",
+    "name": "Power Plant",
+    "spiel": {
+     "id": "G9SP8P",
+     "datei": "SNG_STG04.adx",
+     "groesse": 4448256
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 120.9746,
+     "loopAt": 2.533,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "D",
+    "art": "spiel",
+    "name": "Grand Metropolis",
+    "spiel": {
+     "id": "G9SP8P",
+     "datei": "SNG_STG03.adx",
+     "groesse": 7643136
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 210.5849,
+     "loopAt": 34.481,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "U",
+    "art": "spiel",
+    "name": "Rail Canyon",
+    "spiel": {
+     "id": "G9SP8P",
+     "datei": "SNG_STG07.adx",
+     "groesse": 5535744
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 152.0893,
+     "loopAt": 5.507,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   }
+  ],
+  "02X": [
+   {
+    "richtung": "L",
+    "art": "spiel",
+    "name": "Aquatic Mine",
+    "spiel": {
+     "id": "GSNP8P",
+     "datei": "a_mine.adx",
+     "groesse": 4743168
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 131.5708,
+     "loopAt": 24.891,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "A",
+    "art": "spiel",
+    "name": "Frog Forest",
+    "spiel": {
+     "id": "G9SP8P",
+     "datei": "SNG_STG09.adx",
+     "groesse": 4222976
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 115.7411,
+     "loopAt": 4.63,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   }
+  ],
+  "02Y": [
+   {
+    "richtung": "R",
+    "art": "spiel",
+    "name": "Circuit",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_CIRCUIT_0.x.32.c4.ast",
+     "groesse": 9748512
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 76.0389,
+     "loopAt": 1.6674,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "L",
+    "art": "spiel",
+    "name": "Baby Park",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_BABY_0.x.32.c4.ast",
+     "groesse": 13193600
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 102.9108,
+     "loopAt": 2.8246,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "D",
+    "art": "spiel",
+    "name": "Stadium",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_STADIUM_0.x.32.c4.ast",
+     "groesse": 9078816
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 70.8152,
+     "loopAt": 1.4852,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "U",
+    "art": "spiel",
+    "name": "Beach",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_BEACH_0.x.32.c4.ast",
+     "groesse": 9153440
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 71.3972,
+     "loopAt": 9.9569,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "A",
+    "art": "spiel",
+    "name": "Highway",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_HIWAY_0.x.32.c4.ast",
+     "groesse": 9281344
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 72.395,
+     "loopAt": 1.9937,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   }
+  ],
+  "03X": [
+   {
+    "richtung": "R",
+    "art": "spiel",
+    "name": "Grand Metropolis",
+    "spiel": {
+     "id": "G9SP8P",
+     "datei": "SNG_STG03.adx",
+     "groesse": 7643136
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 210.5849,
+     "loopAt": 34.481,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "L",
+    "art": "spiel",
+    "name": "Final Fortress",
+    "spiel": {
+     "id": "G9SP8P",
+     "datei": "SNG_STG14.adx",
+     "groesse": 3313664
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 90.209,
+     "loopAt": 0.209,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "D",
+    "art": "spiel",
+    "name": "Egg Albatross",
+    "spiel": {
+     "id": "G9SP8P",
+     "datei": "SNG_STG23.adx",
+     "groesse": 3332096
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 90.6525,
+     "loopAt": 17.609,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "U",
+    "art": "spiel",
+    "name": "Bingo Highway",
+    "spiel": {
+     "id": "G9SP8P",
+     "datei": "SNG_STG06.adx",
+     "groesse": 4411392
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 120.9322,
+     "loopAt": 13.603,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "A",
+    "art": "spiel",
+    "name": "Power Plant",
+    "spiel": {
+     "id": "G9SP8P",
+     "datei": "SNG_STG04.adx",
+     "groesse": 4448256
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 120.9746,
+     "loopAt": 2.533,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   }
+  ],
+  "03Y": [
+   {
+    "richtung": "R",
+    "art": "spiel",
+    "name": "Circuit",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_CIRCUIT_0.x.32.c4.ast",
+     "groesse": 9748512
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 76.0389,
+     "loopAt": 1.6674,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "L",
+    "art": "spiel",
+    "name": "Highway",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_HIWAY_0.x.32.c4.ast",
+     "groesse": 9281344
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 72.395,
+     "loopAt": 1.9937,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "D",
+    "art": "spiel",
+    "name": "Jungle",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_JUNGLE_0.x.32.c4.ast",
+     "groesse": 9206272
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 71.8095,
+     "loopAt": 15.7549,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "U",
+    "art": "spiel",
+    "name": "Baby Park",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_BABY_0.x.32.c4.ast",
+     "groesse": 13193600
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 102.9108,
+     "loopAt": 2.8246,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "A",
+    "art": "spiel",
+    "name": "Stadium",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_STADIUM_0.x.32.c4.ast",
+     "groesse": 9078816
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 70.8152,
+     "loopAt": 1.4852,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   }
+  ],
+  "04X": [
+   {
+    "richtung": "R",
+    "art": "spiel",
+    "name": "Green Forest",
+    "spiel": {
+     "id": "GSNP8P",
+     "datei": "g_fores.adx",
+     "groesse": 5083136
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 141.1074,
+     "loopAt": 14.86,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "L",
+    "art": "spiel",
+    "name": "Mission Street",
+    "spiel": {
+     "id": "GSNP8P",
+     "datei": "m_street.adx",
+     "groesse": 5330944
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 147.7839,
+     "loopAt": 5.111,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "D",
+    "art": "spiel",
+    "name": "Eggman's Theme (SA2B)",
+    "spiel": {
+     "id": "GSNP8P",
+     "datei": "T9_EGGMA.ADX",
+     "groesse": 1736704
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 47.9731,
+     "loopAt": 3.768,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "U",
+    "art": "spiel",
+    "name": "White Jungle",
+    "spiel": {
+     "id": "GSNP8P",
+     "datei": "w_jungl.adx",
+     "groesse": 3874816
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 107.5755,
+     "loopAt": 6.514,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "A",
+    "art": "spiel",
+    "name": "Death Chamber",
+    "spiel": {
+     "id": "GSNP8P",
+     "datei": "d_chambr.adx",
+     "groesse": 5203968
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 144.2257,
+     "loopAt": 24.214,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   }
+  ],
+  "04Y": [
+   {
+    "richtung": "R",
+    "art": "spiel",
+    "name": "Circuit",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_CIRCUIT_0.x.32.c4.ast",
+     "groesse": 9748512
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 76.0389,
+     "loopAt": 1.6674,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "L",
+    "art": "spiel",
+    "name": "Stadium",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_STADIUM_0.x.32.c4.ast",
+     "groesse": 9078816
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 70.8152,
+     "loopAt": 1.4852,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "D",
+    "art": "spiel",
+    "name": "Beach",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_BEACH_0.x.32.c4.ast",
+     "groesse": 9153440
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 71.3972,
+     "loopAt": 9.9569,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "U",
+    "art": "spiel",
+    "name": "Desert",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_DESERT_0.x.32.c4.ast",
+     "groesse": 9950624
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 77.6154,
+     "loopAt": 9.0448,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "A",
+    "art": "spiel",
+    "name": "Jungle",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_JUNGLE_0.x.32.c4.ast",
+     "groesse": 9206272
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 71.8095,
+     "loopAt": 15.7549,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   }
+  ],
+  "05X": [
+   {
+    "richtung": "R",
+    "art": "spiel",
+    "name": "Egg Quarters",
+    "spiel": {
+     "id": "GSNP8P",
+     "datei": "e_quart.adx",
+     "groesse": 3676160
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 101.7746,
+     "loopAt": 4.232,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "L",
+    "art": "spiel",
+    "name": "Hidden Base",
+    "spiel": {
+     "id": "GSNP8P",
+     "datei": "h_base.adx",
+     "groesse": 3655680
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 101.2701,
+     "loopAt": 1.961,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "D",
+    "art": "spiel",
+    "name": "Sand Ocean",
+    "spiel": {
+     "id": "GSNP8P",
+     "datei": "s_ocean.adx",
+     "groesse": 4233216
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 117.3082,
+     "loopAt": 8.794,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "A",
+    "art": "spiel",
+    "name": "Pyramid Cave",
+    "spiel": {
+     "id": "GSNP8P",
+     "datei": "p_cave.adx",
+     "groesse": 3479552
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 96.5488,
+     "loopAt": 2.001,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   }
+  ],
+  "06X": [
+   {
+    "richtung": "R",
+    "art": "spiel",
+    "name": "Egg Fleet",
+    "spiel": {
+     "id": "G9SP8P",
+     "datei": "SNG_STG13.adx",
+     "groesse": 5341184
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 146.834,
+     "loopAt": 10.834,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "L",
+    "art": "spiel",
+    "name": "Sand Ocean",
+    "spiel": {
+     "id": "GSNP8P",
+     "datei": "s_ocean.adx",
+     "groesse": 4233216
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 117.3082,
+     "loopAt": 8.794,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "D",
+    "art": "spiel",
+    "name": "Meteor Herd",
+    "spiel": {
+     "id": "GSNP8P",
+     "datei": "m_herd.adx",
+     "groesse": 4870144
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 135.1813,
+     "loopAt": 31.787,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "U",
+    "art": "spiel",
+    "name": "Cosmic Wall",
+    "spiel": {
+     "id": "GSNP8P",
+     "datei": "c_wall.adx",
+     "groesse": 3665920
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 101.648,
+     "loopAt": 5.645,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   }
+  ],
+  "06Y": [
+   {
+    "richtung": "R",
+    "art": "spiel",
+    "name": "Baby Park",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_BABY_0.x.32.c4.ast",
+     "groesse": 13193600
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 102.9108,
+     "loopAt": 2.8246,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "L",
+    "art": "spiel",
+    "name": "Highway",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_HIWAY_0.x.32.c4.ast",
+     "groesse": 9281344
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 72.395,
+     "loopAt": 1.9937,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "D",
+    "art": "spiel",
+    "name": "Circuit",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_CIRCUIT_0.x.32.c4.ast",
+     "groesse": 9748512
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 76.0389,
+     "loopAt": 1.6674,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "U",
+    "art": "spiel",
+    "name": "Beach",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_BEACH_0.x.32.c4.ast",
+     "groesse": 9153440
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 71.3972,
+     "loopAt": 9.9569,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "A",
+    "art": "spiel",
+    "name": "Jungle",
+    "spiel": {
+     "id": "GM4P01",
+     "datei": "AudioRes/Stream/COURSE_JUNGLE_0.x.32.c4.ast",
+     "groesse": 9206272
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 71.8095,
+     "loopAt": 15.7549,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   }
+  ],
+  "07X": [
+   {
+    "richtung": "R",
+    "art": "spiel",
+    "name": "Bullet Station",
+    "spiel": {
+     "id": "G9SP8P",
+     "datei": "SNG_STG08.adx",
+     "groesse": 4331520
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 118.5003,
+     "loopAt": 8.786,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "L",
+    "art": "spiel",
+    "name": "Mystic Mansion",
+    "spiel": {
+     "id": "G9SP8P",
+     "datei": "SNG_STG12.adx",
+     "groesse": 4124672
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 112.25,
+     "loopAt": 0.25,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "A",
+    "art": "spiel",
+    "name": "Bingo Highway",
+    "spiel": {
+     "id": "G9SP8P",
+     "datei": "SNG_STG06.adx",
+     "groesse": 4411392
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 120.9322,
+     "loopAt": 13.603,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   }
+  ],
+  "08X": [
+   {
+    "richtung": "R",
+    "art": "spiel",
+    "name": "Ocean Palace",
+    "spiel": {
+     "id": "G9SP8P",
+     "datei": "SNG_STG02.adx",
+     "groesse": 7622656
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 211.125,
+     "loopAt": 13.125,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "L",
+    "art": "spiel",
+    "name": "Mystic Mansion",
+    "spiel": {
+     "id": "G9SP8P",
+     "datei": "SNG_STG12.adx",
+     "groesse": 4124672
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 112.25,
+     "loopAt": 0.25,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   },
+   {
+    "richtung": "A",
+    "art": "spiel",
+    "name": "Sonic's Theme (SA2B)",
+    "spiel": {
+     "id": "GSNP8P",
+     "datei": "T9_SONIC.ADX",
+     "groesse": 2852864
+    },
+    "schnitt": {
+     "start": 0,
+     "end": 79.0879,
+     "loopAt": 21.111,
+     "norm": true,
+     "gainDb": -1,
+     "fadeIn": 0,
+     "fadeOut": 0,
+     "loop": true
+    }
+   }
+  ],
+  "08Y": [
+   {
+    "richtung": "R",
+    "art": "spiel",
+    "name": "Astral Observatory",
+    "spiel": {
+     "id": "CTR-P-AJRP",
+     "datei": "sound/streaming/stream/058NA_BGM_TENMONDAI.dspadpcm.bcstm",
+     "groesse": 2401472
+    }
+   },
+   {
+    "richtung": "L",
+    "art": "spiel",
+    "name": "Clock Town, First Day",
+    "spiel": {
+     "id": "CTR-P-AJRP",
+     "datei": "sound/streaming/stream/021NA_BGM_DUMMY_21.dspadpcm.bcstm",
+     "groesse": 3628448
+    }
+   },
+   {
+    "richtung": "D",
+    "art": "spiel",
+    "name": "Clock Town, Second Day",
+    "spiel": {
+     "id": "CTR-P-AJRP",
+     "datei": "sound/streaming/stream/022NA_BGM_DUMMY_22.dspadpcm.bcstm",
+     "groesse": 2991648
+    }
+   },
+   {
+    "richtung": "U",
+    "art": "spiel",
+    "name": "Clock Town, Third Day",
+    "spiel": {
+     "id": "CTR-P-AJRP",
+     "datei": "sound/streaming/stream/023NA_BGM_DUMMY_23.dspadpcm.bcstm",
+     "groesse": 1516256
+    }
+   },
+   {
+    "richtung": "A",
+    "art": "spiel",
+    "name": "Termina Field",
+    "spiel": {
+     "id": "CTR-P-AJRP",
+     "datei": "sound/streaming/stream/002NA_BGM_FIELD.dspadpcm.bcstm",
+     "groesse": 2538048
+    }
+   }
+  ]
+ },
+ "musik_spiele": [
+  {
+   "id": "G9SP8P",
+   "titel": "SONIC HEROES"
+  },
+  {
+   "id": "GM4P01",
+   "titel": "Mario Kart Double Dash!"
+  },
+  {
+   "id": "GSNP8P",
+   "titel": "Sonic Adventure 2 Battle"
+  },
+  {
+   "id": "CTR-P-AJRP",
+   "titel": "Majora's Mask 3D"
+  }
+ ]
+}

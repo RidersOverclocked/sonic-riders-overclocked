@@ -9,7 +9,9 @@ and finally produce a playable ISO. It works only with **your own copy** of the 
 no game data.
 
 > **Status:** first public release – just in time for Christmas. Please report bugs via *Issues* (templates: track,
-> BOOST, music, question). **Questions and bug reports will be answered after December 23.**
+> BOOST, music, question). **Questions and bug reports will be answered after December 26.**
+
+**Videos:** [Trailer](https://youtu.be/hQb_WCRcSJo) · [Setup guide – from your disc to a playable ISO](https://youtu.be/0cnhtVkjNEY)
 
 ## What BOOST does
 
@@ -36,8 +38,10 @@ no game data.
 Details: **[GETTING-STARTED.md](GETTING-STARTED.md)**.
 
 1. Get `BOOST.exe` from *Releases* (one file, start it in an empty local folder – not in OneDrive) **or** run `python boost/boost.py` with Python 3.12+ (`numpy`, `Pillow`).
+   SHA-256 of `BOOST.exe` v1.0.0: `eb0fc229cd5f91165cf9aa4f4543b90beaa0fec64fd27e2db43c82ba6158fcdc`
 2. "Choose ROM …" → your Sonic Riders US ISO → "Convert US ROM".
-3. "+ New track …" or drop a `.boost` recipe onto the window.
+3. "+ New track …" or drop a `.boost` recipe onto the window. The 16 tracks of v1.0.0: `BOOST-recipes-v1.0.0.zip` from *Releases*
+   (16 recipes + `Musikbelegung.json`).
 4. Design in the editor → "⚡ Quick swap" → "▶ Dolphin".
 5. Happy? "Build US ISO".
 
@@ -76,8 +80,20 @@ BOOST also tells you which games a track needs when you load its recipe.
   the original one.
 - **16 tracks come with BOOST:** slot 3 of every region holds 8 brand-new tracks, slot 4 holds 8 imported tracks
   from other games you own. (see *Tracks in v1.0.0*). **Slot 5 is free for your own tracks.**
-- **On a real GameCube, Oasis Ruins can still run slower in places** – we're working on it. All other tracks run smoothly.
 - **Your own tracks: go easy on scenery, models and objects.** The more is on screen at once, the more likely it stutters on a real GameCube. The track editor warns you about it – details in [GETTING-STARTED.md](GETTING-STARTED.md).
+
+## Known issues (all fixed in v1.0.1)
+
+A few rough edges made it into 1.0 – sorry about that! They're already on the list for the next update:
+
+- **Sunset Heights:** the power shortcut needs a jump to get on, and further in you can fall through the floor.
+- **Moonlit Canyon:** the power shortcut is closed in 1.0.
+- **Toxic Factory:** the last dash ring of the first fly chain sends you straight into a wall.
+- **Oasis Ruins:** some wall and ceiling pieces are missing visually, something pops in inside the tunnel,
+  and on a real GameCube the track can stutter a little.
+- **Hyrule Field:** a leftover piece of floor sits at the cliff edge.
+- **Data Highway:** riders can get stuck at both pairs of pit stops.
+- **SEGA Legends:** no lap time is shown – the track runs from A to B instead of in a loop.
 
 ## Planned for updates
 

@@ -40,7 +40,7 @@ TOOLS = [  # every tools/*.py BOOST reaches: imports, job scripts, track build s
     "build_set3", "build_storm", "build_sunset_neu", "build_toxic", "collision", "cpath", "cpk",
     "cpu_testlauf", "cup_emblem", "design_sunset", "design_tracks", "dolphin_cheat_air", "dolphin_steuerung",
     "dolphin_tex", "editor_schutz", "einstellungen", "export_level", "export_original", "export_seaside",
-    "flaechen_kopie", "flug_messen", "flugkorrektur", "flugkorrektur_zurueck", "fortschritt", "future_codes", "gc_nintendo", "gcenc", "gcm", "gctex", "iso_fingerabdruck", "gno", "gno_append", "gno_cut",
+    "flaechen_kopie", "flug_messen", "flugkorrektur", "fortschritt", "future_codes", "gc_nintendo", "gcenc", "gcm", "gctex", "iso_fingerabdruck", "gno", "gno_append", "gno_cut",
     "gno_read", "gvm", "hd_alles", "hd_strecken", "hd_texturen", "hd_umgestaltet", "hedgehog", "herkunft",
     "heroes", "heroes_library", "import_modell", "import_riders", "importkette", "karte_aus_spiel",
     "kollision_kopie", "kollision_luecken", "kurslinie_kopie", "library_fremd", "library_index", "linie_reparieren", "lz4b",
