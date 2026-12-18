@@ -47,7 +47,8 @@ def textures_dir():
     for p in (os.path.expanduser("~/OneDrive/Dokumente/Dolphin Emulator/Load/Textures"),
               os.path.expanduser("~/OneDrive/Documents/Dolphin Emulator/Load/Textures"),
               os.path.expanduser("~/Documents/Dolphin Emulator/Load/Textures"),
-              os.path.join(os.environ.get("APPDATA", ""), "Dolphin Emulator/Load/Textures")):
+              os.path.join(os.environ.get("APPDATA", ""), "Dolphin Emulator/Load/Textures"),
+              os.path.expanduser("~/Library/Application Support/Dolphin/Load/Textures")):      # Mac
         if os.path.isdir(p) and os.listdir(p):
             ordner_umziehen(p)
             return p

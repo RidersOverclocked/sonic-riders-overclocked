@@ -13,6 +13,9 @@ in boost/config.json (key = tool name), so the tools read it via projconf.get(<n
 import glob
 import os
 import shutil
+import sys
+
+MAC = sys.platform == "darwin"                  # Mac version 1.1.0: apps in /Applications, binaries without .exe
 
 LOCAL = os.environ.get("LOCALAPPDATA", os.path.expanduser(r"~\AppData\Local"))
 PF = [os.environ.get("ProgramFiles", r"C:\Program Files"), os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")]
@@ -53,6 +56,29 @@ WERKZEUGE = {
                     "For its own window, choose msedge.exe."),
     },
 }
+if MAC:                                         # same keys (config.json stays the same), Mac names and texts
+    MAC_PROGRAMME = ["/Applications", os.path.expanduser("~/Applications")]
+    WERKZEUGE["dolphin"].update(exe=("Dolphin",), meldung=(
+        "Dolphin wurde nicht gefunden. Zum Testen braucht BOOST den Emulator Dolphin (kostenlos, dolphin-emu.org). "
+        "Ist er installiert, wähle die App Dolphin aus (im Ordner Programme).",
+        "Dolphin was not found. BOOST needs the Dolphin emulator for testing (free, dolphin-emu.org). "
+        "If it is installed, choose the Dolphin app (in the Applications folder)."))
+    WERKZEUGE["dolphintool"].update(exe=("dolphin-tool", "DolphinTool"), meldung=(
+        "DolphinTool wurde nicht gefunden. Es wird für Wii-Discs und .rvz-Abbilder gebraucht. Wähle das Programm "
+        "dolphin-tool aus (liegt bei Dolphin oder wird z. B. über Homebrew installiert).",
+        "DolphinTool was not found. It is needed for Wii discs and .rvz images. Choose the program dolphin-tool "
+        "(it comes with Dolphin or e.g. from Homebrew)."))
+    WERKZEUGE["realesrgan"].update(exe=("realesrgan-ncnn-vulkan",), meldung=(
+        "Real-ESRGAN wurde nicht gefunden – HD-Texturen werden ohne KI vergrößert. "
+        "Für die KI-Vergrößerung das Programm realesrgan-ncnn-vulkan auswählen.",
+        "Real-ESRGAN was not found – HD textures are upscaled without AI. "
+        "For AI upscaling, choose the program realesrgan-ncnn-vulkan."))
+    WERKZEUGE["edge"].update(titel="Google Chrome / Microsoft Edge",
+                             exe=("Google Chrome", "Microsoft Edge", "Brave Browser", "Chromium"), meldung=(
+        "Weder Google Chrome noch Microsoft Edge wurde gefunden – BOOST öffnet sich im Standardbrowser (Safari). "
+        "Für ein eigenes Fenster Google Chrome oder Microsoft Edge auswählen.",
+        "Neither Google Chrome nor Microsoft Edge was found – BOOST opens in your default browser (Safari). "
+        "For its own window, choose Google Chrome or Microsoft Edge."))
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _SUCHE = {}          # name -> path found this session (also "" : searched, nothing there)
 
@@ -142,8 +168,42 @@ def _verknuepfungen(muster):
             yield z.strip()
 
 
+def _app_binaer(p):
+    """Mac: a chosen / found Something.app -> the program inside it (Contents/MacOS/<name of one of its exe names>)"""
+    if MAC and p and p.rstrip("/").endswith(".app") and os.path.isdir(p):
+        for n in WERKZEUG_NAMEN_ALLE:
+            b = os.path.join(p, "Contents", "MacOS", n)
+            if os.path.isfile(b):
+                return b
+    return p
+
+
+def _mac_kandidaten(name, cfg):
+    """Mac: apps in /Applications and ~/Applications, then PATH (Homebrew)"""
+    if name == "dolphin":
+        for o in MAC_PROGRAMME:
+            yield os.path.join(o, "Dolphin.app", "Contents", "MacOS", "Dolphin")
+        yield from _pfad(name)
+    elif name == "dolphintool":
+        d = finden("dolphin", cfg)
+        if d:
+            yield from _in([os.path.dirname(d), os.path.join(os.path.dirname(os.path.dirname(d)), "Resources")], name)
+        yield from _pfad(name)
+        yield from _in(["/opt/homebrew/bin", "/usr/local/bin"], name)
+    elif name == "realesrgan":
+        yield from _in([os.path.join(ROOT, "extern", "realesrgan")], name)
+        yield from _pfad(name)
+    elif name == "edge":
+        for app in WERKZEUGE["edge"]["exe"]:
+            for o in MAC_PROGRAMME:
+                yield os.path.join(o, app + ".app", "Contents", "MacOS", app)
+
+
 def _kandidaten(name, cfg):
     """every place in the order of the report (EINE-DATEI.md 4a); the first existing match wins"""
+    if MAC:
+        yield from _mac_kandidaten(name, cfg)
+        return
     if name == "dolphin":
         yield from _pfad(name)
         yield from _in(DOLPHIN_ORDNER, name)
@@ -209,8 +269,11 @@ def waehlen(name):
     """file dialog for one tool -> path, "" (cancelled); ValueError when another file was chosen"""
     import dialoge                               # native, owner = browser window (Befund 7, 14.12.)
     w = WERKZEUGE[name]
-    p = dialoge.datei("%s auswählen / choose %s (%s)" % (w["titel"], w["titel"], w["exe"][0]),
-                      [(w["titel"], " ".join(w["exe"])), ("Programme / programs", "*.exe")])
+    if MAC:                                      # Mac: no filter (apps are folders, programs have no extension)
+        p = _app_binaer(dialoge.datei("%s auswählen / choose %s" % (w["titel"], w["titel"])))
+    else:
+        p = dialoge.datei("%s auswählen / choose %s (%s)" % (w["titel"], w["titel"], w["exe"][0]),
+                          [(w["titel"], " ".join(w["exe"])), ("Programme / programs", "*.exe")])
     if not p:
         return ""
     if not _passt(name, p):
@@ -240,3 +303,6 @@ def fehlen(namen, cfg):
     """-> [{name, titel, meldung, meldung_en}] of the given tools that are missing"""
     return [{"werkzeug": n, "titel": WERKZEUGE[n]["titel"], "meldung": WERKZEUGE[n]["meldung"][0],
              "meldung_en": WERKZEUGE[n]["meldung"][1]} for n in namen if not finden(n, cfg)]
+
+
+WERKZEUG_NAMEN_ALLE = [e for w in WERKZEUGE.values() for e in w["exe"]]      # Mac: program names inside an .app

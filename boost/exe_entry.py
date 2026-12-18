@@ -9,10 +9,14 @@ Exception (laptop test 13.12.): the exe lies in a cloud sync folder (OneDrive, D
 Game data must not land there, so the project goes into a local folder (remembered per PC, chosen once in a
 dialog, default %USERPROFILE%\\BOOST Riders; boost/cloud_ordner.py). Jobs (--run) get it via BOOST_PROJEKT.
     BOOST.exe                 -> runs boost/boost.py
-    BOOST.exe --run x.py ...  -> runs a tool script (used for jobs)"""
+    BOOST.exe --run x.py ...  -> runs a tool script (used for jobs)
+Mac (1.1.0, BOOST.app): a downloaded app runs from a read-only random folder (Gatekeeper "App Translocation"),
+so the project never lies next to the app: it is the remembered folder or ~/BOOST Riders (boost/cloud_ordner.py)."""
 import os
 import runpy
 import sys
+
+import plattform                                             # Windows / Mac switches (bundled like cloud_ordner)
 
 
 
@@ -23,7 +27,7 @@ def _ausgabe_sichern():
     if sys.stdout is not None and sys.stderr is not None:
         return
     try:
-        log = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "BOOST", "boost_exe.log")
+        log = os.path.join(plattform.daten_ordner(), "boost_exe.log")     # Windows: %LOCALAPPDATA%\\BOOST as before
         os.makedirs(os.path.dirname(log), exist_ok=True)
         if os.path.exists(log) and os.path.getsize(log) > 1_000_000:
             os.remove(log)
@@ -43,11 +47,20 @@ ROOT = os.environ.get("BOOST_PROJEKT") or EXE_ORDNER
 
 
 def _meldung(text):
-    import ctypes
-    ctypes.windll.user32.MessageBoxW(0, text, "BOOST", 0x10)
+    plattform.meldung(text, fehler=True, oben=False)
 
 
-if getattr(sys, "frozen", False) and not os.environ.get("BOOST_PROJEKT"):
+if plattform.MAC and getattr(sys, "frozen", False) and not os.environ.get("BOOST_PROJEKT"):
+    try:
+        import cloud_ordner
+        ROOT = cloud_ordner.gemerkt() or cloud_ordner.STANDARD
+        os.makedirs(ROOT, exist_ok=True)
+        if not JOB:
+            os.chdir(ROOT)
+    except Exception as e:                                   # noqa: BLE001
+        _meldung("BOOST konnte den Projektordner nicht anlegen:\n%s" % e)
+        sys.exit(1)
+elif getattr(sys, "frozen", False) and not os.environ.get("BOOST_PROJEKT"):
     try:
         import cloud_ordner
         _dienst = cloud_ordner.pruefen(EXE_ORDNER)
@@ -145,8 +158,7 @@ if JOB:
 else:
     main = os.path.join(ROOT, "boost", "boost.py")
     if not os.path.exists(main):
-        import ctypes
-        ctypes.windll.user32.MessageBoxW(0, "boost\\boost.py nicht gefunden in / not found in:\n%s\n\n"
-                                         "BOOST.exe muss im Projektordner liegen. / BOOST.exe must be in the project folder." % ROOT, "BOOST", 0x10)
+        _meldung("boost\\boost.py nicht gefunden in / not found in:\n%s\n\n"
+                 "BOOST.exe muss im Projektordner liegen. / BOOST.exe must be in the project folder." % ROOT)
         sys.exit(1)
     runpy.run_path(main, run_name="__main__")

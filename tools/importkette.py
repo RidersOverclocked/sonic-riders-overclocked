@@ -465,7 +465,8 @@ def dolphin_tool():
     if eigen and os.path.isfile(eigen):
         return eigen
     d = projconf.get("dolphin", "")
-    for p in ([os.path.join(os.path.dirname(d), "DolphinTool.exe")] if d else []) + [
+    for p in ([os.path.join(os.path.dirname(d), "DolphinTool.exe"), os.path.join(os.path.dirname(d), "dolphin-tool")]
+              if d else []) + [
             r"C:\Program Files\Dolphin\DolphinTool.exe", r"C:\Program Files\Dolphin-x64\DolphinTool.exe"]:
         if os.path.exists(p):
             return p

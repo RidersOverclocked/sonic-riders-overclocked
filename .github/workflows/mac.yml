@@ -1,0 +1,98 @@
+# BOOST for macOS (1.1.0): build BOOST.app on GitHub's Mac runners, test it without a window, keep it as a download.
+# Also builds the Windows exe from the same code as a cross-check. Only own code goes in: code.zip is the positive
+# list of boost/repo_sync.py, checked by .github/selbsttest.py (no game data, no ISOs, no music).
+name: Mac-Version
+
+on:
+  push:
+    branches: [mac-version]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: Mac (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-15            # Apple Silicon (M1 and newer)
+            arch: arm64
+          - os: macos-15-intel      # Intel Macs
+            arch: x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Pakete
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller numpy pillow capstone
+          python -c "import platform, tkinter; print(platform.machine(), platform.mac_ver()[0], 'Tk', tkinter.TkVersion)"
+      - name: Syntax aller Skripte
+        run: python -m compileall -q boost tools
+      - name: Selbsttest aus dem Quellcode
+        run: python .github/selbsttest.py quelle
+      - name: BOOST.app bauen
+        run: python boost/build_exe.py
+      - name: Selbsttest der App
+        run: python .github/selbsttest.py app work/exe_build/dist/BOOST.app
+      - name: Paket packen
+        run: |
+          mkdir -p paket
+          ditto work/exe_build/dist/BOOST.app paket/BOOST.app
+          cat > "paket/Erster Start - First start.txt" <<'EOF'
+          BOOST für macOS (Testversion)
+
+          1. BOOST.app in den Ordner „Programme“ ziehen.
+          2. Erster Start: Rechtsklick (oder ctrl-Klick) auf BOOST.app -> „Öffnen“ -> „Öffnen“.
+             Ab macOS 15: Wenn nur „Fertig“/„In den Papierkorb“ angeboten wird, Systemeinstellungen ->
+             Datenschutz & Sicherheit -> ganz unten bei BOOST „Dennoch öffnen“.
+             (BOOST ist nicht bei Apple registriert, deshalb diese Warnung.)
+          3. Das Projekt (entpackte Spiele, Strecken, gebaute ISOs) liegt im Ordner „BOOST Riders“ in deinem Benutzerordner.
+          4. Für ein eigenes Fenster Google Chrome oder Microsoft Edge installieren, sonst öffnet sich BOOST in Safari.
+          5. Zum Testen Dolphin (dolphin-emu.org) in „Programme“ installieren.
+
+          BOOST for macOS (test version)
+
+          1. Drag BOOST.app into "Applications".
+          2. First start: right-click BOOST.app -> "Open" -> "Open". On macOS 15 and later, if only "Done" /
+             "Move to Trash" is offered: System Settings -> Privacy & Security -> "Open Anyway" next to BOOST.
+          3. The project (unpacked games, tracks, built ISOs) is the folder "BOOST Riders" in your home folder.
+          4. For its own window install Google Chrome or Microsoft Edge, otherwise BOOST opens in Safari.
+          5. For testing, install Dolphin (dolphin-emu.org) in "Applications".
+          EOF
+          ditto -c -k --keepParent paket "BOOST-mac-${{ matrix.arch }}.zip"
+          ls -la "BOOST-mac-${{ matrix.arch }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BOOST-mac-${{ matrix.arch }}
+          path: BOOST-mac-${{ matrix.arch }}.zip
+          retention-days: 30
+
+  windows:
+    name: Windows (Gegenprobe)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Pakete
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller numpy pillow capstone
+      - name: Syntax aller Skripte
+        run: python -m compileall -q boost tools
+      - name: Selbsttest aus dem Quellcode
+        run: python .github/selbsttest.py quelle
+      - name: BOOST.exe bauen
+        run: python boost/build_exe.py
+      - name: Selbsttest der exe
+        run: python .github/selbsttest.py exe work/exe_build/dist/BOOST.exe

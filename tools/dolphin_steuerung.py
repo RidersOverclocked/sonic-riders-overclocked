@@ -18,10 +18,14 @@ import ctypes
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
-from ctypes import wintypes
+
+WIN = sys.platform == "win32"                                # Mac (1.1.0): signals instead of window messages
+if WIN:
+    from ctypes import wintypes
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import projconf  # noqa: E402
@@ -54,7 +58,8 @@ def nutzer_ordner():
     for p in (os.path.expanduser("~/OneDrive/Dokumente/Dolphin Emulator"),
               os.path.expanduser("~/OneDrive/Documents/Dolphin Emulator"),
               os.path.expanduser("~/Documents/Dolphin Emulator"),
-              os.path.join(os.environ.get("APPDATA", ""), "Dolphin Emulator")):
+              os.path.join(os.environ.get("APPDATA", ""), "Dolphin Emulator"),
+              os.path.expanduser("~/Library/Application Support/Dolphin")):          # Mac
         if os.path.isfile(os.path.join(p, "Config", "Dolphin.ini")):
             return p
     return ""
@@ -105,14 +110,29 @@ def einrichten():
 
 
 # ------------------------------------------------------------------ Windows helpers (no psutil)
-_k32 = ctypes.WinDLL("kernel32", use_last_error=True)
-_u32 = ctypes.WinDLL("user32", use_last_error=True)
+if WIN:
+    _k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    _u32 = ctypes.WinDLL("user32", use_last_error=True)
 PROCESS_QUERY_LIMITED_INFORMATION, SYNCHRONIZE, PROCESS_TERMINATE = 0x1000, 0x100000, 0x0001
 WM_CLOSE = 0x0010
 
 
+def _startzeit_posix(pid):
+    """Mac/Linux: start time of a process as text ("ps -o lstart=") or None if it does not exist (or is a zombie)"""
+    try:
+        out = subprocess.run(["ps", "-o", "lstart=,stat=", "-p", str(int(pid))], capture_output=True, text=True,
+                             timeout=10).stdout.strip()
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    if not out or out.split()[-1].startswith("Z"):
+        return None
+    return " ".join(out.split()[:-1])
+
+
 def _startzeit(pid):
     """creation time of a process (FILETIME as int) or None if it does not exist"""
+    if not WIN:
+        return _startzeit_posix(pid)
     h = _k32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid)
     if not h:
         return None
@@ -130,6 +150,12 @@ def _startzeit(pid):
 
 def _fenster_schliessen(pid):
     """WM_CLOSE to all top-level windows of the process (= clicking the window's X); number of windows"""
+    if not WIN:                                             # Mac/Linux: SIGTERM, Dolphin stops the emulation and quits
+        try:
+            os.kill(pid, signal.SIGTERM)
+            return 1
+        except OSError:
+            return 0
     n = [0]
     proto = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 
@@ -145,6 +171,12 @@ def _fenster_schliessen(pid):
 
 
 def _hart_beenden(pid):
+    if not WIN:
+        try:
+            os.kill(pid, signal.SIGKILL)
+            return True
+        except OSError:
+            return False
     h = _k32.OpenProcess(PROCESS_TERMINATE, False, pid)
     if not h:
         return False
@@ -226,7 +258,9 @@ def stoppen(sanft_sekunden=8.0):
             return "hart"
         time.sleep(0.25)
     raise DolphinFehler("Dolphin reagiert nicht und ließ sich nicht beenden. Bitte im Task-Manager "
-                        "„Dolphin.exe“ beenden.")
+                        "„Dolphin.exe“ beenden." if WIN else
+                        "Dolphin reagiert nicht und ließ sich nicht beenden. Bitte in der Aktivitätsanzeige "
+                        "„Dolphin“ beenden.")
 
 
 if __name__ == "__main__":

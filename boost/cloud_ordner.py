@@ -6,11 +6,15 @@ werden, deshalb legt BOOST sein Projekt dann in einem lokalen Ordner an (Standar
   gemerkt() / merken() -> lokaler Projektordner dieses PCs (%LOCALAPPDATA%\\BOOST\\projektordner.txt)
   projekt_waehlen(exe_ordner, dienst) -> Projektordner (gemerkt oder per Dialog) oder None = beenden
 Wird von exe_entry.py (vor dem Entpacken) und von boost.py (Hinweis in der Oberfläche) benutzt."""
+import glob
 import json
 import os
+import sys
+
+import plattform
 
 STANDARD = os.path.join(os.path.expanduser("~"), "BOOST Riders")
-MERKER = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "BOOST", "projektordner.txt")
+MERKER = os.path.join(plattform.daten_ordner(), "projektordner.txt")    # Mac: ~/Library/Application Support/BOOST
 
 
 def _norm(p):
@@ -40,6 +44,13 @@ def wurzeln():
                     w.append(("Dropbox", konto["path"]))
         except (OSError, ValueError):
             pass
+    if sys.platform == "darwin":                            # Mac: File Provider folders and iCloud Drive
+        for p in glob.glob(os.path.join(home, "Library", "CloudStorage", "*")):
+            n = os.path.basename(p).lower()
+            dienst = ("OneDrive" if n.startswith("onedrive") else "Dropbox" if n.startswith("dropbox") else
+                      "Google Drive" if n.startswith("googledrive") else "Box" if n.startswith("box") else "Cloud")
+            w.append((dienst, p))
+        w.append(("iCloud Drive", os.path.join(home, "Library", "Mobile Documents")))
     return w
 
 

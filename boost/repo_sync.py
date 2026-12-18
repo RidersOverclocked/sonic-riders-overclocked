@@ -20,7 +20,7 @@ ROOT = os.path.dirname(HERE)
 TARGET = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(ROOT), "boost-riders")
 
 FILES = [
-    "boost/boost.py", "boost/werkzeuge.py", "boost/cloud_ordner.py", "boost/convert.py", "boost/build_exe.py", "boost/exe_entry.py", "boost/repo_sync.py", "boost/version.py", "boost/dialoge.py",
+    "boost/boost.py", "boost/werkzeuge.py", "boost/cloud_ordner.py", "boost/convert.py", "boost/build_exe.py", "boost/exe_entry.py", "boost/repo_sync.py", "boost/version.py", "boost/dialoge.py", "boost/plattform.py",
     "boost/ui/index.html", "boost/ui/boost.png", "boost/ui/boostfs.js", "boost/ui/i18n.js",
     "boost/ui/modellnamen.js", "boost/launcher/boost.ico", "boost/launcher/BOOST.cs",
     "boost/launcher/icon_zeichnen.py", "boost/docs/WISSEN.md", "boost/docs/KNOWLEDGE.md",

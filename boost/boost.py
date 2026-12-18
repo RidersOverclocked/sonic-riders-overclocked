@@ -30,6 +30,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlparse
 
 import cloud_ordner                                # project in OneDrive & Co.: warning (laptop test 13.12.)
+import plattform                                   # Windows / Mac switches (Mac version 1.1.0, boost/plattform.py)
 from version import VERSION                        # one place for the version number (boost/version.py)
 import werkzeuge                                   # external tools: found or chosen, never shipped (boost/werkzeuge.py)
 
@@ -991,9 +992,9 @@ AUFTRAEGE_BEHALTEN = 20
 
 
 def auftrag_ordner():
-    """%LOCALAPPDATA%\\BOOST\\auftraege - outside the project; the test BOOSTs of the sessions use their own folder"""
-    basis = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
-    return os.path.join(basis, "BOOST", "auftraege_test" if TESTMODUS else "auftraege")
+    """%LOCALAPPDATA%\\BOOST\\auftraege (Mac: ~/Library/Application Support/BOOST/auftraege) - outside the project;
+    the test BOOSTs of the sessions use their own folder"""
+    return os.path.join(plattform.daten_ordner(), "auftraege_test" if TESTMODUS else "auftraege")
 
 
 def _zeit(t):
@@ -1065,7 +1066,7 @@ def start_job(name, cmd=None, title=None):
         try:
             env = werkzeuge.env(load_config(), dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1"))
             p = subprocess.Popen(cmd, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env,
-                                 text=True, encoding="utf-8", errors="replace", creationflags=0x08000000)
+                                 text=True, encoding="utf-8", errors="replace", creationflags=plattform.KEIN_FENSTER)
             PROCS[jid] = p
             for line in p.stdout:
                 j["letzt"] = time.time()                       # sign of life for the job list (laptop finding 6)
@@ -1107,12 +1108,18 @@ def werkzeug_fehler(namen):
 
 def dolphin_running():
     """the quick swap rewrites files Dolphin has open: only while it is closed (user rule)"""
-    try:
-        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Dolphin.exe", "/NH"], capture_output=True, text=True,
-                             creationflags=0x08000000, timeout=10).stdout
-        return "dolphin.exe" in out.lower()
-    except Exception:
-        return False
+    return plattform.prozess_laeuft("Dolphin.exe" if plattform.WIN else "Dolphin")
+
+
+def speicherzugriff_fehler():
+    """quick start, CPU test run and test drive read Dolphin's memory (dolphin-memory-engine); on the Mac that needs
+    debug rights a normal app does not have -> switched off there with a message (Mac version 1.1.0)"""
+    if not plattform.MAC:
+        return None
+    return {"error": "Auf dem Mac noch nicht verfügbar: Schnellstart in eine Strecke, CPU-Testlauf und Testfahrt-Aufzeichnung "
+                     "brauchen Zugriff auf den Speicher von Dolphin. Bitte die ISO bauen und in Dolphin starten.",
+            "error_en": "Not available on the Mac yet: quick start into a track, CPU test run and test drive recording need "
+                        "access to Dolphin's memory. Please build the ISO and start it in Dolphin."}
 
 
 def start_testfahrt(track=""):
@@ -1131,8 +1138,9 @@ def start_testfahrt(track=""):
 def open_app(url):
     cfg = load_config()
     full = "http://127.0.0.1:%d/%s" % (PORT, url.lstrip("/"))
-    if cfg.get("edge"):
-        subprocess.Popen([cfg["edge"], "--app=" + full, "--window-size=1600,950"])
+    cmd = plattform.app_fenster(cfg.get("edge"), full)   # Edge (Mac: Chrome/Edge/Brave) as an app window
+    if cmd:
+        subprocess.Popen(cmd)
     else:
         webbrowser.open(full)
 
@@ -1518,7 +1526,7 @@ class Handler(SimpleHTTPRequestHandler):
         if u.path == "/api/status":
             cfg = load_config()
             return self.send_json({
-                "project": ROOT, "version": VERSION, "config": cfg, "cloud": CLOUD,
+                "project": ROOT, "version": VERSION, "config": cfg, "cloud": CLOUD, "plattform": sys.platform,
                 "roms": {k: rom_info(cfg.get(k)) for k in ("rom_us", "rom_future", "rom_dd", "out_us", "out_future")},
                 "werkzeuge": werkzeuge.status(cfg),
                 "slots": slots(), "music": music(), "hd": hd_stats(), "redump": redump_status(),
@@ -1709,6 +1717,8 @@ class Handler(SimpleHTTPRequestHandler):
                 jid = start_job("bauanleitung_import", PY + [os.path.join(TOOLS, "bauanleitung.py"), "import", f] + ([ziel] if ziel else [])
                                 + (["--ersetzen"] if b.get("ersetzen") else []),
                                 "Bauanleitung bauen: %s" % os.path.basename(f))
+            elif name in ("testfahrt", "schnellstart", "cpu_testlauf") and speicherzugriff_fehler():
+                return self.send_json(speicherzugriff_fehler(), 400)
             elif name in ("testfahrt", "schnellstart", "cpu_testlauf") and werkzeug_fehler(werkzeuge_fuer(name, b)):
                 return self.send_json(werkzeug_fehler(werkzeuge_fuer(name, b)), 400)
             elif name == "bauanleitung_import_mehrere":              # several recipes, one job (user 13.12., laptop)
@@ -1823,7 +1833,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if not iso or not os.path.exists(iso):
                     return self.send_json({"error": "Noch nichts gebaut - erst " + ("den Schnellwechsel" if b.get("schnell") else "die ISO") + " bauen."}, 400)
                 subprocess.Popen([cfg["dolphin"], "-e", iso])
-                if b.get("aufzeichnen"):                            # Phase 4: record the test drive alongside
+                if b.get("aufzeichnen") and not speicherzugriff_fehler():   # Phase 4: record the test drive alongside
                     start_testfahrt(b.get("strecke") or "")
             elif what == "folder":
                 target = {"projekt": ROOT, "strecken": os.path.join(ROOT, "strecken"), "musik": os.path.join(ROOT, "musik"),
@@ -1831,11 +1841,11 @@ class Handler(SimpleHTTPRequestHandler):
                 if b.get("folder") == "bauanleitungen":
                     os.makedirs(target, exist_ok=True)
                 if target and os.path.isdir(target):
-                    os.startfile(target)
+                    plattform.oeffnen(target)
             elif what == "datei":
                 p = os.path.join(ROOT, b.get("file", ""))
                 if os.path.exists(p) and os.path.commonpath([ROOT, os.path.abspath(p)]) == ROOT:
-                    os.startfile(p)
+                    plattform.oeffnen(p)
             else:
                 return self.send_json({"error": "unbekannt"}, 400)
             return self.send_json({"ok": True})
@@ -2096,48 +2106,13 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 def _prozess_eltern():
-    """pid -> parent pid of every process (Windows Toolhelp snapshot; psutil is not bundled)"""
-    import ctypes
-    from ctypes import wintypes
-
-    class PE(ctypes.Structure):
-        _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD), ("th32ProcessID", wintypes.DWORD),
-                    ("th32DefaultHeapID", ctypes.c_size_t), ("th32ModuleID", wintypes.DWORD),
-                    ("cntThreads", wintypes.DWORD), ("th32ParentProcessID", wintypes.DWORD),
-                    ("pcPriClassBase", ctypes.c_long), ("dwFlags", wintypes.DWORD), ("szExeFile", ctypes.c_wchar * 260)]
-    k = ctypes.windll.kernel32
-    k.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
-    k.Process32FirstW.argtypes = k.Process32NextW.argtypes = [wintypes.HANDLE, ctypes.POINTER(PE)]
-    k.CloseHandle.argtypes = [wintypes.HANDLE]
-    snap = k.CreateToolhelp32Snapshot(2, 0)                   # TH32CS_SNAPPROCESS
-    e, eltern = PE(), {}
-    e.dwSize = ctypes.sizeof(PE)
-    ok = k.Process32FirstW(snap, ctypes.byref(e))
-    while ok:
-        eltern[e.th32ProcessID] = e.th32ParentProcessID
-        ok = k.Process32NextW(snap, ctypes.byref(e))
-    k.CloseHandle(snap)
-    return eltern
+    """pid -> parent pid of every process (Windows Toolhelp snapshot, Mac ps; psutil is not bundled)"""
+    return plattform.prozess_eltern()
 
 
 def _cpu_sekunden(pid):
     """kernel + user time of one process in seconds (0 when it is gone)"""
-    import ctypes
-    from ctypes import wintypes
-    k = ctypes.windll.kernel32
-    k.OpenProcess.restype = wintypes.HANDLE
-    k.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
-    k.CloseHandle.argtypes = [wintypes.HANDLE]
-    h = k.OpenProcess(0x1000, False, pid)                     # PROCESS_QUERY_LIMITED_INFORMATION
-    if not h:
-        return 0.0
-    try:
-        t = [wintypes.FILETIME() for _ in range(4)]
-        if not k.GetProcessTimes(h, *[ctypes.byref(x) for x in t]):
-            return 0.0
-        return sum((x.dwHighDateTime << 32 | x.dwLowDateTime) for x in t[2:]) / 1e7
-    finally:
-        k.CloseHandle(h)
+    return plattform.cpu_sekunden(pid)
 
 
 def auftrag_watch():
@@ -2204,19 +2179,14 @@ def auftraege_abbrechen():
         p = PROCS.get(j["id"])
         if p and p.poll() is None:
             try:
-                subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True, creationflags=0x08000000, timeout=15)
+                plattform.baum_beenden(p.pid)
             except Exception:                          # noqa: BLE001
                 p.kill()
 
 
 def _frage(text):
     """blocking Yes/No box on top (MB_YESNO | MB_ICONWARNING | MB_TOPMOST) -> True for Yes"""
-    try:
-        import ctypes
-        return ctypes.windll.user32.MessageBoxW(0, text, "BOOST", 0x4 | 0x30 | 0x40000) == 6
-    except Exception:                                  # noqa: BLE001
-        print(text)
-        return False
+    return plattform.frage(text)
 
 
 def _fenster_zu_mit_auftrag(titel):
@@ -2306,6 +2276,8 @@ def kleines_fenster(beenden=None, oeffnen=None, laufende=None):
     """small window (laptop finding 6, part 2, user 13.12.): BOOST shows up under "Apps" in the Task Manager and in
     the taskbar, minimised at the start. Own thread with its own Tk; if it fails, BOOST simply runs on without it.
     The callbacks are parameters so the window can be tested without ending anything."""
+    if plattform.MAC:                                # Tk outside the main thread ends the app on macOS: no small window
+        raise RuntimeError("auf dem Mac nicht vorhanden – BOOST endet, wenn das Browserfenster geschlossen wird")
     import tkinter as tk
     beenden = beenden or (lambda: _beenden("kleines BOOST-Fenster geschlossen bzw. „Beenden“ gedrückt"))
     oeffnen = oeffnen or (lambda: open_app("boost/ui/index.html"))
@@ -2383,7 +2355,7 @@ class Server(ThreadingHTTPServer):
     SO_REUSEADDR lets several processes listen on the same port - a second start never got OSError, never asked,
     and requests landed at random at an old server (laptop finding 4). SO_EXCLUSIVEADDRUSE makes the second bind
     fail (WinError 10048), also next to an older non-exclusive BOOST; a restart right after a quit still binds."""
-    allow_reuse_address = False
+    allow_reuse_address = not plattform.WIN        # Mac/Linux: SO_REUSEADDR allows no second listener, only a quick restart
 
     def server_bind(self):
         if hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
@@ -2418,8 +2390,11 @@ def _alten_abloesen():
             raise SystemExit(0)                    # "No": nothing happens, the other BOOST stays as it is
         srv = _abloesen(base)
         if srv is None:                            # never fall back to opening the other folder's window
-            _hinweis_wartend("Das andere BOOST ließ sich nicht beenden. Bitte im Task-Manager alle „BOOST.exe“ beenden und neu starten.\n\n"
-                             "The other BOOST could not be stopped. Please end every “BOOST.exe” in the Task Manager and start again.")
+            _hinweis_wartend(("Das andere BOOST ließ sich nicht beenden. Bitte im Task-Manager alle „BOOST.exe“ beenden und neu starten.\n\n"
+                              "The other BOOST could not be stopped. Please end every “BOOST.exe” in the Task Manager and start again.")
+                             if plattform.WIN else
+                             ("Das andere BOOST ließ sich nicht beenden. Bitte in der Aktivitätsanzeige alle „BOOST“ beenden und neu starten.\n\n"
+                              "The other BOOST could not be stopped. Please quit every “BOOST” in Activity Monitor and start again."))
             raise SystemExit(1)
         return srv
     if laufend:                                    # same project, job running: this start opens its window
@@ -2456,17 +2431,12 @@ def _abloesen(base):
 
 def _hinweis_wartend(text):
     """information box that is really seen: blocks until OK (the threaded _hinweis died with a short-lived start)"""
-    try:
-        import ctypes
-        ctypes.windll.user32.MessageBoxW(0, text, "BOOST", 0x40 | 0x40000)
-    except Exception:                                  # noqa: BLE001
-        print(text)
+    plattform.meldung(text)
 
 
 def _hinweis(text):
     try:
-        import ctypes
-        threading.Thread(target=lambda: ctypes.windll.user32.MessageBoxW(0, text, "BOOST", 0x40), daemon=True).start()
+        threading.Thread(target=lambda: plattform.meldung(text, oben=False), daemon=True).start()
     except Exception:
         print(text)
 

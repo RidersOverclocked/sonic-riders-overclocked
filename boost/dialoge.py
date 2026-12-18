@@ -3,7 +3,9 @@
 tkinter dialogs had no owner: Windows put them behind the browser, in the taskbar group of BOOST's small
 start window, and the user had to look for them. Here the window in front when the user clicked (the BOOST
 page in Edge / Chrome) becomes the owner, so the dialog opens in front of it and blocks nothing else.
-Elsewhere than Windows, or if the native call fails, the old tkinter dialog is used.
+On the Mac (1.1.0) the dialogs come from osascript ("choose file" / "choose folder"): BOOST asks from a server
+thread, and tkinter outside the main thread ends the whole app on macOS - so never tkinter there.
+Elsewhere (Linux), or if the native Windows call fails, the old tkinter dialog is used.
 
     datei(titel, filter)            -> path or ""
     dateien(titel, filter)          -> [paths] (multi-select)
@@ -14,6 +16,47 @@ import os
 import sys
 
 _WIN = sys.platform == "win32"
+_MAC = sys.platform == "darwin"
+
+
+def _as(text):
+    return '"' + str(text).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def _mac_endungen(filter_):
+    """tkinter filter -> AppleScript type list of extensions ([] = everything, also when "*.*" is offered)"""
+    endungen = []
+    for _n, muster in (filter_ or []):
+        for m in muster.split():
+            if m in ("*", "*.*"):
+                return []
+            if m.startswith("*.") and m[2:] not in endungen:
+                endungen.append(m[2:])
+    return endungen
+
+
+def _mac(befehl):
+    """run one AppleScript choose command -> list of POSIX paths ([] = cancelled)"""
+    import subprocess
+    skript = ("set r to (%s)\nset AppleScript's text item delimiters to linefeed\n"
+              'if class of r is list then\nset l to {}\nrepeat with x in r\nset end of l to POSIX path of x\nend repeat\n'
+              'return l as text\nelse\nreturn POSIX path of r\nend if' % befehl)
+    p = subprocess.run(["osascript", "-e", skript], capture_output=True, text=True)
+    if p.returncode != 0:                                # -128 = cancelled by the user
+        if "-128" in p.stderr:
+            return []
+        raise OSError("osascript: " + p.stderr.strip())
+    return [z.rstrip("/") if len(z) > 1 else z for z in p.stdout.splitlines() if z.strip()]
+
+
+def _mac_datei(titel, filter_, mehrere):
+    befehl = "choose file with prompt %s" % _as(titel)
+    endungen = _mac_endungen(filter_)
+    if endungen:
+        befehl += " of type {%s}" % ", ".join(_as(e) for e in endungen)
+    if mehrere:
+        befehl += " with multiple selections allowed"
+    return _mac(befehl)
 
 
 def _owner():
@@ -103,6 +146,9 @@ def _tk():
 
 
 def datei(titel, filter_=None):
+    if _MAC:
+        r = _mac_datei(titel, filter_, False)
+        return r[0] if r else ""
     if _WIN:
         try:
             r = _win_datei(titel, filter_, False)
@@ -118,6 +164,8 @@ def datei(titel, filter_=None):
 
 
 def dateien(titel, filter_=None):
+    if _MAC:
+        return _mac_datei(titel, filter_, True)
     if _WIN:
         try:
             return _win_datei(titel, filter_, True)
@@ -132,6 +180,9 @@ def dateien(titel, filter_=None):
 
 
 def ordner(titel):
+    if _MAC:
+        r = _mac("choose folder with prompt %s" % _as(titel))
+        return r[0] if r else ""
     if _WIN:
         try:
             return _win_ordner(titel)

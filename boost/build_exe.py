@@ -1,6 +1,8 @@
 """Builds BOOST.exe with PyInstaller: a standalone Windows program (Python, numpy, Pillow inside).
 
     python boost/build_exe.py          -> BOOST.exe in the project folder
+    python3 boost/build_exe.py         -> on a Mac: work/exe_build/dist/BOOST.app (1.1.0, built by GitHub Actions,
+                                          .github/workflows/mac.yml; one folder app instead of one file, no copy)
 
 The exe carries the Python runtime, the libraries and BOOST itself as code.zip (boost/, tools/, the editors:
 the positive list of repo_sync.py). At start exe_entry.py unpacks it next to the exe (EINE-DATEI.md, early form
@@ -17,12 +19,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TOOLS = os.path.join(ROOT, "tools")
 WORK = os.path.join(ROOT, "work", "exe_build")
+MAC = sys.platform == "darwin"
 
 
 def tool_imports():
     """top-level modules imported anywhere in tools/ and boost/ (minus the tools themselves)"""
     fig = os.path.join(TOOLS, "figuren")             # character build tool (16.12.): its modules import each other
-    own = {f[:-3] for f in os.listdir(TOOLS) if f.endswith(".py")} | {"boost", "werkzeuge", "convert", "build_exe", "exe_entry", "repo_sync", "cloud_ordner", "version", "dialoge"}
+    own = {f[:-3] for f in os.listdir(TOOLS) if f.endswith(".py")} | {"boost", "werkzeuge", "convert", "build_exe", "exe_entry", "repo_sync", "cloud_ordner", "version", "dialoge", "plattform"}
     own |= {f[:-3] for f in os.listdir(fig) if f.endswith(".py")} if os.path.isdir(fig) else set()
     mods = {"colorsys", "random"}                    # imported inside functions of tools/figuren
     for d in (TOOLS, HERE) + ((fig,) if os.path.isdir(fig) else ()):
@@ -69,6 +72,8 @@ def code_zip():
                 print("fehlt (nicht in der exe):", rel)
         for name, rel in LIZENZEN:                 # MIT licence + third-party notices (Community 13.12.): next to the code
             src = os.path.join(repo_sync.REPO_TEXTS, name)
+            if not os.path.exists(src):            # built from the git repository (GitHub Actions): texts at its root
+                src = os.path.join(ROOT, name)
             if os.path.exists(src):
                 z.write(src, rel)
             else:
@@ -96,9 +101,48 @@ def versions_datei():
     return ziel
 
 
-def main():
+def main_mac():
+    """Mac: BOOST.app (onedir, windowed). One file is no option there: a one-file app unpacks itself on every start
+    and Gatekeeper checks it each time. The app carries code.zip like the exe; exe_entry unpacks it into the project
+    folder (~/BOOST Riders). Only ad-hoc signed (no Apple developer account): first start via right click -> Open."""
+    from version import VERSION
     paket = code_zip()
-    hidden = tool_imports() + ["tkinter", "tkinter.filedialog", "tkinter.messagebox", "ctypes", "ctypes.wintypes", "cloud_ordner", "PIL.Image", "PIL.ImageDraw", "PIL.ImageFont",
+    hidden = tool_imports() + ["tkinter", "tkinter.filedialog", "tkinter.messagebox", "cloud_ordner", "plattform", "dialoge",
+                               "PIL.Image", "PIL.ImageDraw", "PIL.ImageFont", "PIL.ImageFilter", "PIL.ImageOps", "PIL.ImageStat",
+                               "numpy", "runpy"]
+    print("Module:", ", ".join(hidden))
+    args = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--onedir", "--windowed", "--name", "BOOST",
+            "--osx-bundle-identifier", "io.github.ridersoverclocked.boost",
+            "--distpath", os.path.join(WORK, "dist"), "--workpath", os.path.join(WORK, "build"),
+            "--specpath", WORK, "--paths", HERE, "--collect-submodules", "numpy", "--collect-submodules", "PIL"]
+    icns = os.path.join(HERE, "launcher", "boost.icns")
+    ico = os.path.join(HERE, "launcher", "boost.ico")
+    if os.path.exists(icns) or os.path.exists(ico):    # PyInstaller turns the .ico into .icns itself (needs Pillow)
+        args += ["--icon", icns if os.path.exists(icns) else ico]
+    for m in hidden:
+        args += ["--hidden-import", m]
+    args += ["--add-data", paket + os.pathsep + "."]
+    args.append(os.path.join(HERE, "exe_entry.py"))
+    subprocess.run(args, check=True, cwd=ROOT)
+    app = os.path.join(WORK, "dist", "BOOST.app")
+    plist = os.path.join(app, "Contents", "Info.plist")
+    import plistlib
+    with open(plist, "rb") as f:
+        info = plistlib.load(f)
+    info.update(CFBundleShortVersionString=VERSION, CFBundleVersion=VERSION, CFBundleDisplayName="BOOST",
+                NSHumanReadableCopyright="MIT License", LSMinimumSystemVersion=info.get("LSMinimumSystemVersion", "11.0"),
+                NSAppleEventsUsageDescription="BOOST zeigt Datei-Auswahl und Meldungen über AppleScript an.")
+    with open(plist, "wb") as f:
+        plistlib.dump(info, f)
+    subprocess.run(["codesign", "--force", "--deep", "--sign", "-", app], check=False)   # plist changed: sign again (ad hoc)
+    print("fertig:", app)
+
+
+def main():
+    if MAC:
+        return main_mac()
+    paket = code_zip()
+    hidden = tool_imports() + ["tkinter", "tkinter.filedialog", "tkinter.messagebox", "ctypes", "ctypes.wintypes", "cloud_ordner", "plattform", "PIL.Image", "PIL.ImageDraw", "PIL.ImageFont",
                                "PIL.ImageFilter", "PIL.ImageOps", "PIL.ImageStat", "numpy", "runpy"]
     print("Module:", ", ".join(hidden))
     args = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--onefile", "--windowed", "--name", "BOOST",
