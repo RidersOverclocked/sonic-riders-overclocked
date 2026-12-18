@@ -80,8 +80,10 @@ def pruefen(pfad):
             return "Dropbox"
         if t in ("google drive", "my drive", "meine ablage", "googledrive"):
             return "Google Drive"
-        if t in ("icloud drive", "iclouddrive"):
+        if t in ("icloud drive", "iclouddrive", "com~apple~clouddocs", "mobile documents"):   # Mac: iCloud Drive
             return "iCloud Drive"
+        if t.startswith("googledrive-"):                    # Mac: ~/Library/CloudStorage/GoogleDrive-<konto>
+            return "Google Drive"
     if "google drive" in _laufwerk_name(pfad).lower():
         return "Google Drive"
     return None

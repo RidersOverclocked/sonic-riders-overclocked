@@ -105,6 +105,15 @@ def module_pruefen():
         pruef(p.wait(10) is not None, "Prozessbaum beenden")
         print("Werkzeuge:", json.dumps({k: v["pfad"] for k, v in werkzeuge.status({}).items()}))
     pruef(cloud_ordner.pruefen(tempfile.gettempdir()) is None, "Temp-Ordner ist kein Cloud-Ordner")
+    if MAC:                                                   # the cloud lock must know the Mac folders as well
+        h = os.path.expanduser("~")
+        for pfad, dienst in ((h + "/Library/CloudStorage/OneDrive-Persönlich/BOOST", "OneDrive"),
+                             (h + "/Library/CloudStorage/OneDrive-Firma/x", "OneDrive"),
+                             (h + "/Library/CloudStorage/Dropbox/BOOST", "Dropbox"),
+                             (h + "/Library/CloudStorage/GoogleDrive-a@b.c/Meine Ablage/BOOST", "Google Drive"),
+                             (h + "/Library/Mobile Documents/com~apple~CloudDocs/BOOST", "iCloud Drive"),
+                             (h + "/Documents/BOOST", None), (h + "/BOOST Riders", None)):
+            pruef(cloud_ordner.pruefen(pfad) == dienst, "Cloud-Sperre Mac: %s -> %s" % (pfad.replace(h, "~"), dienst))
 
 
 def code_zip_pruefen(datei):
