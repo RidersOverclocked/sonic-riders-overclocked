@@ -160,6 +160,7 @@ def _verknuepfungen(muster):
         "$s.CreateShortcut('%s').TargetPath" % p.replace("'", "''") for p in lnk[:10])
     try:
         out = subprocess.run(["powershell", "-NoProfile", "-Command", skript], capture_output=True, text=True,
+                             encoding="oem", errors="replace",   # 18.12.: console output is OEM (paths with umlauts)
                              timeout=15, creationflags=0x08000000).stdout
     except Exception:                                   # noqa: BLE001
         return

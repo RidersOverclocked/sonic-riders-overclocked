@@ -82,7 +82,8 @@ def prozess_laeuft(name):
     try:
         if WIN:
             out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq %s" % name, "/NH"], capture_output=True, text=True,
-                                 errors="replace", creationflags=KEIN_FENSTER, timeout=10).stdout   # OEM code page
+                                 encoding="oem", errors="replace",   # 18.12.: German tasklist says "ausgeführt" in OEM - UTF-8 mode broke the read
+                                 creationflags=KEIN_FENSTER, timeout=10).stdout
             return name.lower() in out.lower()
         n = name[:-4] if name.lower().endswith(".exe") else name
         return subprocess.run(["pgrep", "-x", n], capture_output=True, timeout=10).returncode == 0
