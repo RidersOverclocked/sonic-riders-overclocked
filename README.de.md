@@ -98,8 +98,35 @@ Ein paar Ecken sind in 1.0 noch nicht ganz rund – sorry dafür! Sie stehen sch
 - **Data Highway:** Fahrer können an beiden Boxenstopp-Paaren hängen bleiben.
 - **SEGA Legends:** Es wird keine Rundenzeit angezeigt – die Strecke führt von A nach B statt im Kreis.
 
-## Geplant für Updates
+## Fahrplan
 
+Ohne Termine – jedes Update erscheint, wenn alles passt.
+
+**1.0.1 – Fehlerbehebungen** (kommt bald)
+Behebt alles, was oben unter *Bekannte Fehler* steht.
+
+**1.1.0 – Charakter-Update**
+- **Eigene Charaktere erstellen** und **Charaktere aus anderen Spielen importieren** – wie immer nur von Discs,
+  die du besitzt; BOOST liefert keine Spieldaten mit. Fertige Bauanleitungen für über 20 neue Figuren kommen mit.
+- **Die zusätzlichen Figurenplätze frei belegen:** Figur in BOOST einfach auf einen Platz ziehen. Die Originalfiguren
+  lassen sich nicht ändern, aber ersetzen – genau wie Strecken.
+- **Charakter-Editor:** Typ und Zweittyp, Werte, Gewicht, Fahrverhalten, Angriff und mehr.
+- **Regeln und Werte gehören zur Figur, nicht zum Platz** – eine Figur behält sie auf jedem Platz.
+- Jede neue Figur bekommt eine eigene Stimme, eigene HUD-Symbole und ihren eigenen Namen beim Zieleinlauf.
+- Angriffe, Gegenstände und Bewegungen verschiedener Figuren kombinieren, eigene Super-Formen, und zufällige
+  CPU-Gegner aus allen Plätzen.
+- **Klügere Computerfahrer:** Sie grinden auf Schienen, nehmen die Abkürzungen ihres Typs, befreien sich selbst,
+  wenn sie festhängen, und fahren auf den neuen Strecken näher am Originalspiel.
+- **Stärke der Computerfahrer im Einstellungsmenü wählbar.**
+- **BOOST für den Mac.**
+
+**1.2.0 – Gear-Update**
+- **Eigene Extreme Gears erstellen und importieren** (auch hier nur von deinen eigenen Discs).
+- **Gear-Plätze frei belegen.**
+- **Eigene Gear-Werte festlegen.**
+- **Computerfahrer wählen selbst ein Gear.**
+
+**Später**
 - Weitere übernommene Strecken: DK Mountain, Rainbow Road, Bianco Hills, Delfino Plaza, City Escape, Sand Hill,
   City in the Sky und Rooftop Run
 - Story-Modus und Survival kommen zurück
@@ -107,7 +134,9 @@ Ein paar Ecken sind in 1.0 noch nicht ganz rund – sorry dafür! Sie stehen sch
   eingestellt im Editor über einen neuen Reiter „Runden“. Vorzeigebeispiel: Termina Field mit dem Mond aus Majora's Mask,
   der jede Runde tiefer steht. (Mementos wird schon in V1.0.0 jede Runde verzerrter.) Später vielleicht sogar ein anderer
   Streckenverlauf je Runde.
-- Computerfahrer nutzen Grind-Schienen
+- Eigene Fähigkeiten je Figur, eigene Animationen
+- Geister-Fahrten im Zeitfahren und ein Missionsmodus
+- Halfpipes als Rampenart im Editor und eigene Intro-Kameraflüge für die Strecken
 - Schnellerer Bau über mehrere Prozessorkerne
 - Anbindung an Werkzeuge für Unreal-Engine-Spiele (zum Beispiel Tartarus aus Persona 3 Reload)
 

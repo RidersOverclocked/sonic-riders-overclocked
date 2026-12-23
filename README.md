@@ -95,15 +95,44 @@ A few rough edges made it into 1.0 – sorry about that! They're already on the 
 - **Data Highway:** riders can get stuck at both pairs of pit stops.
 - **SEGA Legends:** no lap time is shown – the track runs from A to B instead of in a loop.
 
-## Planned for updates
+## Roadmap
 
+No dates – each update comes out when everything fits.
+
+**1.0.1 – bug fixes** (coming soon)
+Fixes for everything listed under *Known issues* above.
+
+**1.1.0 – character update**
+- **Create your own characters** and **import characters from other games** – as always only from discs you own,
+  BOOST ships no game data. Ready-made build recipes for more than 20 new characters come with the update.
+- **Fill the extra character slots freely:** drag a character onto a slot in BOOST. The original characters can't
+  be changed, but they can be replaced – just like tracks.
+- **Character editor:** type and second type, stats, weight, driving style, attack and more.
+- **Rules and stats belong to the character, not to the slot** – a character keeps them on every slot.
+- Every new character gets its own voice, HUD icons and its own name at the finish line.
+- Mix attacks, items and moves from different characters, give characters their own super form, and let random
+  CPU rivals come from all slots.
+- **Smarter computer riders:** they grind on rails, take shortcuts that fit their type, get unstuck on their own
+  and drive closer to the original game on the new tracks.
+- **Choose how strong the computer riders are** in the settings menu.
+- **BOOST for Mac.**
+
+**1.2.0 – gear update**
+- **Create and import your own Extreme Gears** (again only from your own discs).
+- **Fill the gear slots freely.**
+- **Set your own gear stats.**
+- **Computer riders pick a gear by themselves.**
+
+**Later**
 - More imported tracks: DK Mountain, Rainbow Road, Bianco Hills, Delfino Plaza, City Escape, Sand Hill,
   City in the Sky and Rooftop Run
 - Story mode and Survival back
 - **Tracks that change from lap to lap:** day turns to night, a storm grows stronger, new decoration appears –
   set up in the editor on a new "Laps" tab. Showcase: Termina Field with the moon from Majora's Mask sinking lower
   every lap. (Mementos in V1.0.0 already gets more and more distorted every lap.) Later maybe even a different route per lap.
-- Computer riders that use grind rails
+- Own abilities per character, own animations
+- Ghost replays in time trial and a mission mode
+- Halfpipes as a ramp type in the editor, and own intro camera flights for the tracks
 - Faster building by using several processor cores
 - Support for tools for Unreal Engine games (for example Tartarus from Persona 3 Reload)
 
