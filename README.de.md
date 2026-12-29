@@ -40,14 +40,14 @@ Kopie** des Spiels – dieses Repository enthält keine Spieldaten.
 Ausführlich: **[GETTING-STARTED.de.md](GETTING-STARTED.de.md)**.
 
 1. `BOOST.exe` aus den *Releases* laden (eine Datei, in einem leeren lokalen Ordner starten – nicht in OneDrive) **oder** mit Python 3.12+ (`numpy`, `Pillow`) `python boost/boost.py` starten.
-   SHA-256 von `BOOST.exe` v1.0.0: `eb0fc229cd5f91165cf9aa4f4543b90beaa0fec64fd27e2db43c82ba6158fcdc`
+   SHA-256 von `BOOST.exe` v1.0.1: `49cc792e40fb86871bb90e469f8d5d63039915979c4cd1ccbfab6735f6f599a3`
 2. „ROM wählen …“ → deine Sonic-Riders-US-ISO → „US-ROM umwandeln“.
-3. „+ Neue Strecke …“ oder eine `.boost`-Bauanleitung ins Fenster ziehen. Die 16 Strecken von v1.0.0: `BOOST-recipes-v1.0.0.zip` unter *Releases*
+3. „+ Neue Strecke …“ oder eine `.boost`-Bauanleitung ins Fenster ziehen. Die 16 Strecken von v1.0.1: `BOOST-recipes-v1.0.1.zip` unter *Releases*
    (16 Bauanleitungen + `Musikbelegung.json`).
 4. Im Editor gestalten → „⚡ Schnellwechsel“ → „▶ Dolphin“.
 5. Zufrieden? „US-ISO bauen“.
 
-## Strecken in v1.0.0
+## Strecken in v1.0.1
 
 Jede Strecke wird auf deinem Rechner aus Spielen gebaut, die du besitzt. **Alle Strecken brauchen Sonic Riders (GameCube, US-Fassung).**
 Die Tabelle zeigt, welche Spiele jede Strecke zusätzlich braucht.
@@ -72,7 +72,7 @@ Sonic X Shadow Generations, Persona 5 Royal (PC). Du brauchst nicht alle: Jede S
 Leg mit BOOST eine Strecke auf einen Platz; sobald alle 8 Plätze von Set 5 belegt sind, wird **Cup 5** spielbar.
 BOOST zeigt dir beim Laden einer Bauanleitung auch, welche Spiele sie braucht.
 
-## Bekannte Einschränkungen (v1.0.0)
+## Bekannte Einschränkungen (v1.0.1)
 
 - **Story-Modus, Tag-Modus und Survival sind abgeschaltet**, und bei Freiem Rennen und Grand Prix fahren
   **höchstens 2 Spieler**. Die neuen Strecken sind für vier geteilte Bildschirme auf einem echten GameCube zu
@@ -82,28 +82,16 @@ BOOST zeigt dir beim Laden einer Bauanleitung auch, welche Spiele sie braucht.
 - **Die Story-, Tutorial- und Menü-Demovideos sind durch kurze schwarze Platzhalter ersetzt.** Das Titel-Intro
   bleibt das Original.
 - **16 Strecken sind dabei:** Platz 3 jeder Region hat 8 ganz neue Strecken, Platz 4 hat 8 Strecken, die aus
-  anderen Spielen übernommen werden, die du selbst besitzt. (siehe *Strecken in v1.0.0*). **Platz 5 ist frei für deine eigenen Strecken.**
+  anderen Spielen übernommen werden, die du selbst besitzt. (siehe *Strecken in v1.0.1*). **Platz 5 ist frei für deine eigenen Strecken.**
 - **Eigene Strecken: lieber sparsam mit Kulisse, Modellen und Objekten.** Je mehr gleichzeitig im Bild ist, desto eher ruckelt es auf einem echten GameCube. Der Strecken-Editor warnt dich dabei selbst – Details in [GETTING-STARTED.de.md](GETTING-STARTED.de.md).
 
-## Bekannte Fehler (alle behoben in v1.0.1)
+## Neu in v1.0.1
 
-Ein paar Ecken sind in 1.0 noch nicht ganz rund – sorry dafür! Sie stehen schon auf der Liste fürs nächste Update:
-
-- **Sunset Heights:** Auf die Power-Abkürzung kommst du nur mit einem Sprung, und weiter hinten kannst du durch den Boden fallen.
-- **Moonlit Canyon:** Die Power-Abkürzung ist in 1.0 geschlossen.
-- **Toxic Factory:** Der letzte Dash-Ring der ersten Flugkette schickt dich direkt gegen eine Wand.
-- **Oasis Ruins:** Einige Wand- und Deckenteile fehlen optisch, im Tunnel ploppt etwas auf,
-  und auf einem echten GameCube kann die Strecke leicht ruckeln.
-- **Hyrule Field:** An der Klippenkante liegt noch ein übrig gebliebenes Bodenstück.
-- **Data Highway:** Fahrer können an beiden Boxenstopp-Paaren hängen bleiben.
-- **SEGA Legends:** Es wird keine Rundenzeit angezeigt – die Strecke führt von A nach B statt im Kreis.
+Alle bekannten Fehler von 1.0 sind behoben. Vollständige Liste: [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## Fahrplan
 
 Ohne Termine – jedes Update erscheint, wenn alles passt.
-
-**1.0.1 – Fehlerbehebungen** (kommt bald)
-Behebt alles, was oben unter *Bekannte Fehler* steht.
 
 **1.1.0 – Charakter-Update**
 - **Eigene Charaktere erstellen** und **Charaktere aus anderen Spielen importieren** – wie immer nur von Discs,

@@ -184,6 +184,7 @@
   <button data-reiter="extras">Bauen &amp; Extras</button>
 </nav>
 <div id="cloudWarn" hidden style="background:#8a1c1c;color:#fff;padding:10px 16px;font-weight:600;line-height:1.4"></div>
+<div id="codeAltWarn" hidden style="background:#8a5a00;color:#fff;padding:10px 16px;font-weight:600;line-height:1.4"></div>
 <main>
   <section id="strecken" data-tab="aktiv">
     <h2>Aktive Strecken <span class="hint">Strecke aus der Liste rechts auf einen Platz ziehen · belegte Plätze lassen sich verschieben und tauschen · dann ⚡ Schnellwechsel</span></h2>
@@ -395,6 +396,13 @@ function renderCloud(dienst, projekt) {      // project in a cloud sync folder: 
   b.hidden = !dienst; if (!dienst) return;
   b.textContent = L(`⚠ Dieses Projekt liegt in einem ${dienst}-Ordner (${projekt}). Beim Umwandeln entstehen hier Spieldaten (entpackte ISO, viele GB), die nicht synchronisiert oder weitergegeben werden dürfen. Bitte BOOST beenden und das Projekt in einen lokalen Ordner verschieben, z. B. „BOOST Riders“ im Benutzerordner.`,
                     `⚠ This project is in a ${dienst} folder (${projekt}). Converting creates game data here (unpacked ISO, many GB) that must not be synced or shared. Please quit BOOST and move the project to a local folder, e.g. “BOOST Riders” in your user folder.`);
+}
+function renderCodeAlt(v) {                    // exe_entry.py (18.12., 1.0.1): started as a job, the unpacked code is older than the exe
+  const b = $("codeAltWarn"); if (!b) return;
+  b.hidden = !v; if (!v) return;
+  const [alt, neu] = String(v).split("|");
+  b.textContent = L(`⚠ Hier läuft älterer Code (Stand ${alt}) als in deiner BOOST.exe (Stand ${neu}). BOOST wurde als Auftrag (--run) gestartet, der den Code nicht auffrischt. Bitte BOOST beenden und BOOST.exe einmal normal per Doppelklick starten.`,
+                    `⚠ Older code is running here (${alt}) than in your BOOST.exe (${neu}). BOOST was started as a job (--run), which does not update the code. Please quit BOOST and start BOOST.exe normally once with a double click.`);
 }
 function renderWerkzeuge(w) {
   if (!w || !$("werkzeuge")) return;
@@ -690,10 +698,18 @@ const LOG_EN = [[/^HD-Texturen nicht erzeugt \(Kästchen in BOOST\)/, "HD textur
 const INFO_EN = [[/ Dreiecke$/, " triangles"], [/ Materialien$/, " materials"], [/ Objekte$/, " objects"], [/ Schienen$/, " rails"], [/ Pfadfahrten$/, " path rides"],
   [/^Abschnittsstrecke$/, "point-to-point track"], [/^Rundkurs$/, "circuit"]];
 INFO_EN.push([/^Strecke nicht gebaut \((.+)\)$/, "Track not built ($1)"], [/^(\d+) Objekte > (\d+) \(Spiel lädt nicht alle\)$/, "$1 objects > $2 (the game does not load all)"],
-  [/^(\d+) Dreiecke - Ladezeit\/Speicher prüfen$/, "$1 triangles – check loading time/memory"], [/^keine Kurslinie$/, "no course line"]);
+  [/^(\d+) Dreiecke - Ladezeit\/Speicher prüfen$/, "$1 triangles – check loading time/memory"],
+  [/^(\d+) Dreiecke - größtes Original: (\d+) \((.+)\) - Ladezeit\/Speicher prüfen$/, "$1 triangles – largest original: $2 ($3) – check loading time/memory"], [/^keine Kurslinie$/, "no course line"]);
 function infoEn(x) { if (!_EN) return x; for (const [re, en] of INFO_EN) x = x.replace(re, en); return x; }
 LOG_EN.push([/gleich wie beim Absender/g, "same as the sender's"], [/^Strecke (.+) gebaut: level\.bin/, "Track $1 built: level.bin"], [/WEICHT AB/g, "DIFFERS"],
-  [/^Bauanleitung (\d+)\/(\d+)/, "Recipe $1/$2"], [/bitte selbst auf einen Platz ziehen/g, "please drag it onto a slot yourself"], [/ – Platz (\S+) belegt/g, " – slot $1 taken"]);
+  [/^Bauanleitung (\d+)\/(\d+)/, "Recipe $1/$2"], [/bitte selbst auf einen Platz ziehen/g, "please drag it onto a slot yourself"], [/ – Platz (\S+) belegt/g, " – slot $1 taken"],
+  // 1.0.1 (19.12.): result line of a recipe with another version + the hint to read the game again on its own
+  [/gebaut, aber /g, "built, but "], [/Strecke weicht vom Absender ab/g, "track differs from the sender's"], [/Texturen weichen ab/g, "textures differ"],
+  [/andere Version: /g, "other version: "], [/ und (\d+) weitere/g, " and $1 more"], [/Tipp: /g, "Tip: "],
+  [/ im Reiter „Bibliothek“ einzeln neu einlesen \(nicht in der Mehrfachauswahl\)/g, ": read it again on its own in the “Library” tab (not in a multi-selection)"],
+  [/ und Sonic Riders neu umwandeln \(ROM wählen …\)/g, " and convert Sonic Riders again (Choose ROM …)"], [/Sonic Riders neu umwandeln \(ROM wählen …\)/g, "convert Sonic Riders again (Choose ROM …)"],
+  [/, dann die Bauanleitung noch einmal laden und neu bauen\. Bleibt der Hinweis, ist deine Fassung des Spiels eine andere\./g,
+   ", then load the recipe again and rebuild. If the note stays, your copy of the game is a different version."]);
 function logZeile(z) { if (!_EN) return z; for (const [re, en] of LOG_EN) z = z.replace(re, en); return z; }
 function jobZustand(st) {                           // the state words come from the server in German
   return L(st, { "läuft": "running", "fertig": "done", "abgebrochen": "cancelled", "unterbrochen": "interrupted", "Fehler": "error" }[st] || st.replace("Fehler", "error"));
@@ -730,7 +746,7 @@ async function refresh() {
   status = await api("/api/status");
   $("proj").textContent = status.project;
   $("ver").textContent = status.version ? "v" + status.version : "";
-  renderRoms(status.roms); renderWerkzeuge(status.werkzeuge); renderCloud(status.cloud, status.project);
+  renderRoms(status.roms); renderWerkzeuge(status.werkzeuge); renderCloud(status.cloud, status.project); renderCodeAlt(status.code_alt);
   if ($("hdBox") && document.activeElement !== $("hdBox")) $("hdBox").checked = !!(status.config || {}).hd_texturen;
   if ($("bannerAutor") && document.activeElement !== $("bannerAutor")) $("bannerAutor").value = (status.config || {}).banner_maker || ""; renderTracks(status.slots); renderMusic(status.music); renderRedump(status.redump); renderHd(status.hd); renderJobs(status.jobs); renderSchnellAlt(status.schnell);
 }
@@ -874,6 +890,7 @@ async function rzUpload(file) {
     ${(r.fremde_strecken || []).map((f, k) => f.vorhanden ? "" : `<div class="warn">⚠ ${esc(L(r.fremde_texte.de[k], r.fremde_texte.en[k]))}</div>`).join("")}
     ${(r.spiele_anders || []).map(x => `<div>${L(`Andere Fassung von ${esc(x.text)} – das Ergebnis kann abweichen (wird am Ende geprüft)`,
       `Other version of ${esc(x.text)} – the result may differ (checked at the end)`)}</div>`).join("")}
+    ${r.neu_einlesen ? `<div class="warn">ℹ ${esc(r.neu_einlesen)}</div>` : ""}
     ${r.fehlt.length ? `<div class="warn">${L("Erst die fehlenden Spiele im Reiter „Bibliothek“ einlesen, dann die Bauanleitung erneut laden.",
       "First read the missing games in the “Library” tab, then load the recipe again.")}</div>` : `
     <div class="row" style="margin-top:8px">${r.ordner_belegt ? `<label><input type="checkbox" id="rzErs" checked> ${L(`„${esc(r.strecke)}“ gibt es schon – durch diese Fassung ersetzen`, `“${esc(r.strecke)}” exists – replace it with this version`)}</label>
@@ -915,6 +932,7 @@ async function rzDateien(files) {
     const fehlt = r.fehlt.length > 0, doppelt = namen.has(r.strecke); namen.add(r.strecke);
     const info = fehlt ? `<span class="warn">⚠ ${L("braucht noch", "still needs")} ${(r.spiele_fehlen || []).map(x => esc(x.text)).join(", ") || r.fehlt.length + L(" Dateien", " files")}</span>`
       : r.andere_version.length ? L(`andere Fassung bei ${r.andere_version.length} Dateien – Ergebnis kann abweichen`, `other version of ${r.andere_version.length} files – the result may differ`)
+        + (r.neu_einlesen ? `<div class="sub">ℹ ${esc(r.neu_einlesen)}</div>` : "")
       : L("alle Spieldateien vorhanden", "all game files present");
     const mit = new Set(rows.filter(x => !x.r.error).map(x => x.r.strecke));           // tracks of the same batch count as present
     const fremd = (r.fremde_strecken || []).filter(f => !f.vorhanden && !mit.has(f.strecke))
@@ -1077,8 +1095,13 @@ for (const [id, art] of [["spielDisc", "datei"], ["spielWiiU", "wiiu"], ["spielO
   const r = await api("/api/spiel/einlesen", { art });
   $("spielMsg").textContent = "";
   if (r.cancel) return;
-  if (r.error) { $("spielMsg").textContent = "⚠ " + r.error; return; }
-  curJob = r.id; toast(L("Wird eingelesen: ", "Reading: ") + r.text); refreshJobs(); pollLog();
+  if (r.error) { $("spielMsg").textContent = "⚠ " + L(r.error, r.error_en || r.error); return; }
+  if (r.liste) {                                       // several files, one job (user 18.12.)
+    $("spielMsg").innerHTML = `<div>${L("Wird nacheinander eingelesen:", "Read one after another:")}</div>` + r.liste.map(x =>
+      `<div>${x.fehler ? "✘" : x.schon ? "•" : "→"} ${esc(x.spiel || x.datei)}${x.fehler ? " – " + esc(x.fehler)
+        : x.schon ? " – " + L("schon eingelesen, wird übersprungen (zum erneuten Einlesen einzeln wählen)", "already read, skipped (choose it on its own to read it again)") : ""}</div>`).join("");
+  }
+  curJob = r.id; toast(L("Wird eingelesen: ", "Reading: ") + L(r.text, r.text_en || r.text)); refreshJobs(); pollLog();
   const wait = async () => { const j = await api("/api/job?id=" + r.id); if (j.state === "läuft") return setTimeout(wait, 3000); spieleZeigen(); };
   wait();
 };
@@ -1131,8 +1154,8 @@ function figBrett() {
   $("fhinweis").innerHTML = [
     fig.katalog_laeuft ? L("Die Figuren-Vorschau wird gerade aus deinen Spielen berechnet (Auftrag „Figuren-Vorschau berechnen“) …",
                            "The character previews are being computed from your games (job “Figuren-Vorschau berechnen”) …") : "",
-    fig.quelle === "start" ? L("Noch keine eigene Belegung gespeichert – gezeigt wird die Standardbelegung, die auch gebaut wird. Die erste Änderung legt figuren/plaetze.json an.",
-                               "No own assignment saved yet – showing the standard assignment, which is also what gets built. The first change creates figuren/plaetze.json.") : "",
+    fig.quelle === "start" ? L("Plätze 17–31 sind leer: Ziehe Figuren aus der Liste rechts hinein. Nur belegte Plätze werden gebaut. Die erste Änderung legt figuren/plaetze.json an.",
+                               "Slots 17–31 are empty: drag characters in from the list on the right. Only occupied slots are built. The first change creates figuren/plaetze.json.") : "",
     fig.plaetze.some(e => e.fehlt) ? L("Figuren mit ⚠ werden nicht gebaut, weil ihr Quellspiel fehlt: Sonic Riders Future (Basis Future) bzw. Mario Kart: Double Dash!! (oben unter „Projekt & ROMs“ wählen oder unter „Weitere Spiele“ einlesen). Danach „Vorschau neu berechnen“.",
                                        "Characters marked ⚠ are not built because their source game is missing: Sonic Riders Future (base Future) or Mario Kart: Double Dash!! (choose it under “Project & ROMs” or read it under “More games”). Then “Compute previews again”.") : "",
     L("Plätze 0–16 sind die Originalfiguren und lassen sich hier nur ansehen. Neue Figuren gibt es vorerst nur für US-Overclocked, nicht für Future-Overclocked.",
@@ -1218,8 +1241,17 @@ document.querySelectorAll("[data-reiter]").forEach(b => b.onclick = () => reiter
 reiter("aktiv");                                     // BOOST always starts on "Aktive Strecken"
 $("lang").onclick = e => { e.preventDefault(); BoostLang.set(BoostLang.get() === "en" ? "de" : "en"); };
 $("lang").textContent = BoostLang.get() === "en" ? "EN · DE" : "DE · EN";
-$("quit").onclick = async e => { e.preventDefault(); if (!confirm(L("BOOST beenden? Laufende Aufträge werden abgebrochen.", "Quit BOOST? Running jobs are cancelled."))) return;
-  await api("/api/quit", {}); document.body.innerHTML = '<p style="padding:40px">BOOST wurde beendet. Dieses Fenster kann geschlossen werden.</p>'; };
+$("quit").onclick = async e => { e.preventDefault();       // 24.12.: all BOOST windows close, the test Dolphin is stopped
+  let n = 0;
+  try { n = (await (await fetch("/api/offen")).json()).ungespeichert || 0; } catch (x) {}
+  const frage = L("BOOST beenden? Laufende Aufträge werden abgebrochen, das Test-Dolphin wird beendet und alle BOOST-Fenster schließen sich.",
+                  "Quit BOOST? Running jobs are cancelled, the test Dolphin is stopped and all BOOST windows close.")
+    + (n ? "\n\n" + L(n + " Fenster mit ungespeicherten Änderungen – diese Änderungen gehen verloren.",
+                        n + " window(s) with unsaved changes – these changes are lost.") : "");
+  if (!confirm(frage)) return;
+  try { await api("/api/quit", {}); } catch (x) {}
+  document.body.innerHTML = '<p style="padding:40px">' + L("BOOST wurde beendet. Dieses Fenster kann geschlossen werden.", "BOOST has been closed. This window can be closed.") + '</p>';
+  if (window.BoostSchliessen) window.BoostSchliessen(); };
 refresh();
 api("/api/sprache", { sprache: BoostLang.get() });   // the small BOOST window follows the language
 loadCpu().then(l => { if (l) cpuBeobachten(); });

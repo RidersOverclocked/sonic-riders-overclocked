@@ -256,21 +256,25 @@
     <div class="pane" data-mode="area">
     <h3>Flächen</h3>
     <div class="hint">Klick auf die Strecke setzt Punkte der gewählten Fläche (ohne Auswahl entsteht eine neue). <b>Platte</b>: Umriss, <b>Weg</b>: Linie mit Breite
-      (z. B. Power-Abkürzung), <b>Wand</b>: Linie mit Höhe. Punkte ziehen, <kbd>+</kbd>/<kbd>-</kbd> Höhe, <kbd>Entf</kbd> Punkt löschen, <kbd>Esc</kbd> fertig.
+      (z. B. Power-Abkürzung), <b>Wand</b>: Linie mit Höhe, <b>Decke</b>: Umriss, Oberseite zeigt nach unten (ohne Dicke). Punkte ziehen, <kbd>+</kbd>/<kbd>-</kbd> Höhe, <kbd>Entf</kbd> Punkt löschen, <kbd>Esc</kbd> fertig.
       <span id="areaBau">Eingebaut wird beim <b>Neu bauen</b>.</span></div>
-    <div class="row"><label>Neue Art <select id="areaArt"><option value="platte">Platte</option><option value="weg">Weg</option><option value="wand">Wand</option></select></label></div>
+    <div class="row"><label>Neue Art <select id="areaArt"><option value="platte">Platte</option><option value="weg">Weg</option><option value="wand">Wand</option><option value="decke">Decke</option></select></label></div>
     <div id="areaList"></div>
     <div id="areaEdit" hidden>
-      <div class="row"><label>Art <select id="aArt"><option value="platte">Platte</option><option value="weg">Weg</option><option value="wand">Wand</option></select></label>
+      <div class="row"><label>Art <select id="aArt"><option value="platte">Platte</option><option value="weg">Weg</option><option value="wand">Wand</option><option value="decke">Decke</option></select></label>
         <label>Kollision <select id="aKoll"><option value="boden">Boden</option><option value="hindernis">Wand / Hindernis</option><option value="wasser">Wasser</option><option value="toedlich">Tödlich</option><option value="ohne">Keine</option></select></label></div>
       <div class="row"><label id="aHoeheL">Dicke <input type="number" id="aHoehe" min="0.5" max="200" step="0.5" style="width:60px"></label>
         <label id="aBreiteL">Breite <input type="number" id="aBreite" min="4" max="200" step="1" style="width:60px"></label></div>
       <label class="setrow">Textur <input id="aTex" list="texList"><img id="aTexPv" class="texpv"></label>
+      <div class="row"><label title="Riders-Einheiten je Texturwiederholung, leer = 8">Kachel <input type="number" id="aKachel" min="0.5" max="200" step="0.5" placeholder="8" style="width:60px"></label>
+        <label title="Eckenfarbe im Spiel: leer = weiß, „auto“ = Schattierung der Umgebung (sichtbar nach Neu bauen), sonst r, g, b oder r, g, b, a (0–255)">Farbe <input id="aFarbe" placeholder="weiß" style="width:110px"></label><span id="aFarbePv" class="texpv" style="display:inline-block;width:20px;height:20px;vertical-align:middle"></span>
+        <label title="Nur bei Farbe „auto“: Faktor auf die Schattierung, z. B. 1.1 = etwas heller (leer = 1). Im Export werden alle Eckfarben noch ×1,9 angehoben, Obergrenze 255 – zu große Werte ergeben Weiß.">Hell <input type="number" id="aHell" min="0.1" max="5" step="0.1" placeholder="1" style="width:55px"></label></div>
       <div class="row"><button id="aDone">Fertig</button><button id="aDel">Fläche löschen</button></div>
     </div>
     <div id="cutBox">
     <h3 style="margin-top:14px">Ausschnitte</h3>
     <div class="hint">Schneidet Teile der Karte heraus – Optik und Kollision –, z. B. eine Durchfahrt durch ein Gebäude oder ein Tor in eine Wand. Wirkt beim Export; was wegfällt, verschwindet hier sofort. <b>Kasten</b>: klicken, dann mit den Pfeilen verschieben und an den weißen Griffen in Länge, Breite und Höhe ziehen. <b>Umriss</b>: Punkte klicken, <kbd>Esc</kbd> fertig.</div>
+    <div class="hint">Grind-Schienen (Speed) werden nie geschnitten – sie bleiben ganz, im Spiel und hier in der Vorschau.</div>
     <div class="row"><button id="cutNewBox" title="Klick auf die Karte setzt einen Kasten, quer zur Fahrtrichtung so breit wie die Fahrbahn">+ Kasten</button>
       <button id="cutNewPoly" title="Klick auf die Karte setzt Umrisspunkte, Esc beendet">+ Umriss</button></div>
     <div id="cutList"></div>
@@ -367,10 +371,16 @@
       <button id="delPoint" title="Gewählten Punkt löschen (Entf)">Punkt löschen</button>
       <button id="reverse" title="Fahrtrichtung umdrehen">Richtung umdrehen</button>
     </div>
+    <div id="brueckenBox" hidden>
+      <div class="row"><label title="Routenpunkte (Zählung ab 0), z. B. 103-109; mehrere Bereiche mit Komma trennen">Ohne Brücken an Punkten <input type="text" id="brueckenAus" placeholder="z. B. 103-109" style="width:130px"></label></div>
+      <div class="hint">Hier überbrückt der Bau keine Senke und setzt keine Rampe – die Linie fährt auf dem Boden. Wirkt erst beim „Neu bauen“. <span id="brueckenSel"></span></div>
+    </div>
     </div>
     <div class="pane" data-mode="rand">
     <h3>Fahrbahnbegrenzung</h3>
     <div class="hint">Die gestrichelten Linien sind die unsichtbaren Wände. Jeder Routenpunkt hat links und rechts einen Randpunkt.</div>
+    <div class="hint">Die Linien zeigen die Wand genau so, wie sie im Spiel landet (geglättet). Kreuzt sich eine Wand in einer engen Kurve, endet sie am Schnittpunkt <b style="color:#ff7043">◆</b> und läuft dort weiter, die Schleife dahinter fällt weg.</div>
+    <div class="hint">Ungespeicherte Rampen und Ausschnitte verändern die Wand erst nach dem Speichern.</div>
     <div class="hint">Randpunkt anklicken und ziehen: frei verschieben (türkis). <kbd>Entf</kbd>: Randpunkt löschen (rot), die Wand läuft dann gerade vom vorherigen zum nächsten Randpunkt. Wirkt nach <b>Neu bauen</b>.</div>
     <div id="edgeInfo" class="hint">Kein Randpunkt gewählt.</div>
     <div class="row">
@@ -414,6 +424,9 @@
       <div class="row">
         <label>Ausrichtung <select id="rideOrient"><option value="upright">aufrecht</option><option value="center">Looping (zur Mitte)</option></select></label>
         <label>Auslöser-Radius <input type="number" id="rideRadius" min="2" step="1" style="width:60px"></label>
+      </div>
+      <div class="row">
+        <label title="An: wie die Original-Pfadfahrten – der Fahrer kurbelt am Hebel und füllt dabei seine Luft auf. Aus: die Fahrt läuft ohne Kurbeln und ohne Luft-Auffüllen durch."><input type="checkbox" id="rideKurbeln"> Mit Kurbeln (füllt Luft auf)</label>
       </div>
       <div class="row">
         <label>Höhe des Punkts <input type="number" id="ridePtHeight" step="1" style="width:70px"> über Boden</label>
@@ -493,6 +506,7 @@
       <button id="delObj" title="Gewähltes Objekt löschen (Entf)">löschen</button>
     </div>
     <div id="objList" class="hint">–</div>
+    <div id="flugwegeBox" class="hint" style="margin-top:8px" hidden></div>
     </div>
     <div id="grpLib" hidden>
       <div class="row"><button id="openMB" class="primary" style="width:100%">Modell-Browser öffnen … (B)</button></div>
@@ -521,6 +535,8 @@
     <div class="hint" style="margin-top:4px"><b>Gruppe:</b> „Spielobjekte“ = Ringe, Boxen, Panels, Fly-Ringe, Power-Objekte, Schilder;
       die Spiele = Modelle aus unserer Bibliothek (nur in eigenen Strecken, werden beim Neuaufbau eingebaut).
       Ziehen verschiebt (Höhe über Boden bleibt), <kbd>[</kbd>/<kbd>]</kbd> drehen, <kbd>,</kbd>/<kbd>.</kbd> neigen, <kbd>+</kbd>/<kbd>-</kbd> Höhe, <kbd>Entf</kbd> löschen.</div>
+    <div class="row" style="margin-top:6px"><button id="schildSetzen" title="Setzt vor jeder Abkürzung ein Typ-Schild (blau Speed, rot Power, gelb Fly) – aus den Abkürzungen der Strecke. Speichert vorher, lädt danach neu. Von Hand verschobene Auto-Schilder bleiben stehen.">Schilder setzen</button></div>
+    <div id="schildMsg" class="hint"></div>
     </div>
     <div class="pane" data-mode="route ramp ride rail obj" id="tfPane">
     <h3>Position &amp; Drehung</h3>
@@ -1385,6 +1401,10 @@ function objModelName(o) {
   const st = origSt() || o.src;
   if (st) { const s = "s" + String(st).padStart(2, "0") + "_" + h; c.push(s + "_" + v, s, s + "_1"); }
   c.push(h + "_" + v, h);
+  // own tracks: an object without an own model comes from the stage of the slot in the game (24.12., Mystic's power
+  // objects 0x822 = s04_0822_<v>); stage like zielplaetze.stage_of (variant 2 = region + 8)
+  const ss = !st && curSlot ? (curSlot[1] === 2 ? curSlot[0] + 8 : curSlot[0]) : null;
+  if (ss) { const s = "s" + String(ss).padStart(2, "0") + "_" + h; c.push(s + "_" + v, s, s + "_1"); }
   return c.find(n => objModels[n]) || null;
 }
 function makeVao(pos, col, uv) {
@@ -1536,8 +1556,9 @@ const OBJ_TYPES = [
   { key: "dashring", type: 0x848, name: "Dash-Ring (Fly)", color: "#f9a825", h: 9, par: [200, 1, 0] },   // pitch: , / . (negative = up)
   { key: "power", type: 0x824, name: "Power-Objekt", color: "#e53935", h: 0, src: 9, variant: 3, par: [0, 7, 1], template: 1 },   // variant 3 = solid barrier (Night Chase)
   { key: "signS", type: 0x802, name: "Schild Speed", color: "#1e88e5", h: 6, variant: 0 },
-  { key: "signF", type: 0x802, name: "Schild Fly", color: "#f9a825", h: 6, variant: 1 },
-  { key: "signP", type: 0x802, name: "Schild Power", color: "#e53935", h: 6, variant: 2 },
+  // 24.12. (user "B"): in the game variant 1 = POWER (red), 2 = FLY (yellow) - was swapped here before
+  { key: "signP", type: 0x802, name: "Schild Power", color: "#e53935", h: 6, variant: 1 },
+  { key: "signF", type: 0x802, name: "Schild Fly", color: "#f9a825", h: 6, variant: 2 },
 ];
 // object type names (strecken/objekt_namen.json, tools/objekt_namen.py: Sewer56 list + named from the models)
 let objNames = { objekte: {}, stufen: {} };
@@ -1556,6 +1577,88 @@ function objPos(o) { const sc = route.scale || 7; return [o.pos[0] * sc, o.pos[1
 function objSetPos(o, p) { const sc = route.scale || 7; o.pos = [p[0] / sc, p[1] / sc, p[2] / sc]; }
 function objTouched() {                              // an edit by hand switches the automatic distribution off
   if (route.objects_auto !== false) { route.objects_auto = false; $("objAuto").checked = false; toast("„automatisch verteilen“ ausgeschaltet – deine Objekte bleiben beim Neuaufbau erhalten."); }
+  const O = route.objects || [];
+  if (!flugHinweisGezeigt && Array.isArray(route.flugwege) && [selObj, ...multi.obj].some(i => O[i] && O[i].type === 0x848)) {
+    flugHinweisGezeigt = true;
+    toast(flugE("Diese Strecke hat gespeicherte Flugwege: Die Lücke in der Streckenwand wandert nicht mit verschobenen Dash-Ringen. Unter „Objekte“ → „Flugwege“ neu berechnen lassen.",
+      "This track has stored fly paths: the gap in the track wall does not follow moved dash rings. Let it be recalculated under “Objects” → “Fly paths”."));
+  }
+}
+// 18.12. (1.0.1): route.flugwege = stored wall gaps of the dash ring chains (17.12., work/veroeffentlichung/ringe_fest.py:
+// kept so the game files stayed byte-identical when the ring auto correction was removed). The export
+// (tools/export_seaside.fly_paths) uses them as stored and computes a gap only for a chain no stored path is near
+// (a ring within FLUGWEG_NAH of one of its points). Moving rings does not move a stored gap - this shows it and
+// removes a stored path on request, the build then computes it from the rings as they are now.
+const FLUGWEG_NAH = 30, FLUG_KETTE = 75;            // same numbers as export_seaside (FLUGWEG_NAH, fly_paths gap)
+let flugHinweisGezeigt = false;
+function flugE(de, en) { return window.BoostLang && BoostLang.get() === "en" ? en : de; }
+function flugAbstand(p, a, b) {                     // distance point - segment (Riders units)
+  const ab = V.sub(b, a), L = V.dot(ab, ab) || 1e-9, t = Math.max(0, Math.min(1, V.dot(V.sub(p, a), ab) / L));
+  return V.len(V.sub(p, V.add(a, V.mul(ab, t))));
+}
+function flugwegStatus() {
+  const W = route && route.flugwege, O = (route && route.objects) || [];
+  if (!Array.isArray(W)) return null;
+  const ketten = []; let cur = [];
+  O.forEach((o, i) => {
+    if (o.type !== 0x848) return;
+    if (cur.length && V.len(V.sub(O[cur[cur.length - 1]].pos, o.pos)) > FLUG_KETTE) { ketten.push(cur); cur = []; }
+    cur.push(i);
+  });
+  if (cur.length) ketten.push(cur);
+  const wege = W.map((w, k) => ({ k, hw: +(w.half_width ?? 18), kette: null, maxAbw: 0, ab: [] })), neu = [];
+  for (const ch of ketten) {
+    let best = -1, bd = Infinity;
+    W.forEach((w, k) => { for (const p of w.pts || []) for (const i of ch) { const d = V.len(V.sub(O[i].pos, p)); if (d < bd) { bd = d; best = k; } } });
+    if (best < 0 || bd > FLUGWEG_NAH) { if (ch.length >= 2) neu.push(ch); continue; }
+    const g = wege[best], P = W[best].pts;
+    g.kette = (g.kette || []).concat(ch);
+    for (const i of ch) {
+      let d = Infinity;
+      for (let j = 0; j + 1 < P.length; j++) d = Math.min(d, flugAbstand(O[i].pos, P[j], P[j + 1]));
+      g.maxAbw = Math.max(g.maxAbw, d); if (d > g.hw) g.ab.push(i);
+    }
+  }
+  return { wege, neu };
+}
+function renderFlugwege() {
+  const box = $("flugwegeBox"), S = flugwegStatus();
+  box.hidden = !S;
+  if (!S) { box.innerHTML = ""; return; }
+  const zeilen = S.wege.map(g => {
+    const txt = !g.kette ? flugE("keine Dash-Ringe mehr in der Nähe", "no dash rings near it any more")
+      : g.ab.length ? flugE(`${g.kette.length} Ringe, ${g.ab.length} außerhalb der Lücke (bis ${g.maxAbw.toFixed(0)} entfernt)`, `${g.kette.length} rings, ${g.ab.length} outside the gap (up to ${g.maxAbw.toFixed(0)} away)`)
+      : flugE(`${g.kette.length} Ringe, alle in der Lücke`, `${g.kette.length} rings, all inside the gap`);
+    return `<div class="row" style="gap:6px;align-items:center"><span${g.ab.length || !g.kette ? ' style="color:#c62828"' : ""}>${flugE("Flugweg", "Fly path")} ${g.k + 1}: ${esc(txt)}</span>` +
+      `<button data-flugweg="${g.k}" title="${esc(flugE("Gespeicherte Lücke entfernen – beim nächsten Bau wird sie aus den Ringen berechnet, wie sie jetzt stehen", "Remove the stored gap – the next build calculates it from the rings as they are now"))}">${esc(flugE("neu berechnen", "recalculate"))}</button></div>`;
+  }).join("");
+  const neu = S.neu.length ? `<div>${esc(flugE(`${S.neu.length} Ringkette(n) ohne gespeicherten Flugweg – die Lücke wird beim Bau aus den Ringen berechnet.`, `${S.neu.length} ring chain(s) without a stored fly path – the gap is calculated from the rings when building.`))}</div>` : "";
+  box.innerHTML = `<b>${esc(flugE("Flugwege (Lücken in der Streckenwand)", "Fly paths (gaps in the track wall)"))}</b>` +
+    `<div>${esc(flugE("Gespeichert, damit das Spiel genau wie im Release gebaut wird. Verschobene Dash-Ringe nehmen die Lücke nicht mit: dann „neu berechnen“.", "Stored so the game is built exactly as in the release. Moved dash rings do not take the gap with them: then “recalculate”."))}</div>` +
+    zeilen + neu +
+    `<div class="row"><button data-flugweg="alle">${esc(flugE("alle neu berechnen", "recalculate all"))}</button></div>`;
+}
+function flugwegNeu(k) {
+  if (!Array.isArray(route.flugwege)) return;
+  if (k === "alle") delete route.flugwege;
+  else { route.flugwege.splice(+k, 1); if (!route.flugwege.length) delete route.flugwege; }
+  markDirty(["Flugweg neu berechnen", "Recalculate fly path"]);
+  toast(flugE("Wird beim nächsten Bau aus den Ringen berechnet.", "Will be calculated from the rings at the next build."));
+  renderSide(); draw();
+}
+function drawFlugwege() {                           // stored gaps (dashed) + rings outside them (red), objects mode only
+  if (mode !== "obj" || !layShow("objekte")) return;
+  const S = flugwegStatus(); if (!S) return;
+  const sc = route.scale || 7, O = route.objects || [];
+  og.save(); og.setLineDash([6, 5]); og.lineWidth = 2; og.strokeStyle = "rgba(249,168,37,0.9)";
+  for (const w of route.flugwege) {
+    og.beginPath(); let an = false;
+    for (const p of w.pts || []) { const q = project([p[0] * sc, p[1] * sc, p[2] * sc]); if (!q) { an = false; continue; } if (an) og.lineTo(q[0], q[1]); else og.moveTo(q[0], q[1]); an = true; }
+    og.stroke();
+  }
+  og.setLineDash([]); og.strokeStyle = "#c62828"; og.lineWidth = 2.5;
+  for (const g of S.wege) for (const i of g.ab) { const q = project(objPos(O[i])); if (q) { og.beginPath(); og.arc(q[0], q[1], 16, 0, 7); og.stroke(); } }
+  og.restore();
 }
 const RAIL_COLOR = "#1e88e5", RAIL_LIFT = 1.0, RAIL_CLEAR = [0.5];   // measured in the game 2026-12-02: walls at head height do not knock a grinding rider off -> only the rail itself (tube in a wall) counts;   // clearance probes: rider height ~12   // Speed = blue; a new rail starts 1.0 Riders units above the ground (originals: 0.2-2.8)
 let LIFT = 15;          // route sits this far above the surface (level units, ~2 Riders units; set per track)
@@ -1750,31 +1853,55 @@ function openCtx(mx, my) {
 
 // ---------------------------------------------------------------- areas (route.flaechen, baked by streckenbau.add_flaechen)
 let selArea = -1, selAreaPt = -1;
-const AREA_COL = { platte: "#4cc3ff", weg: "#ff5252", wand: "#ffb74d" };
+const AREA_COL = { platte: "#4cc3ff", weg: "#ff5252", wand: "#ffb74d", decke: "#b388ff" };
 function areas() { route.flaechen = route.flaechen || []; return route.flaechen; }
 function renderAreas() {
   if (!route || !$("areaList")) return;
   renderCutEdit();
   const A = areas();
   $("areaList").innerHTML = A.length ? A.map((f, i) => `<div class="prob ${i === selArea ? "sel" : ""}" data-area="${i}" style="cursor:pointer;padding:3px 4px;border-radius:4px;${i === selArea ? "background:#dbeafe;font-weight:600" : ""}">
-      <span style="color:${AREA_COL[f.art] || "#fff"}">■</span> ${["Platte", "Weg", "Wand"][["platte", "weg", "wand"].indexOf(f.art)] || f.art} ${i + 1} · ${f.punkte.length} Punkte · ${esc(f.kollision || "boden")}</div>`).join("") :
+      <span style="color:${AREA_COL[f.art] || "#fff"}">■</span> ${["Platte", "Weg", "Wand", "Decke"][["platte", "weg", "wand", "decke"].indexOf(f.art)] || esc(f.art)} ${i + 1} · ${f.punkte.length} Punkte · ${esc(f.kollision || "boden")}${f.farbe !== undefined ? " · " + esc(areaFarbeText(f.farbe)) : ""}${f.hell !== undefined ? " · hell " + esc(String(f.hell)) : ""}</div>`).join("") :
     '<div class="hint">Noch keine Flächen.</div>';
   $("areaList").querySelectorAll("[data-area]").forEach(d => d.onclick = () => { selArea = +d.dataset.area; selAreaPt = -1; renderAreas(); draw(); });
   const f = A[selArea];
   $("areaEdit").hidden = !f;
   if (f) {
-    $("aArt").value = f.art; $("aKoll").value = f.kollision || (f.art === "wand" ? "hindernis" : "boden");
+    areaArtOption(f.art); $("aArt").value = f.art; $("aKoll").value = f.kollision || (f.art === "wand" ? "hindernis" : "boden");
     $("aHoehe").value = f.hoehe ?? (f.art === "wand" ? 8 : 2); $("aBreite").value = f.breite ?? 20; $("aTex").value = f.textur || "";
     $("aHoeheL").firstChild.textContent = f.art === "wand" ? "Höhe " : "Dicke ";
-    $("aBreiteL").hidden = f.art !== "weg"; $("aHoeheL").hidden = f.art === "weg";
+    $("aBreiteL").hidden = f.art !== "weg"; $("aHoeheL").hidden = f.art === "weg" || f.art === "decke";
+    $("aKachel").value = f.kachel ?? ""; $("aFarbe").value = f.farbe !== undefined ? areaFarbeText(f.farbe) : "";
+    $("aHell").value = f.hell ?? "";
+    const fc = Array.isArray(f.farbe) ? f.farbe : null;
+    $("aFarbePv").style.background = fc ? `rgba(${fc[0]},${fc[1]},${fc[2]},${(fc[3] ?? 255) / 255})` : f.farbe === "auto" ? "linear-gradient(135deg,#888,#ddd)" : "#fff";
+    $("aFarbePv").title = f.farbe === "auto" ? "auto: Schattierung der Umgebung, im 3D-Bild nach Neu bauen" : "";
     $("aTexPv").src = f.textur ? "strecken/" + f.textur : "";
     fillTexList();
   }
 }
 function readArea() {
   const f = areas()[selArea]; if (!f) return;
-  f.art = $("aArt").value; f.kollision = $("aKoll").value; f.hoehe = +$("aHoehe").value || 1; f.breite = +$("aBreite").value || 20; f.textur = $("aTex").value;
+  if ($("aArt").value) f.art = $("aArt").value;        // unknown type in the file: keep it (option is added in renderAreas)
+  f.kollision = $("aKoll").value; f.hoehe = +$("aHoehe").value || 1; f.breite = +$("aBreite").value || 20; f.textur = $("aTex").value;
+  const k = $("aKachel").value.trim();
+  if (k === "") delete f.kachel; else if (+k > 0) f.kachel = +k;
+  const fa = areaFarbeLesen($("aFarbe").value);
+  if (fa === undefined) delete f.farbe; else if (fa !== null) f.farbe = fa;
+  const h = $("aHell").value.trim();                   // 23.12.: "hell" = factor on the "auto" shade (streckenbau.add_flaechen)
+  if (h === "") delete f.hell; else if (+h > 0) f.hell = +h;
   markDirty(); renderAreas(); draw();
+}
+// 23.12.: "farbe" (vertex colour, streckenbau._flaechen_farbe) and "kachel" are kept and shown
+function areaFarbeText(c) { return Array.isArray(c) ? c.join(", ") : String(c); }
+function areaFarbeLesen(s) {                         // -> undefined = none (white), null = invalid (keep old), "auto" or [r, g, b(, a)]
+  s = s.trim(); if (!s) return undefined;
+  if (s.toLowerCase() === "auto") return "auto";
+  const v = s.split(/[\s,;]+/).filter(Boolean).map(Number);
+  return (v.length === 3 || v.length === 4) && v.every(x => Number.isInteger(x) && x >= 0 && x <= 255) ? v : null;
+}
+function areaArtOption(art) {                        // a type this editor does not offer yet must not be lost on edit
+  const s = $("aArt");
+  if (art && ![...s.options].some(o => o.value === art)) { const o = document.createElement("option"); o.value = o.textContent = art; s.appendChild(o); }
 }
 function drawAreas() {
   if (!route || !route.flaechen) return;
@@ -1784,7 +1911,7 @@ function drawAreas() {
     og.strokeStyle = col; og.lineWidth = sel ? 3 : 2; og.fillStyle = col + "33";
     og.beginPath(); let started = false;
     Q.forEach(q => { if (!q) return; started ? og.lineTo(q[0], q[1]) : og.moveTo(q[0], q[1]); started = true; });
-    if (f.art === "platte" && Q.length > 2) { og.closePath(); og.fill(); }
+    if ((f.art === "platte" || f.art === "decke") && Q.length > 2) { og.closePath(); og.fill(); }
     og.stroke();
     if (mode === "area") Q.forEach((q, k) => { if (!q) return; og.fillStyle = sel && k === selAreaPt ? "#fff" : col; og.beginPath(); og.arc(q[0], q[1], sel ? 6 : 4, 0, 7); og.fill(); og.strokeStyle = "#000"; og.lineWidth = 1; og.stroke(); });
   });
@@ -2376,7 +2503,7 @@ function cutApply(d) {
       const st = w;
       for (const [src, j] of list) {
         if (src === "n") { pos.set(d.neu.pos.slice(j * 9, j * 9 + 9), w * 9); col.set(d.neu.col.slice(j * 12, j * 12 + 12), w * 12); uv.set(d.neu.uv.slice(j * 6, j * 6 + 6), w * 6); }
-        else { pos.set(d.auskleidung.pos.slice(j * 9, j * 9 + 9), w * 9); uv.set(d.auskleidung.uv.slice(j * 6, j * 6 + 6), w * 6); col.fill(128, w * 12, w * 12 + 12); for (let k = 3; k < 12; k += 4) col[w * 12 + k] = 255; }
+        else { pos.set(d.auskleidung.pos.slice(j * 9, j * 9 + 9), w * 9); uv.set(d.auskleidung.uv.slice(j * 6, j * 6 + 6), w * 6); col.fill(255, w * 12, w * 12 + 12); }   // 23.12.: white like the export (ausschnitt.anwenden, 255)
         w++;
       }
       ranges.push({ key, start: st, count: w - st });
@@ -3000,15 +3127,23 @@ function runCheck() {
     problems.push({ kind: "info", from: -3, to: -3, p: at0, pEnd: mid, text: E(`Rundenlänge ${lap.toFixed(0)} – üblich sind 2500–4500 (Metal City ≈ 2700)`, `Lap length ${lap.toFixed(0)} – usual is 2500–4500 (Metal City ≈ 2700)`) });
   if (O.length > 520) problems.push({ kind: "gap", from: -2, to: -2, p: at0, pEnd: mid, text: E(`${O.length} Objekte – mehr als 520 lädt das Spiel nicht zuverlässig`, `${O.length} objects – the game does not load more than 520 reliably`) });
   else if (O.length > 450) problems.push({ kind: "info", from: -2, to: -2, p: at0, pEnd: mid, text: E(`${O.length} Objekte – nahe an der Grenze (520)`, `${O.length} objects – close to the limit (520)`) });
-  if (level && level.ntri > 60000) problems.push({ kind: "info", from: -1, to: -1, p: at0, pEnd: mid, text: E(`${zahl(level.ntri)} Dreiecke – lange Ladezeit möglich`, `${zahl(level.ntri)} triangles – loading may take long`) });
+  // whole track (loading / memory), limit = largest original (18.12.); copies of originals are the game's own maps
+  if (level && level.ntri > WELT_ORIGINALE.gesamt.max && route.basis_original == null && route.original == null)
+    problems.push({ kind: "info", from: -1, to: -1, p: at0, pEnd: mid, text: E(`${zahl(level.ntri)} Dreiecke in der ganzen Strecke – größtes Original: ${zahl(WELT_ORIGINALE.gesamt.max)} (${WELT_ORIGINALE.gesamt.max_name}); lange Ladezeit möglich`,
+      `${zahl(level.ntri)} triangles in the whole track – largest original: ${zahl(WELT_ORIGINALE.gesamt.max)} (${WELT_ORIGINALE.gesamt.max_name}); loading may take long`) });
   const types = new Set((route.shortcuts || []).map(x => x.type).concat((route.rails || []).length ? ["speed"] : []).concat((route.ramps || []).some(r => r.type === "FLY") ? ["fly"] : []));
   // GameCube performance (Weltenteile, BOOST Paket 1): figures of the last build
   if (weltInfo && weltInfo.bereiche && !weltInfo.aus) {
+    const OB = WELT_ORIGINALE.blick, OT = WELT_ORIGINALE.teil, mx = L => Math.max(...L.map(b => b.sicht_dreiecke));
     const bad = weltInfo.bereiche.filter(b => b.ampel === "rot" || b.ampel_netze === "rot");
     const warn = weltInfo.bereiche.filter(b => b.ampel === "gelb" || b.ampel_netze === "gelb");
-    if (bad.length) problems.push({ kind: "gap", from: -1, to: -1, p: at0, pEnd: mid, text: E(`GameCube: Bereich ${bad.map(b => b.bereich).join(", ")} zeichnet zu viel (bis ${zahl(Math.max(...bad.map(b => b.sicht_dreiecke)))} Dreiecke im Blick) – ruckelt wahrscheinlich (Weltenteile)`,
-                                                                                    `GameCube: area ${bad.map(b => b.bereich).join(", ")} draws too much (up to ${zahl(Math.max(...bad.map(b => b.sicht_dreiecke)))} triangles in view) – will probably stutter (world parts)`) });
-    else if (warn.length) problems.push({ kind: "info", from: -1, to: -1, p: at0, pEnd: mid, text: E(`GameCube: Bereich ${warn.map(b => b.bereich).join(", ")} nahe an der Grenze (Weltenteile)`, `GameCube: area ${warn.map(b => b.bereich).join(", ")} close to the limit (world parts)`) });
+    const gross = weltInfo.bereiche.filter(b => b.teil_zu_gross);
+    if (bad.length) problems.push({ kind: "gap", from: -1, to: -1, p: at0, pEnd: mid, text: E(`GameCube: Bereich ${bad.map(b => b.bereich).join(", ")}: bis ${zahl(mx(bad))} Dreiecke im Blick, größtes Original: ${zahl(OB.max)} (${OB.max_name}) – ruckelt wahrscheinlich (Weltenteile)`,
+                                                                                    `GameCube: area ${bad.map(b => b.bereich).join(", ")}: up to ${zahl(mx(bad))} triangles in view, largest original: ${zahl(OB.max)} (${OB.max_name}) – will probably stutter (world parts)`) });
+    else if (warn.length) problems.push({ kind: "info", from: -1, to: -1, p: at0, pEnd: mid, text: E(`GameCube: Bereich ${warn.map(b => b.bereich).join(", ")}: bis ${zahl(mx(warn))} Dreiecke im Blick – mehr als 95 % der Original-Blicke (${zahl(OB.p95)}), unter dem größten Original (${zahl(OB.max)}, ${OB.max_name}) (Weltenteile)`,
+                                                                                         `GameCube: area ${warn.map(b => b.bereich).join(", ")}: up to ${zahl(mx(warn))} triangles in view – more than 95 % of the original views (${zahl(OB.p95)}), below the largest original (${zahl(OB.max)}, ${OB.max_name}) (world parts)`) });
+    if (gross.length) problems.push({ kind: "info", from: -1, to: -1, p: at0, pEnd: mid, text: E(`GameCube: Weltenteil ${gross.map(b => b.bereich).join(", ")} hat ${zahl(Math.max(...gross.map(b => b.dreiecke)))} Dreiecke, größtes Original-Weltenteil: ${zahl(OT.max)} (${OT.max_name}) – Bereich teilen (Weltenteile)`,
+                                                                                    `GameCube: world part ${gross.map(b => b.bereich).join(", ")} has ${zahl(Math.max(...gross.map(b => b.dreiecke)))} triangles, largest original world part: ${zahl(OT.max)} (${OT.max_name}) – split the area (world parts)`) });
   } else if (weltInfo && weltInfo.aus) problems.push({ kind: "info", from: -1, to: -1, p: at0, pEnd: mid, text: E("Weltenteile aus – auf dem GameCube wird immer die ganze Strecke gezeichnet", "World parts off – the GameCube always draws the whole track") });
   // too far from the origin (14.12., Windfall at z ≈ -50 000): the world-part boxes are stored as s16 and clamped
   // to ±32 760, the camera is never inside one and the map is not drawn. Silent when world parts are off or an
@@ -3115,12 +3250,19 @@ function drawOverlay() {
   if (!route) return;
   const P = layShow("route") ? route.points : [];
   // corridor edges (invisible walls)
-  const edges = layShow("route") ? corridor() : { left: [], right: [] };
+  const bg = layShow("route") ? begrenzungJetzt() : null;
+  const edges = !layShow("route") ? { left: [], right: [] } : bg ? { left: bg.links, right: bg.rechts } : corridor();
   for (const side of [edges.left, edges.right]) {
-    og.strokeStyle = "rgba(255,255,255,.75)"; og.setLineDash([6, 5]); og.lineWidth = 1.5; og.beginPath();
+    // faint while BOOST is still computing the walls for the changed route (the old answer is shown meanwhile)
+    og.strokeStyle = bg && bg.sig !== BG.sig ? "rgba(255,255,255,.3)" : "rgba(255,255,255,.75)"; og.setLineDash([6, 5]); og.lineWidth = 1.5; og.beginPath();
     let started = false;
     for (const q of side) { const s = q && project(q); if (!s) { started = false; continue; } if (!started) { og.moveTo(s[0], s[1]); started = true; } else og.lineTo(s[0], s[1]); }
     og.stroke(); og.setLineDash([]);
+  }
+  if (bg) for (const x of bg.schnitte || []) {                 // crossing point of a folded wall: its own point (user 19.12.)
+    const s = x.punkt && project(x.punkt); if (!s) continue;
+    og.fillStyle = "#ff7043"; og.strokeStyle = "#000"; og.lineWidth = 1.5;
+    og.beginPath(); og.moveTo(s[0], s[1] - 7); og.lineTo(s[0] + 7, s[1]); og.lineTo(s[0], s[1] + 7); og.lineTo(s[0] - 7, s[1]); og.closePath(); og.fill(); og.stroke();
   }
   // route line
   og.lineWidth = 3; og.strokeStyle = "#ffffff"; og.beginPath();
@@ -3899,6 +4041,7 @@ function drawObjects() {
       if (t) { og.strokeStyle = inf.color; og.lineWidth = 2; og.beginPath(); og.moveTo(q[0], q[1]); og.lineTo(t[0], t[1]); og.stroke(); }
     }
   });
+  drawFlugwege();
 }
 // grind rails: [{points: [[x,y,z] level units], speed}]; a segment is blocked when it runs through geometry
 function planeAtMouse(mx, my, h) {
@@ -4040,7 +4183,10 @@ function drawRides() {
     // trigger ring
     if (P.length) {
       // as in the game (tools/rides.py trigger_centre): radius at least 30, centre 0.6 radius ahead along the course
-      const R = Math.max(rd.radius || 14, 30), C = rideTriggerCentre(P[0], R * sc);
+      // rd.ausloeser: trigger centre set by hand (route units, tools/rides.py uses it as well, 24.12.)
+      // rd.ausloeser_radius: own trigger radius (Riders units, no minimum), ONLY together with a fixed rd.ausloeser,
+      // exactly as tools/rides.py from_route (Mystic small sphere 24.12.); otherwise as before
+      const R = rd.ausloeser && rd.ausloeser_radius ? +rd.ausloeser_radius : Math.max(rd.radius || 14, 30), C = rd.ausloeser || rideTriggerCentre(P[0], R * sc);
       og.strokeStyle = sel ? "#00e5ff" : "rgba(0,229,255,.7)"; og.lineWidth = 2; og.beginPath();
       for (let k = 0; k <= 24; k++) {
         const a = k / 24 * Math.PI * 2, q = project([C[0] + Math.cos(a) * R * sc, C[1], C[2] + Math.sin(a) * R * sc]);
@@ -4089,7 +4235,7 @@ function drawRampsGL() {
       quad(W.a0, W.a1, W.b1, W.b0, sel ? [70, 110, 150, 255] : [120, 70, 105, 255]); return;
     }
     // colours are stored at about half brightness (the shader brightens prelit colours ×1.9)
-    const top = sel ? [70, 110, 150, 255] : fly ? [132, 113, 16, 255] : opt ? [120, 70, 105, 255] : r.type === "BF" ? [18, 108, 112, 255] : [132, 74, 16, 255], side = fly ? [48, 42, 14, 255] : [60, 34, 12, 255];   // BF turquoise, FF orange (like the export's pictures, 15.12.)
+    const top = sel ? [70, 110, 150, 255] : fly ? [132, 113, 16, 255] : opt ? [120, 70, 105, 255] : r.type === "BF" ? [18, 108, 112, 255] : [132, 74, 16, 255], side = fly ? [48, 42, 14, 255] : [75, 44, 18, 255];   // 24.12. sides wood-coloured (user „4: Ja“)   // BF turquoise, FF orange (like the export's pictures, 15.12.)
     // high ramps (BF): the same circular arc as the export (export_seaside.rampen_profil, 5 facets 10°..55°,
     // no facet steeper than 60°) - optics and collision in the game have exactly these facets
     const d = rampDims(r), PR = rampProfil(r);
@@ -4200,6 +4346,38 @@ function edgeResetSel() {
   if (startGesperrt(edgeSel.i)) return;
   delete pt[EDGE_KEY[edgeSel.k]]; delete pt[EDGE_OPEN[edgeSel.k]]; markDirty(["Randpunkt zurückgesetzt", "Edge point reset"]); renderEdgeInfo(); draw();
 }
+// corridor walls as the export builds them (19.12.): smoothed line, wall distance, free / deleted edge points and the
+// cut at the crossing point of a folded wall all come from tools/begrenzung.py via BOOST (/api/begrenzung), for the
+// unsaved editor state. Without BOOST (or older tools) the editor draws its own per-point edges as before.
+const BG = { sig: "", daten: null, timer: 0, laeuft: false, aus: false, fehler: "" };
+function begrenzungSig() {
+  // the whole route: points, widths, edge points, sections, rails, shortcuts, ramps ... all may move a wall (~0.2 ms)
+  return JSON.stringify([trackDir && trackDir.name, route]);
+}
+function begrenzungJetzt() {
+  if (BG.aus || !route || !route.points || route.points.length < 2) return null;
+  const sig = begrenzungSig();
+  if (sig !== BG.sig) {                                         // changed: keep the last answer until the new one is in
+    BG.sig = sig; clearTimeout(BG.timer);
+    BG.timer = setTimeout(() => begrenzungHolen(sig), BG.daten ? 350 : 0);
+  }
+  // while a new answer is on its way, the last one of the same track stays (no flicker to the raw edges)
+  return BG.daten && BG.daten.strecke === (trackDir && trackDir.name) ? BG.daten : null;
+}
+async function begrenzungHolen(sig) {
+  if (BG.laeuft) { BG.timer = setTimeout(() => begrenzungHolen(BG.sig), 150); return; }
+  BG.laeuft = true;
+  try {
+    const r = await fetch("/api/begrenzung", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ strecke: trackDir && trackDir.name, route }) });
+    const j = await r.json();
+    if (j.fehlt) { BG.aus = true; BG.daten = null; }
+    else if (j.error) { BG.fehler = j.error; console.warn("Begrenzung:", j.error); }
+    else { j.sig = sig; j.strecke = JSON.parse(sig)[0]; BG.daten = j; BG.fehler = ""; }
+  } catch (e) { BG.aus = true; BG.daten = null; }               // opened without BOOST
+  BG.laeuft = false;
+  if (BG.sig === sig || BG.aus) draw();
+}
 // corridor edges from per-point widths (Riders units -> Heroes units)
 function corridor() {
   const P = route.points, left = [], right = [], s = route.scale || 7;
@@ -4297,6 +4475,36 @@ async function wandNeu() {
   } catch (e) { msg.textContent = (tfEn() ? "Not proposed: " : "Nicht vorgeschlagen: ") + e.message; }
   renderWand();
 }
+// 24.12. (user "B"): type signs from route.shortcuts via tools/schilder_setzen.py (BOOST job "schilder_setzen")
+async function schilderSetzen() {
+  const en = tfEn(), msg = $("schildMsg"), name = trackName();
+  if (!window.BOOST_FS) { toast(en ? "Only via BOOST." : "Geht nur über BOOST.", "err"); return; }
+  if (/^original_/.test(name)) { msg.textContent = en ? "Original tracks get no automatic signs." : "Originalstrecken bekommen keine automatischen Schilder."; return; }
+  if (dirty && !confirm(en ? "Your changes are saved first. Continue?" : "Deine Änderungen werden zuerst gespeichert. Weiter?")) return;
+  const ersetzen = confirm(en ? "Replace old signs too?\n\nOK = also remove signs without the auto mark (e.g. placed by hand).\nCancel = only the automatic signs are set again."
+                              : "Alte Schilder ersetzen?\n\nOK = auch Schilder ohne Auto-Marke entfernen (z. B. von Hand gesetzte).\nAbbrechen = nur die automatischen Schilder neu setzen.");
+  if (dirty) await save();
+  if (dirty) return;                                  // saving failed (toast shown)
+  $("schildSetzen").disabled = true; msg.textContent = en ? "Setting signs …" : "Setze Schilder …";
+  try {
+    const r = await (await fetch("/api/job", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ job: "schilder_setzen", track: name, name, alte_ersetzen: ersetzen }) })).json();
+    if (!r.id) throw new Error(en ? (r.error_en || r.error || "not started") : (r.error || "nicht gestartet"));
+    let j;
+    for (;;) { await new Promise(res => setTimeout(res, 800)); j = await (await fetch("/api/job?id=" + r.id)).json(); if (j.state !== "läuft") break; }
+    const log = (j.log || []).filter(l => l.trim());
+    if (j.state !== "fertig") throw new Error(log.slice(-1)[0] || j.state);
+    const sum = log.find(l => l.startsWith("== ")) || log.find(l => / : /.test(l)) || "";
+    // per sign: "   <id> <typ> var N  h ..  quer ..  yaw ..  <warnings>" - the warnings come after the yaw number
+    const warn = log.filter(l => /^\s+\S+\s+\S+\s+var \d/.test(l)).map(l => { const m = /yaw\s+-?[\d.]+\s+(.+)$/.exec(l); return m ? l.trim().split(/\s+/)[0] + ": " + m[1].trim() : null; }).filter(Boolean);
+    await loadTrack(name); setMode("obj");
+    msg.innerHTML = "";
+    msg.append(sum.replace(/^==\s*/, "").replace(name + " : ", "") || (en ? "Done." : "Fertig."));
+    if (warn.length) { const ul = document.createElement("ul"); ul.style.margin = "4px 0 0 16px";
+      for (const w of warn) { const li = document.createElement("li"); li.textContent = w; ul.append(li); } msg.append(document.createElement("br"), en ? "Please check:" : "Bitte prüfen:", ul); }
+  } catch (e) { msg.textContent = (en ? "No signs set: " : "Keine Schilder gesetzt: ") + e.message; }
+  $("schildSetzen").disabled = false;
+}
 function renderSide() {
   if (!route) return;
   if (mode === "area") renderAreas();
@@ -4309,6 +4517,13 @@ function renderSide() {
   const p = route.points[selected];
   $("wLeft").value = p ? p.wl : ""; $("wRight").value = p ? p.wr : "";
   $("wLeft").disabled = $("wRight").disabled = $("delPoint").disabled = !p;
+  // 25.12.: route "bruecken_aus" [[von, bis], ...] (tools/build_set2.py, tracks imported from games with an own line)
+  const brOk = /build_set2/.test((route.quelle || {}).erzeugt_von || "") || Array.isArray(route.bruecken_aus);
+  $("brueckenBox").hidden = !brOk;
+  if (brOk) {
+    if (document.activeElement !== $("brueckenAus")) $("brueckenAus").value = (route.bruecken_aus || []).map(r => r[0] === r[1] ? "" + r[0] : r[0] + "-" + r[1]).join(", ");
+    $("brueckenSel").textContent = p ? (tfEn() ? "Selected point: " : "Gewählter Punkt: ") + selected : "";
+  }
   const bounds = [0, ...route.sections.slice().sort((a, b) => a - b), total];
   let html = '<table class="sec">';
   for (let i = 0; i < bounds.length - 1; i++) html += `<tr><td>Abschnitt ${i + 1}</td><td>${riders(bounds[i + 1] - bounds[i]).toFixed(0)} Riders</td>` +
@@ -4328,6 +4543,7 @@ function renderRides() {
   $("rideEdit").hidden = !rd;
   if (rd) {
     $("rideOrient").value = rd.orient || "upright"; $("rideRadius").value = rd.radius;
+    $("rideKurbeln").checked = rd.kurbeln !== false;   // 25.12.: route ride "kurbeln": false = path Art 2 (tools/rides.py)
     const h = rd.points[selRidePt] && heightOver(rd.points[selRidePt]);
     $("ridePtHeight").value = h === null || h === undefined ? "" : h.toFixed(1); $("ridePtHeight").disabled = !rd.points[selRidePt];
   }
@@ -4337,7 +4553,7 @@ function renderRides() {
     let L = 0; for (let k = 1; k < rd.points.length; k++) L += V.len(V.sub(rd.points[k], rd.points[k - 1]));
     const rise = rd.points.length > 1 ? (rd.points[rd.points.length - 1][1] - rd.points[0][1]) / sc : 0;
     return `<div class="prob" data-ride="${i}" style="${i === selRide ? "background:var(--sel)" : ""}"><span class="dot" style="background:#00e5ff"></span><div>` +
-      `Pfadfahrt ${i + 1}${rd.orient === "center" ? " (Looping)" : ""}<div class="hint">${rd.points.length} Punkte · ${(L / sc).toFixed(0)} lang · ` +
+      `Pfadfahrt ${i + 1}${rd.orient === "center" ? " (Looping)" : ""}${rd.kurbeln === false ? " · ohne Kurbeln" : ""}<div class="hint">${rd.points.length} Punkte · ${(L / sc).toFixed(0)} lang · ` +
       `${rise >= 0 ? "+" : ""}${rise.toFixed(0)} Höhe${rd.fromRamp ? " · ersetzt eine Rampe" : ""}</div></div></div>`;
   }).join("");
 }
@@ -4402,6 +4618,7 @@ function renderObjects() {
   $("objList").innerHTML = !O.length ? "Noch keine Objekte." :
     Object.entries(counts).map(([n, c]) => { const t = OBJ_TYPES.find(t => t.name === n); return `<span class="dot" style="background:${t ? t.color : "#888"};display:inline-block;width:9px;height:9px;border-radius:50%"></span> ${c}× ${esc(n)}`; }).join("<br>") +
     (o ? `<br><b>Gewählt:</b> ${esc(objInfo(o).name)}` : "");
+  renderFlugwege();
 }
 let railInsertNext = false, hoverRail = -1;
 // route.schienen_enden_offen (tools/export_seaside.schienen_enden, 14.12.): true = every rail, or a list of rail indices.
@@ -4604,6 +4821,21 @@ function weltDown(mx, my, pk) {
 function weltNorm(c) {
   const o = {}; for (const k of Object.keys(c || {}).sort()) { const v = c[k]; if (v !== undefined && !(Array.isArray(v) && !v.length)) o[k] = v; }
   return JSON.stringify(o);
+}
+// 18.12.2026 (1.0.1): triangle limits measured on the 16 original stages (same numbers as tools/weltenteile.py
+// ORIGINALE, work/veroeffentlichung/dreiecke_originale.md). Applied to every weltenteile.json, also older builds.
+const WELT_ORIGINALE = { blick: { p95: 37717, max: 49978, max_name: "Digital Dimension" },
+                         teil: { p95: 11978, max: 30744, max_name: "SEGA Carnival" },
+                         gesamt: { max: 76700, max_name: "Digital Dimension" } };
+function weltEichen(w) {
+  if (!w) return w;
+  w.originale = WELT_ORIGINALE;
+  w.grenzwerte = Object.assign({}, w.grenzwerte || {}, { dreiecke: [WELT_ORIGINALE.blick.p95, WELT_ORIGINALE.blick.max] });
+  for (const b of w.bereiche || []) {
+    b.ampel = b.sicht_dreiecke <= WELT_ORIGINALE.blick.p95 ? "gruen" : b.sicht_dreiecke <= WELT_ORIGINALE.blick.max ? "gelb" : "rot";
+    b.teil_zu_gross = (b.dreiecke || 0) > WELT_ORIGINALE.teil.max;
+  }
+  return w;
 }
 function weltStale() {
   if (!weltInfo) return true;
@@ -5323,7 +5555,7 @@ async function loadTrack(name) {
   if ($("showGameColl").checked) loadGameColl();
   drives = []; drvSel = -1; drvHits = [];
   modiInfo = null; try { modiInfo = JSON.parse(await (await readFile(trackDir, "modi.json")).text()); } catch (e) { /* own track */ }
-  weltInfo = null; weltKey = ""; try { weltInfo = JSON.parse(await (await readFile(trackDir, "weltenteile.json")).text()); } catch (e) { /* not built yet */ }
+  weltInfo = null; weltKey = ""; try { weltInfo = weltEichen(JSON.parse(await (await readFile(trackDir, "weltenteile.json")).text())); } catch (e) { /* not built yet */ }
   route.sections = route.sections || []; route.ramps = route.ramps || []; route.rides = route.rides || []; selRide = -1; selRidePt = -1;
   route.rails = route.rails || []; selRail = -1; selRailPt = -1;
   route.objects = route.objects || []; selObj = -1;
@@ -5371,6 +5603,7 @@ function init() {
   $("slotVariant").onchange = async () => { $("slotVariant").blur(); await openSlot(); kvSet("slot", curSlot); };
   $("slotName").onkeydown = e => { if (e.key === "Enter") $("slotName").blur(); };
   $("slotAssign").onchange = assignSlot; $("slotFree").onclick = freeSlot;
+  $("schildSetzen").onclick = schilderSetzen;
   $("slotName").oninput = slotChanged;
   $("slotSets").onchange = () => { slots.sets = Math.max(2, Math.min(6, Math.round(+$("slotSets").value || 3))); $("slotSets").value = slots.sets; fillVariants(+$("slotVariant").value || 1); slotChanged(); };
   $("mView").onclick = () => setMode("view"); $("mRoute").onclick = () => setMode("route"); $("mEdge").onclick = () => setMode("rand"); $("mSection").onclick = () => setMode("section");
@@ -5392,7 +5625,7 @@ function init() {
   $("mRail").onclick = () => setMode("rail");
   $("mObj").onclick = () => setMode("obj"); $("mSet").onclick = () => setMode("set"); $("mArea").onclick = () => setMode("area"); $("mKol").onclick = () => setMode("kol"); $("mWelt").onclick = () => setMode("welt"); weltInit();
   $("mWand").onclick = () => setMode("wand"); $("wandNeu").onclick = wandNeu;
-  ["aArt", "aKoll", "aHoehe", "aBreite", "aTex"].forEach(id => $(id).onchange = readArea);
+  ["aArt", "aKoll", "aHoehe", "aBreite", "aTex", "aKachel", "aFarbe", "aHell"].forEach(id => $(id).onchange = readArea);
   $("aDone").onclick = () => { selArea = -1; selAreaPt = -1; renderAreas(); draw(); };
   $("cutNewBox").onclick = () => { cutPlacing = cutPlacing === "kasten" ? null : "kasten"; selArea = -1; renderAreas(); if (cutPlacing) toast(T2("Klick auf die Karte setzt den Kasten", "Click the map to place the box")); };
   $("cutNewPoly").onclick = () => { const a = cuts()[selCut]; if (a) delete a._neu; cutPlacing = cutPlacing === "umriss" ? null : "umriss"; selCut = -1; selArea = -1; renderAreas(); if (cutPlacing) toast(T2("Punkte auf die Karte klicken, Esc beendet", "Click points on the map, Esc ends")); };
@@ -5416,6 +5649,7 @@ function init() {
   $("objHeight").onchange = () => { const o = selO(); if (!o) return; const P = objPos(o), g = groundBelow(P); if (g === null) return;
     objSetPos(o, [P[0], g + (+$("objHeight").value || 0) * (route.scale || 7), P[2]]); objTouched(); markDirty(); renderSide(); draw(); };
   $("delObj").onclick = () => deleteObject();
+  $("flugwegeBox").addEventListener("click", e => { const b = e.target.closest("[data-flugweg]"); if (b && route) flugwegNeu(b.dataset.flugweg); });
   $("objGroup").onchange = () => { libGroup = $("objGroup").value; $("objGroup").blur(); renderSide(); };
   $("openMB").onclick = () => openModelBrowser();
   $("mbClose").onclick = () => closeModelBrowser();
@@ -5488,6 +5722,16 @@ function init() {
   const selRd = () => route && route.rides[selRide];
   $("newRide").onclick = () => { newRidePending = !newRidePending; setMode("ride"); renderSide(); };
   $("rideOrient").onchange = () => { const rd = selRd(); if (!rd) return; rd.orient = $("rideOrient").value; markDirty(); renderSide(); };
+  $("brueckenAus").onchange = () => {
+    const n = route.points.length, B = [];
+    for (const m of $("brueckenAus").value.matchAll(/(\d+)(?:\s*[-–]\s*(\d+))?/g)) {
+      let a = +m[1], b = m[2] === undefined ? a : +m[2]; if (a > b) [a, b] = [b, a];
+      if (a < n) B.push([a, Math.min(b, n - 1)]);
+    }
+    if (B.length) route.bruecken_aus = B; else delete route.bruecken_aus;
+    markDirty(); renderSide();
+  };
+  $("rideKurbeln").onchange = () => { const rd = selRd(); if (!rd) return; if ($("rideKurbeln").checked) delete rd.kurbeln; else rd.kurbeln = false; markDirty(); renderSide(); };
   $("rideRadius").oninput = () => { const rd = selRd(); if (!rd) return; rd.radius = Math.max(2, +$("rideRadius").value || 14); markDirty(); draw(); };
   $("ridePtHeight").onchange = () => {
     const rd = selRd(), p = rd && rd.points[selRidePt]; if (!p) return;

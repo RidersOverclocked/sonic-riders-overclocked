@@ -38,14 +38,14 @@ no game data.
 Details: **[GETTING-STARTED.md](GETTING-STARTED.md)**.
 
 1. Get `BOOST.exe` from *Releases* (one file, start it in an empty local folder – not in OneDrive) **or** run `python boost/boost.py` with Python 3.12+ (`numpy`, `Pillow`).
-   SHA-256 of `BOOST.exe` v1.0.0: `eb0fc229cd5f91165cf9aa4f4543b90beaa0fec64fd27e2db43c82ba6158fcdc`
+   SHA-256 of `BOOST.exe` v1.0.1: `49cc792e40fb86871bb90e469f8d5d63039915979c4cd1ccbfab6735f6f599a3`
 2. "Choose ROM …" → your Sonic Riders US ISO → "Convert US ROM".
-3. "+ New track …" or drop a `.boost` recipe onto the window. The 16 tracks of v1.0.0: `BOOST-recipes-v1.0.0.zip` from *Releases*
+3. "+ New track …" or drop a `.boost` recipe onto the window. The 16 tracks of v1.0.1: `BOOST-recipes-v1.0.1.zip` from *Releases*
    (16 recipes + `Musikbelegung.json`).
 4. Design in the editor → "⚡ Quick swap" → "▶ Dolphin".
 5. Happy? "Build US ISO".
 
-## Tracks in v1.0.0
+## Tracks in v1.0.1
 
 Every track is built on your computer from games you own. **All tracks need Sonic Riders (GameCube, US version).**
 The table shows which other games each track needs.
@@ -70,7 +70,7 @@ Sonic X Shadow Generations, Persona 5 Royal (PC). You don't need all of them: ev
 Put a track on a slot with BOOST, and once all 8 slots of set 5 are filled, **Cup 5** becomes playable.
 BOOST also tells you which games a track needs when you load its recipe.
 
-## Known limitations (v1.0.0)
+## Known limitations (v1.0.1)
 
 - **Story mode, Tag mode and Survival are switched off**, and Free Race / Grand Prix allow **at most 2 players**.
   The new tracks are too demanding for four split screens on a real GameCube. Story and Survival will come back
@@ -79,28 +79,16 @@ BOOST also tells you which games a track needs when you load its recipe.
 - **The story, tutorial and menu demo videos are replaced by short black placeholders.** The title intro stays
   the original one.
 - **16 tracks come with BOOST:** slot 3 of every region holds 8 brand-new tracks, slot 4 holds 8 imported tracks
-  from other games you own. (see *Tracks in v1.0.0*). **Slot 5 is free for your own tracks.**
+  from other games you own. (see *Tracks in v1.0.1*). **Slot 5 is free for your own tracks.**
 - **Your own tracks: go easy on scenery, models and objects.** The more is on screen at once, the more likely it stutters on a real GameCube. The track editor warns you about it – details in [GETTING-STARTED.md](GETTING-STARTED.md).
 
-## Known issues (all fixed in v1.0.1)
+## What's new in v1.0.1
 
-A few rough edges made it into 1.0 – sorry about that! They're already on the list for the next update:
-
-- **Sunset Heights:** the power shortcut needs a jump to get on, and further in you can fall through the floor.
-- **Moonlit Canyon:** the power shortcut is closed in 1.0.
-- **Toxic Factory:** the last dash ring of the first fly chain sends you straight into a wall.
-- **Oasis Ruins:** some wall and ceiling pieces are missing visually, something pops in inside the tunnel,
-  and on a real GameCube the track can stutter a little.
-- **Hyrule Field:** a leftover piece of floor sits at the cliff edge.
-- **Data Highway:** riders can get stuck at both pairs of pit stops.
-- **SEGA Legends:** no lap time is shown – the track runs from A to B instead of in a loop.
+All known issues of 1.0 are fixed. Full list: [CHANGELOG.md](CHANGELOG.md).
 
 ## Roadmap
 
 No dates – each update comes out when everything fits.
-
-**1.0.1 – bug fixes** (coming soon)
-Fixes for everything listed under *Known issues* above.
 
 **1.1.0 – character update**
 - **Create your own characters** and **import characters from other games** – as always only from discs you own,

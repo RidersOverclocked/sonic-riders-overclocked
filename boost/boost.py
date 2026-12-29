@@ -437,8 +437,9 @@ def figuren_stand():
             eintraege[e["id"]] = dict(e)
     if os.path.isfile(FIGUREN_PLAETZE):
         bel, quelle = json.load(open(FIGUREN_PLAETZE, encoding="utf-8")), "projekt"
-    elif kat:
-        bel, quelle = kat, "start"
+    elif kat:                                        # 1.0.1 (22.12., user: "Alles leer"): 17-31 start empty, only the
+        bel, quelle = {"plaetze": [e for e in kat.get("plaetze", []) if isinstance(e.get("platz"), int)   # originals come
+                                   and e["platz"] < FIG_ERSTER]}, "start"                              # from the catalogue
     else:
         bel, quelle = {"plaetze": []}, "leer"
     plaetze = {e.get("platz"): e for e in bel.get("plaetze", []) if isinstance(e.get("platz"), int)}
@@ -456,6 +457,8 @@ def figuren_stand():
         e["typ"] = _figur_typ(e, orig_typ, fb)
     fehlt = {e["id"]: e["fehlt"] for e in (kat or {}).get("plaetze", []) if e.get("id") and e.get("fehlt")}
     for e in liste:
+        if kat:                                      # 1.0.1 (22.12.): the catalogue decides; an old "fehlt" saved with
+            e.pop("fehlt", None)                     # the slot (laptop: DD read in later) must not stick
         if e.get("id") in fehlt:
             e["fehlt"] = fehlt[e["id"]]
     katalog = []
@@ -546,7 +549,7 @@ def _figuren_schreiben(liste):
         os.makedirs(os.path.dirname(FIGUREN_PLAETZE), exist_ok=True)
     kopf.update({"format": "figurenplaetze", "version": 1, "plaetze_gesamt": FIG_ANZAHL,
                  "stand": time.strftime("%Y-%m-%d"), "geaendert_von": "BOOST"})
-    kopf["plaetze"] = [{k: v for k, v in e.items() if k != "bild_urls"} for e in liste]
+    kopf["plaetze"] = [{k: v for k, v in e.items() if k not in ("bild_urls", "fehlt")} for e in liste]   # "fehlt": display only
     tmp = FIGUREN_PLAETZE + ".tmp"
     json.dump(kopf, open(tmp, "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     os.replace(tmp, FIGUREN_PLAETZE)
@@ -668,7 +671,8 @@ def collection_name(track):
 
 
 # limits found in the game / our builds (see memory notes): layout objects, textures per stage slot
-MAX_OBJECTS, MAX_TEXTURES, MAX_TRIS = 520, 70, 60000
+MAX_OBJECTS, MAX_TEXTURES = 520, 70
+MAX_TRIS, MAX_TRIS_NAME = 76700, "Digital Dimension"     # whole map of the largest original (tools/weltenteile.ORIGINALE)
 
 
 def check_track(d):
@@ -688,8 +692,12 @@ def check_track(d):
                    "Abschnittsstrecke" if rt.get("abschnitte") else "Rundkurs"]
     if objs > MAX_OBJECTS and not rt.get("basis_original"):      # a copy of an original keeps the game's own list
         res["warn"].append("%d Objekte > %d (Spiel lädt nicht alle)" % (objs, MAX_OBJECTS))
-    if tris > MAX_TRIS:
-        res["warn"].append("%d Dreiecke - Ladezeit/Speicher prüfen" % tris)
+    # 18.12. (1.0.1, laptop test: copies of the originals warned although they run): the limit is the largest
+    # original stage (weltenteile.ORIGINALE, measured on the US disc); copies / originals never warn
+    eigen = rt.get("basis_original") is None and rt.get("original") is None
+    if eigen and tris > MAX_TRIS:
+        res["warn"].append("%d Dreiecke - größtes Original: %d (%s) - Ladezeit/Speicher prüfen"
+                           % (tris, MAX_TRIS, MAX_TRIS_NAME))
     if not rt.get("points"):
         res["warn"].append("keine Kurslinie")
     return res
@@ -1109,6 +1117,7 @@ def dolphin_running():
     """the quick swap rewrites files Dolphin has open: only while it is closed (user rule)"""
     try:
         out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Dolphin.exe", "/NH"], capture_output=True, text=True,
+                             encoding="oem", errors="replace",   # 18.12.: German tasklist says "ausgeführt" in OEM - UTF-8 mode broke the read
                              creationflags=0x08000000, timeout=10).stdout
         return "dolphin.exe" in out.lower()
     except Exception:
@@ -1189,14 +1198,61 @@ def choose_game(art):
                            "oder Persona 5 Royal (mit P5R.exe)")
     elif art == "wiiu":
         p = dialoge.ordner("Wii-U-Spielordner wählen (entschlüsselt, mit code, content, meta)")
-    else:
-        p = dialoge.datei("Disc-Abbild oder ROM wählen (GameCube, Wii, 3DS; Ocarina of Time, Majora's Mask - N64)",
-                          [("Abbild / ROM", "*.iso *.gcm *.wbfs *.rvz *.wia *.3ds *.cci *.cxi *.z64 *.n64 *.v64"),
-                           ("GameCube / Wii", "*.iso *.gcm *.wbfs *.rvz *.wia"),
-                           ("3DS (entschlüsselt)", "*.3ds *.cci *.cxi"),
-                           ("N64-ROM", "*.z64 *.n64 *.v64"),
-                           ("Alle Dateien", "*.*")])
+    else:                                            # several at once (user 18.12.): list of files
+        p = dialoge.dateien("Disc-Abbilder oder ROMs wählen – mehrere mit Strg/Umschalt (GameCube, Wii, 3DS; "
+                            "Ocarina of Time, Majora's Mask - N64)",
+                            [("Abbild / ROM", "*.iso *.gcm *.wbfs *.rvz *.wia *.3ds *.cci *.cxi *.z64 *.n64 *.v64"),
+                             ("GameCube / Wii", "*.iso *.gcm *.wbfs *.rvz *.wia"),
+                             ("3DS (entschlüsselt)", "*.3ds *.cci *.cxi"),
+                             ("N64-ROM", "*.z64 *.n64 *.v64"),
+                             ("Alle Dateien", "*.*")])
     return p
+
+
+def spiele_mehrere_starten(pfade):
+    """several disc images / ROMs as one job "spiel_mehrere" (tools/spiele.py mehrere). Recognition happens here so the
+    answer can name every game; unknown files, Sonic Riders and games already read go into the list with a reason
+    and the job reports them in its summary. Returns (json, status) for send_json."""
+    import spiele
+    schon_da = spiele.status()
+    liste, namen = [], []
+    for p in dict.fromkeys(pfade):                       # same file twice -> once
+        e = {"pfad": p, "key": None, "fehler": None, "schon": False}
+        try:
+            key = spiele.erkennen(p)
+            e["key"] = key
+            if key == "riders":
+                e["fehler"] = ("Sonic Riders bitte oben über „ROM wählen“ und „US-ROM umwandeln“ einlesen / "
+                               "please read Sonic Riders via “Choose ROM” and “Convert US ROM” at the top")
+            else:
+                e["schon"] = bool(schon_da.get(key))
+                namen.append(spiele.beschreibung(key))
+        except (ValueError, OSError) as x:
+            e["fehler"] = "nicht erkannt / not recognised: %s" % "".join(c if c.isprintable() else "?" for c in str(x))
+        if e["key"] and not e["fehler"]:
+            try:                                         # songs into the music editor's library, Mario source
+                sys.path.insert(0, TOOLS)
+                import musik_spiele
+                musik_spiele.merken(p)
+            except (OSError, ValueError) as x:
+                print("Musik merken:", x, flush=True)
+            _rom_dd_merken(p)
+        liste.append(e)
+    os.makedirs(os.path.join(ROOT, "work"), exist_ok=True)
+    lf = os.path.join(ROOT, "work", "_spiele_liste_%d.json" % int(time.time() * 1000))
+    with open(lf, "w", encoding="utf-8") as fh:
+        json.dump(liste, fh, ensure_ascii=False)
+    jid = start_job("spiel_mehrere", PY + [os.path.join(TOOLS, "spiele.py"), "mehrere", lf],
+                    "Spiele einlesen: %d Dateien" % len(liste))
+    if not jid:
+        os.remove(lf)
+        return {"error": "läuft bereits", "error_en": "already running"}, 200
+    neu = sum(1 for e in liste if not e["fehler"] and not e["schon"])
+    return {"id": jid, "text": "%d Dateien (%d neu)" % (len(liste), neu),
+            "text_en": "%d files (%d new)" % (len(liste), neu),
+            "liste": [{"datei": os.path.basename(e["pfad"]),
+                       "spiel": spiele.beschreibung(e["key"]) if e["key"] and e["key"] in spiele.SPIELE else None,
+                       "schon": e["schon"], "fehler": e["fehler"]} for e in liste]}, 200
 
 
 def _rom_dd_merken(p):
@@ -1258,6 +1314,7 @@ def keep_version(full):
 # file, so viewer and editor open at the same time don't overwrite each other.
 MUSIK_LOCK = threading.Lock()
 MODELLNAMEN_LOCK = threading.Lock()
+BEGRENZUNG_LOCK = threading.Lock()                   # /api/begrenzung: begrenzung.kanten() switches export_seaside globals
 
 
 def modellnamen_setzen(b):
@@ -1417,6 +1474,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_json({"ergebnis": d, "laeuft": laeuft})
         if u.path.startswith("/api/musik/"):                         # game music for the music editor's library
             return self.musik_get(u)
+        if u.path == "/api/beendet":                                # every page asks each second: close yourself (24.12.)
+            return self.send_json({"beendet": BEENDEN[0] is not None})
         if u.path == "/api/offen":                                  # main window: may it close without asking?
             with LOCK:
                 busy = [j["title"] if "title" in j else j["name"] for j in JOBS.values() if j["state"] == "läuft"]
@@ -1519,6 +1578,7 @@ class Handler(SimpleHTTPRequestHandler):
             cfg = load_config()
             return self.send_json({
                 "project": ROOT, "version": VERSION, "config": cfg, "cloud": CLOUD,
+                "code_alt": os.environ.get("BOOST_CODE_ALT") or None,   # exe_entry.py: unpacked code older than the exe (1.0.1)
                 "roms": {k: rom_info(cfg.get(k)) for k in ("rom_us", "rom_future", "rom_dd", "out_us", "out_future")},
                 "werkzeuge": werkzeuge.status(cfg),
                 "slots": slots(), "music": music(), "hd": hd_stats(), "redump": redump_status(),
@@ -1626,6 +1686,8 @@ class Handler(SimpleHTTPRequestHandler):
                                                      bauanleitung.fehlende_spiele([x for x in liste if x[2] == "fehlt"], en)],
                                    "spiele_anders": [{"spiel": k, "text": b, "dateien": n} for k, b, n in
                                                      bauanleitung.fehlende_spiele([x for x in liste if x[2] == "andere_version"], en)],
+                                   # 1.0.1: "read the game again on its own" (parts computed by an older BOOST)
+                                   "neu_einlesen": bauanleitung.neu_einlesen_text([x[3] for x in liste if x[2] == "andere_version"], en),
                                    "fremde_strecken": bauanleitung.fremde_strecken(full),
                                    "fremde_texte": {"de": [bauanleitung.fremde_text(f) for f in bauanleitung.fremde_strecken(full)],
                                                     "en": [bauanleitung.fremde_text(f, True) for f in bauanleitung.fremde_strecken(full)]},
@@ -1694,6 +1756,25 @@ class Handler(SimpleHTTPRequestHandler):
                 os.makedirs(os.path.dirname(out), exist_ok=True)
                 jid = start_job("bauanleitung_" + tr, PY + [os.path.join(TOOLS, "bauanleitung.py"), "export", tr, out],
                                 "Bauanleitung speichern: %s" % b.get("name", tr))
+            elif name == "schilder_setzen":                           # 24.12. user "B": type signs from shortcuts[]
+                # tools/schilder_setzen.py (track card) sets the 0x802 signs from route.shortcuts, marked "auto_schild"/"auto_pos";
+                # --schreiben makes its own backup in work/bau_sicherung, --aus-boost skips its lock while BOOST runs (else code 2),
+                # --alte-ersetzen (editor asks first) also removes unmarked signs. Editor saves before and reloads after.
+                tr = b.get("track", "")
+                tool = os.path.join(TOOLS, "schilder_setzen.py")
+                if not tr or os.path.basename(tr) != tr or not os.path.isfile(os.path.join(ROOT, "strecken", tr, "route.json")):
+                    return self.send_json({"error": "unbekannte Strecke", "error_en": "unknown track"}, 400)
+                if not os.path.isfile(tool):
+                    return self.send_json({"error": "tools/schilder_setzen.py fehlt.", "error_en": "tools/schilder_setzen.py is missing."}, 400)
+                if tr.startswith("original_"):
+                    return self.send_json({"error": "Originalstrecken bekommen keine automatischen Schilder.",
+                                           "error_en": "Original tracks get no automatic signs."}, 400)
+                if not os.path.isfile(os.path.join(ROOT, "strecken", tr, "spielkollision.bin")):   # height of the floor under each sign
+                    return self.send_json({"error": "Die Strecke wurde noch nie exportiert (Schnellwechsel oder ISO bauen) – die Schilder brauchen den Boden aus diesem Export.",
+                                           "error_en": "The track has never been exported (quick swap or build ISO) – the signs need the floor from that export."}, 400)
+                keep_version(os.path.join(ROOT, "strecken", tr, "route.json"))   # the state before stays in .versionen
+                cmd = PY + [tool, tr, "--schreiben", "--aus-boost"] + (["--alte-ersetzen"] if b.get("alte_ersetzen") else [])
+                jid = start_job("schilder_" + tr, cmd, "Schilder setzen: %s" % b.get("name", tr))
             elif name == "bauanleitung_alle":                         # every track on a menu slot (user 13.12.)
                 out = os.path.join(ROOT, "bauanleitungen")
                 os.makedirs(out, exist_ok=True)
@@ -1922,6 +2003,23 @@ class Handler(SimpleHTTPRequestHandler):
                 return self.send_json(ausschnitt.vorschau(src, b.get("ausschnitte") or [], b.get("scale"), sperre))
             except Exception as e:
                 return self.send_json({"error": str(e)}, 500)
+        if u.path == "/api/begrenzung":                             # editor: corridor walls exactly as the export builds them
+            name = os.path.basename(b.get("strecke") or "")         # (tools/begrenzung.py, user 19.12.: "Der Streckeneditor
+            route = b.get("route")                                  #  soll immer genau das anzeigen, was im Spiel landet")
+            if not isinstance(route, dict) or not route.get("points"):
+                return self.send_json({"error": "keine Route"}, 400)
+            try:
+                import begrenzung
+            except ImportError:
+                return self.send_json({"fehlt": True})              # older tools: the editor keeps its own drawing
+            src = os.path.join(ROOT, "strecken", name)
+            if not name or not os.path.isfile(os.path.join(src, "level.bin")):
+                return self.send_json({"error": "Strecke nicht gefunden"}, 404)
+            try:
+                with BEGRENZUNG_LOCK:                               # kanten() switches export_seaside globals
+                    return self.send_json(begrenzung.kanten(route, src))
+            except Exception as e:                                  # noqa: BLE001 - shown in the editor
+                return self.send_json({"error": str(e)}, 500)
         if u.path == "/api/lebenszeichen":                          # page alive / page closed (auto end)
             q = parse_qs(u.query)
             pid = (q.get("id") or [""])[0][:40]
@@ -1942,10 +2040,11 @@ class Handler(SimpleHTTPRequestHandler):
                         HAUPT_WEG[0] = None
             return self.send_json({"ok": True})
         if u.path == "/api/quit":                                   # "BOOST beenden" (the exe runs without console)
-            auftraege_abbrechen()                                   # the page promised it: no orphaned job processes
-            ende_vermerken("„Beenden“ in der BOOST-Oberfläche")
-            self.send_json({"ok": True})
-            threading.Timer(0.3, lambda: os._exit(0)).start()
+            self.send_json({"ok": True})                            # jobs, test Dolphin, all windows: alles_beenden
+            def _quit():
+                alles_beenden("„Beenden“ in der BOOST-Oberfläche")
+                os._exit(0)                                         # also in the test mode, as before
+            threading.Thread(target=_quit, daemon=True).start()
             return
         if u.path in ("/api/musik/belegung/export", "/api/musik/belegung/import"):   # whole music assignment (13.12.)
             import re
@@ -2044,6 +2143,10 @@ class Handler(SimpleHTTPRequestHandler):
             p = choose_game(b.get("art", "datei"))
             if not p:
                 return self.send_json({"cancel": True})
+            if isinstance(p, list) and len(p) == 1:
+                p = p[0]                                            # one file: as before (also reads a game again)
+            if isinstance(p, list):                                 # several files -> one job (user 18.12.)
+                return self.send_json(*spiele_mehrere_starten(p))
             try:
                 key = spiele.erkennen(p)
                 if key == "riders":
@@ -2247,6 +2350,40 @@ def _beenden(grund):
     os._exit(0)
 
 
+BEENDEN = [None]                                   # time of "Beenden": every BOOST page closes itself (/api/beendet)
+
+
+def ungespeicherte_fenster():
+    with LOCK:
+        return sum(1 for v in DIRTY.values() if v)
+
+
+def alles_beenden(grund):
+    """„Beenden“ in the main window or the small window (laptop 24.12., user: „Wenn man am Mini Fenster auf beenden
+    drückt, sollten auch alle offenen Fenster geschlossen werden.“): cancel jobs, tell every page to close itself,
+    stop the test Dolphin BOOST started, wait up to 3 s for the pages, then end. The asking happens before."""
+    BEENDEN[0] = time.time()
+    auftraege_abbrechen()
+    if TESTMODUS:                                  # the PID file is shared: a test BOOST never stops the Dolphin
+        print("Test-BOOST: Test-Dolphin wird nicht gestoppt.", flush=True)
+    else:
+        try:
+            sys.path.insert(0, TOOLS)
+            import dolphin_steuerung
+            wie = dolphin_steuerung.stoppen()
+            if wie != "nicht gestartet":
+                print("Test-Dolphin beendet (%s)." % wie, flush=True)
+        except Exception as e:                     # noqa: BLE001 - ending goes on
+            print("Test-Dolphin nicht beendet: %s" % e, flush=True)
+    t0 = time.time()
+    while time.time() - t0 < 3.0:                  # pages say goodbye (pagehide) once they are closed
+        with LOCK:
+            if not PAGES:
+                break
+        time.sleep(0.1)
+    return _beenden(grund)
+
+
 def auto_end_watch():
     gemeldet = None
     while True:
@@ -2296,10 +2433,14 @@ SPRACHE = ["de"]                                   # the language of the main wi
 
 FENSTER_TEXTE = {"de": ("BOOST läuft", "Oberfläche öffnen", "Beenden",
                         "Das BOOST-Fenster wird geschlossen, aber es läuft noch: %s.\n\nJa = Auftrag abbrechen und BOOST beenden.\n"
-                        "Nein = weiterlaufen lassen."),
+                        "Nein = weiterlaufen lassen.",
+                        "%d BOOST-Fenster mit ungespeicherten Änderungen. Beim Beenden schließen sich alle Fenster, "
+                        "diese Änderungen gehen verloren.\n\nTrotzdem beenden?"),
                  "en": ("BOOST is running", "Open BOOST", "Quit",
                         "BOOST is being closed, but this is still running: %s.\n\nYes = cancel it and quit BOOST.\n"
-                        "No = keep it running.")}
+                        "No = keep it running.",
+                        "%d BOOST window(s) with unsaved changes. Quitting closes every window, these changes are lost."
+                        "\n\nQuit anyway?")}
 
 
 def kleines_fenster(beenden=None, oeffnen=None, laufende=None):
@@ -2307,7 +2448,7 @@ def kleines_fenster(beenden=None, oeffnen=None, laufende=None):
     the taskbar, minimised at the start. Own thread with its own Tk; if it fails, BOOST simply runs on without it.
     The callbacks are parameters so the window can be tested without ending anything."""
     import tkinter as tk
-    beenden = beenden or (lambda: _beenden("kleines BOOST-Fenster geschlossen bzw. „Beenden“ gedrückt"))
+    beenden = beenden or (lambda: alles_beenden("kleines BOOST-Fenster geschlossen bzw. „Beenden“ gedrückt"))
     oeffnen = oeffnen or (lambda: open_app("boost/ui/index.html"))
     laufende = laufende or (lambda: [j["title"] for j in laufende_auftraege()])
     root = tk.Tk()
@@ -2338,6 +2479,9 @@ def kleines_fenster(beenden=None, oeffnen=None, laufende=None):
         root.after(1000, texte)
 
     def schliessen():
+        n = ungespeicherte_fenster()                 # unsaved first: "No" there leaves the jobs running
+        if n and not _frage(FENSTER_TEXTE[jetzt[0] or "de"][4] % n):
+            return
         titel = laufende()
         if titel:
             if not _frage(FENSTER_TEXTE[jetzt[0] or "de"][3] % ", ".join(titel)):

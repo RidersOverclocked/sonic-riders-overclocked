@@ -1562,14 +1562,14 @@ Cause of "lifting off / hitting invisible walls at the same places every lap" (v
   - Lap 3 (purple): bones from the track, the whole world distorted.
   - The deeper into the collective unconscious, the creepier. New Mementos decoration follows this; red stays plain on purpose.
 
-**Tab “Charaktere” (Dec 16):** grid of 32 character slots (rows A–D like the in-game character select). 0–16 are the originals (view only); 17–31 are filled by dragging from “Characters to drag in” (guest characters, super forms, Future marked as a mod); move/swap, ✕ frees. Character card: name, type (Speed/Fly/Power/Super = all three), “Stats from” (original character for stats, voice, tricks, colour). Saved in figuren/plaetze.json (format “figurenplaetze” v1 of the character tool, backups in figuren/.versionen); without an own file BOOST shows the tool's state. Preview images are computed from your own game copy and never handed on. New characters for US Overclocked only for now. Server: GET /api/figuren, /api/figur_bild; POST /api/figurplatz {platz, id | von}, /api/figur {platz, name, typ, werte_von}.
+**Tab “Charaktere” (Dec 16):** grid of 32 character slots (rows A–D like the in-game character select). 0–16 are the originals (view only); 17–31 are filled by dragging from “Characters to drag in” (guest characters, super forms, Future marked as a mod); move/swap, ✕ frees. Character card: name, type (Speed/Fly/Power/Super = all three), “Stats from” (original character for stats, voice, tricks, colour). Saved in figuren/plaetze.json (format “figurenplaetze” v1 of the character tool, backups in figuren/.versionen); without an own file slots 17–31 are empty (1.0.1); users fill them themselves. Preview images are computed from your own game copy and never handed on. New characters for US Overclocked only for now. Server: GET /api/figuren, /api/figur_bild; POST /api/figurplatz {platz, id | von}, /api/figur {platz, name, typ, werte_von}.
 - **Addendum 2026-12-16 – cross-wall fins (trailer video):**
   - `atari_floor` of T tile 209 has 5 m cross walls. The driving-space filter removed them per triangle, leaving one triangle per quad as an invisible fin reaching 2.27 m from the centre: 72 triangles, 8 per 209 cell.
   - Fix: `innenwand()` / `INNEN_X = 590`, only for tile 209; applied to all tiles it would also delete real curve/crossing walls.
   - Walls 8186 → 8114, no steep face within 4.5 m of the centre.
   - **Confirmed in game (2026-12-16, muted off-screen test Dolphin, `work/mementos_strecke/kollfahrt.py`):** the old build bounces at both spots (A at 4.6/3.8 m at x 188, B at x −23 at z 641). The new build passes all 8 lanes.
 
-**Characters in the release (Dec 16 evening):** the character tool lives in tools/figuren/ (own code and three number tables: addresses, offsets, checksums; no PAL files needed any more) and goes into the package and the exe that way. The build loads it from there, otherwise from the old working location. Without figuren/plaetze.json it builds the standard assignment from the code (slots 17–29). Source games: US Riders (required), Sonic Riders Future = “base Future” (11 characters), Mario Kart: Double Dash!! for Mario (new field rom_dd, “Mario source: Double Dash”; “Choose ROM” detects GM4xxx, and reading it under “More games” sets it when none is set yet). If a game is missing, only its characters drop out; the tab marks them with ⚠. In a fresh project BOOST computes the character previews as the job “Figuren-Vorschau berechnen” the first time the tab opens (figuren_bau --katalog → figuren/katalog.json, images in figuren/_gebaut/, never hand them on); button “Compute previews again” (POST /api/figuren_katalog), e.g. after choosing Future or Double Dash. The type shown is the one the build uses: Super, else a type set by hand (field typ_fest), else Future's type, else the type of the stats donor. Switch off: OC_FIGUREN=0 or "aus": true in figuren/plaetze.json.
+**Characters in the release (Dec 16 evening):** the character tool lives in tools/figuren/ (own code and three number tables: addresses, offsets, checksums; no PAL files needed any more) and goes into the package and the exe that way. The build loads it from there, otherwise from the old working location. Without figuren/plaetze.json it builds no new characters (1.0.1: slots 17–31 start empty; formerly the standard assignment 17–29). Source games: US Riders (required), Sonic Riders Future = “base Future” (11 characters), Mario Kart: Double Dash!! for Mario (new field rom_dd, “Mario source: Double Dash”; “Choose ROM” detects GM4xxx, and reading it under “More games” sets it when none is set yet). If a game is missing, only its characters drop out; the tab marks them with ⚠. In a fresh project BOOST computes the character previews as the job “Figuren-Vorschau berechnen” the first time the tab opens (figuren_bau --katalog → figuren/katalog.json, images in figuren/_gebaut/, never hand them on); button “Compute previews again” (POST /api/figuren_katalog), e.g. after choosing Future or Double Dash. The type shown is the one the build uses: Super, else a type set by hand (field typ_fest), else Future's type, else the type of the stats donor. Switch off: OC_FIGUREN=0 or "aus": true in figuren/plaetze.json.
 
 ## Fly rings without auto correction (17 Dec, night)
 
@@ -1578,6 +1578,57 @@ User: "What you build should land in the game exactly like that."
 - The rings of all release tracks were written back once as the old export put them into the game (`fest`/`fest_dreh`). The built ISO is SHA1-identical to the state before.
 - New route field `flugwege`: the corridor openings along fly chains (collision and AI) as they were computed before. Without the field the export derives them from the rings. If you move rings of a track that has `flugwege`, delete the field so the corridor follows.
 - `tools/flugkorrektur.py` stays as a check tool (`streckenpruefung.py --ringe`). The sections above about the ring correction in the export and the write-back are outdated.
+
+## Fly paths in the editor, warning about old code (18 Dec, 1.0.1)
+
+- **Fly paths in the export:** Stored `flugwege` apply as before. New: a ring chain whose closest ring is farther than `FLUGWEG_NAH` = 30 from every point of all stored paths (a chain added later in the editor) gets its gap computed from the rings as before. Previously it got none. For all 13 tracks with `flugwege` the result is unchanged (closest ring at most 12 away).
+- **Fly paths in the editor (Objects mode):** A "Fly paths" box shows, per stored path, how many rings of its chain lie outside the gap (distance to the line larger than `half_width`, 18). Those rings get a red circle on the map; the stored gaps are drawn dashed.
+  - "recalculate" removes the stored entry; at the next build the export computes it from the rings as they are then. "recalculate all" deletes the field.
+  - The first time a dash ring is moved on such a track, a hint appears.
+  - Already in the release state, several tracks have rings up to about 150 outside their gap, because the gaps still come from the rings before the old correction (Toxic: 4 and 9 rings).
+- **Old code:** When a job (`BOOST.exe --run …`, also `work/tutorial/tutorial_start.py`) starts in a folder whose unpacked code (`boost/.aus_exe`) is older than the exe's code, `exe_entry.py` writes a warning into the log and sets `BOOST_CODE_ALT`. If that job is the BOOST server, the main page shows a brown bar (`/api/status` → `code_alt`). Only a normal start updates the code, as before.
+
+## Reading several games at once (18 Dec, 1.0.1)
+
+User: “then I can start all ISOs at once.” (finding 6 of 14 Dec)
+- “Read disc image / ROM …” opens the file dialog with multi-select (Ctrl/Shift). One file: as before (also reads an already read game again).
+- Several files: one job `spiel_mehrere` (`spiele.py mehrere <list>`). BOOST recognises each file first; the list shows at once below the buttons (→ new, • already read and skipped, ✘ not recognised or Sonic Riders). The job then reads them one after another, progress “Spiel i/n (x %)”; if one fails, the others go on. A ✔/•/✘ summary ends the job.
+- Dropping disc images onto the window does not work: the browser hands over file contents, not paths (not an option at 1.4 GB per disc).
+
+## Triangle warning calibrated on the originals (18 Dec, 1.0.1)
+
+Laptop finding: copies of the originals warned "too many triangles" although they run. Cause: `boost.check_track` compared the WHOLE track with a fixed 60,000, and Digital Dimension, Green Cave, Ice Factory, SEGA Carnival and Red Canyon are above it. User: "Can we check the original tracks for triangles per world part and rebuild the warning on that basis?"
+- Measurement `work/veroeffentlichung/dreiecke_originale.py` (table `.md`): per world part (node letter +0x73 or 0xA7 chunk), per view (area ± 1 + always, second set counted as always = upper bound), whole track.
+- Limits in `tools/weltenteile.py` `ORIGINALE` (editor: `WELT_ORIGINALE`, same numbers):
+  - View: yellow above 37,717 (95 % of the original views), red above 49,978 (Digital Dimension).
+  - World part: note above 30,744 (SEGA Carnival).
+  - Whole track: above 76,700 (Digital Dimension).
+  - The texts name the comparison with the original.
+- Copies and originals (`basis_original` / `original`) no longer warn about the whole track.
+- The editor applies the limits to older `weltenteile.json` too (`weltEichen`).
+- The build target `weltenteile.BUDGET` (35,000 / 45,000) stays, so builds stay bit-identical.
+
+## Hint "read the game again on its own" for another version (19 Dec, 1.0.1)
+
+Laptop finding: Mementos reported "other version" for 6 P5R parts. Cause: an old project folder with a library from 15 Dec. build_mementos changed on 16 Dec, and the parts are computed when the game is read. The multi-selection skips games already read, so the library stays old.
+- User: "We need the hint to read it again." No automatic rebuild.
+- `bauanleitung.neu_einlesen_text(keys, en)` names the games of the files with another version: "Tip: read X again on its own in the "Library" tab (not in a multi-selection), then load the recipe again and rebuild. If the note stays, your copy of the game is a different version." For Sonic Riders: "convert again (Choose ROM …)".
+- The hint appears in three places:
+  - in the import log, after the WARNUNG;
+  - in the result line "≈ … built, but …";
+  - in the check view before building, as `neu_einlesen` in /api/bauanleitung/hochladen, for a single recipe and in the table for several recipes.
+- English: the API returns the English text, and LOG_EN translates the log lines.
+- A build with MUSIK_JSON reads the ADX from the folder of that JSON (`build_overclocked.musik_ordner`, track card 19 Dec).
+
+## Boundary in the editor = boundary in the game (19 Dec, 1.0.1)
+
+User, 19 Dec: the track editor must always show exactly what ends up in the game. Cause: Data Highway, cp 168, where the inner boundary of an S-bend crossed itself and CPUs got stuck.
+
+- **One calculation for both:** `tools/begrenzung.py` → `kanten(route, src)` returns the wall edges exactly as the export builds them: smoothed line (one point every 9 Riders units), wall distance, edge wall at the floor, free and deleted edge points (`kl/kr/ol/or`) and the cut. Where a wall crosses itself it ends at the crossing point and carries on from there; the loop behind it is dropped, the crossing point is a point of its own.
+- **Editor:** draws the walls via `POST /api/begrenzung {strecke, route}` from this calculation, also for the unsaved state. Each crossing point is an orange diamond. While it recalculates, the old line stays faint. Without BOOST the editor draws per route point as before.
+- **Limit:** the floor comes from the saved level. Unsaved ramps and cut-outs change the wall only after saving.
+- **Time:** dragging edge points about 0.8 s (floor cached), widths, route points and rings about 6 s (floor recalculated).
+- **Check:** every export writes `strecken/<o>/begrenzung.json`. `work/release_1712/v101/begrenzung/editor_gleich_export.py [--port 8799]` compares the calculation, the answer to the editor and the export. As of 19 Dec: all 16 tracks equal, the stage archives byte-identical to before.
 
 ## 11. Music system
 

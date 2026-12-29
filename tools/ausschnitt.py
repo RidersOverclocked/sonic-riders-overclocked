@@ -35,7 +35,22 @@ F_WASSER, F_KEINE, F_WAND = 1, 2, 8
 # ------------------------------------------------------------------ shapes
 def _ohr_zerlegung(P):
     """ear clipping of a simple polygon [(x, z)] -> triangles (each convex)"""
-    pts = list(P)
+    # 1.0.1: drop repeated points (also last == first) and points on a straight line; they made the
+    # clipping stop early (Hyrule 17.12.: only 83 % of the polygon was cut)
+    pts = []
+    for q in P:
+        if not pts or math.hypot(q[0] - pts[-1][0], q[1] - pts[-1][1]) > 1e-6:
+            pts.append((float(q[0]), float(q[1])))
+    while len(pts) > 1 and math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) <= 1e-6:
+        pts.pop()
+    k = 0
+    while len(pts) >= 3 and k < len(pts):
+        a, b, c = pts[k - 1], pts[k], pts[(k + 1) % len(pts)]
+        if abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) <= 1e-9:
+            pts.pop(k)
+            k = max(k - 1, 0)
+        else:
+            k += 1
     if len(pts) < 3:
         return []
     area = sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))
@@ -184,6 +199,47 @@ def anwenden(pos, col, uv, flg, ausschnitte, sc, sperre=None):
                     neu.append((int(t), np.array([v[:3] for v in tri], np.float32),
                                 np.clip(np.array([v[5:9] for v in tri]), 0, 255).astype(np.uint8),
                                 np.array([v[3:5] for v in tri], np.float32)))
+        # 24.12. (user "Ja, korrigieren"): the remnant pieces of EARLIER cut-outs are cut by this one too - before,
+        # a triangle reaching over two neighbouring cut-outs kept its part inside the second one (Mystic canal:
+        # terrain 10 above the canal floor, look and collision; the exporter then dropped the canal floor under it)
+        alt_neu, neu = neu, []                         # (this cut-out's own pieces lie outside it and stay)
+        for s_, P_, C_, U_ in alt_neu:
+            q = np.asarray(P_, float)
+            if (q[:, 0].max() < bx0 or q[:, 0].min() > bx1 or q[:, 2].max() < bz0 or q[:, 2].min() > bz1
+                    or q[:, 1].max() < y0 or q[:, 1].min() > y1 or (sperre is not None and sperre[s_])
+                    or (not wasser and flg[s_] & F_WASSER)):
+                neu.append((s_, P_, C_, U_))
+                continue
+            if ganz:
+                if not all(any(_innen(v, e) for e, _q in prismen) for v in q):
+                    neu.append((s_, P_, C_, U_))
+                continue
+            poly = [list(q[k]) + list(U_[k]) + [float(c) for c in C_[k]] for k in range(3)]
+            reste, getroffen = [poly], False
+            for ebenen, _q in prismen:
+                naechste = []
+                for pl in reste:
+                    innen = pl
+                    for n, d in ebenen:
+                        aus, innen = _teilen(innen, n, d)
+                        if aus:
+                            naechste.append(aus)
+                        if innen is None:
+                            break
+                    if innen is not None and _flaeche(innen) > 1e-6:
+                        getroffen = True
+                reste = naechste
+            if not getroffen:
+                neu.append((s_, P_, C_, U_))
+                continue
+            for pl in reste:
+                if _flaeche(pl) <= 1e-6:
+                    continue
+                for k in range(1, len(pl) - 1):
+                    tri = [pl[0], pl[k], pl[k + 1]]
+                    neu.append((s_, np.array([v[:3] for v in tri], np.float32),
+                                np.clip(np.array([v[5:9] for v in tri]), 0, 255).astype(np.uint8),
+                                np.array([v[3:5] for v in tri], np.float32)))
     return weg, neu
 
 
@@ -255,6 +311,27 @@ def lesen(src):
         "mat": np.frombuffer(d, "<u2", nt, nv * 24 + 2 * nt)}
 
 
+# 25.12. (user: "höchstens so anpassen, dass Speed Schienen nicht erfasst werden"): rail models are never cut -
+# the same rule as export_seaside.schienen_balken (rail textures st01_rail00/01/02 or sch_*, no-collision flag 2).
+# Buildings, walls and other models stay cuttable (Delfino). Originals keep their own rail textures with collision.
+SCHIENEN_TEXTUREN = ("st01_rail00", "st01_rail01", "st01_rail02")
+
+
+def schienen_maske(meta, A):
+    """bool per triangle: rail model (left alone by every cut-out)"""
+    mats = [m.get("texture") or "" for m in meta["materials"]]
+    rail = np.array([t in SCHIENEN_TEXTUREN or t.startswith("sch_") for t in mats] + [False], bool)
+    mat = np.asarray(A["mat"]).astype(np.int64)
+    return rail[np.minimum(mat, len(mats))] & ((np.asarray(A["flg"]) & F_KEINE) != 0)
+
+
+def _mit_schienen(meta, A, sperre):
+    m = schienen_maske(meta, A)
+    if sperre is None:
+        return m if m.any() else None
+    return np.asarray(sperre, bool) | m
+
+
 def level_anwenden(meta, A, route, sperre=None):
     """the exporter's step: arrays of level.bin (dict pos/col/uv/lay/flg/mat) -> new (meta, arrays) with the
     cut-outs and linings of route.json. Unchanged input when the route has none."""
@@ -262,7 +339,7 @@ def level_anwenden(meta, A, route, sperre=None):
     if not aus:
         return meta, A
     sc = (route or {}).get("scale", 7) or 7
-    weg, neu = anwenden(A["pos"], A["col"], A["uv"], A["flg"], aus, sc, sperre)
+    weg, neu = anwenden(A["pos"], A["col"], A["uv"], A["flg"], aus, sc, _mit_schienen(meta, A, sperre))
     kl = [t for a in aus for t in auskleidung(a, sc)]
     meta = json.loads(json.dumps(meta))
     mats = [m.get("texture") or "" for m in meta["materials"]]
@@ -316,7 +393,7 @@ def vorschau(src, ausschnitte, sc=None, sperre=None):
             sc = json.load(open(os.path.join(src, "route.json"), encoding="utf-8")).get("scale", 7) or 7
         except (OSError, ValueError):
             sc = 7
-    weg, neu = anwenden(A["pos"], A["col"], A["uv"], A["flg"], ausschnitte, sc, sperre)
+    weg, neu = anwenden(A["pos"], A["col"], A["uv"], A["flg"], ausschnitte, sc, _mit_schienen(meta, A, sperre))
     kl = [t for a in ausschnitte or () for t in auskleidung(a, sc)]
     r = lambda x: [round(float(v), 3) for v in np.asarray(x).ravel()]
     return {"weg": [int(i) for i in np.nonzero(weg)[0]],

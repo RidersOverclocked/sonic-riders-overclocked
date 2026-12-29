@@ -1367,6 +1367,8 @@ def _bauen(key):
             menu_preview.render(k["ordner"], 0.04, 40.0, 200.0)
     except Exception as e:
         print("Vorschaubild übersprungen:", e)
+    import schilder_setzen                           # 24.12. (Nutzer „ja“): Typ-Schilder aus Schienen / Fly-Rampen / Power-
+    schilder_setzen.nach_bau(out)                    # Objekten wie der Knopf in BOOST (set2_extras setzt keine mehr)
     print("%s: Massstab 1/%.1f, Runde %.0f Riders, %d Routenpunkte (%d ohne Boden), Breite %.0f..%.0f, "
           "Optik %d + Kollision %d Dreiecke, %d Itemboxen, %d Objekte, Brückenband %d Punkte"
           % (k["name"], sc, total / sc, len(route_pts), ohne_boden, 2 * half.min(), 2 * half.max(),

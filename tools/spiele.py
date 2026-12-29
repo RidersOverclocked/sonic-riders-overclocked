@@ -666,7 +666,49 @@ def einlesen(quelle, melde=print, disc_behalten=False):
     return key
 
 
+def mehrere(liste, melde=print):
+    """several games in one job (user 18.12., laptop: "dann kann ich nachher alle ISO auf einmal starten").
+    liste: [{"pfad", "key"|None, "fehler"|None, "schon": bool}] from BOOST. One failing game does not stop the others;
+    games already in the library are skipped (to read one again, choose it on its own). Returns [(mark, name, text)]."""
+    erg, n = [], len(liste)
+    for i, e in enumerate(liste, 1):
+        p = e["pfad"]
+        name = beschreibung(e["key"]) if e.get("key") in SPIELE else os.path.basename(p)
+        melde("Spiel %d/%d (%d %%): %s …" % (i, n, 100 * (i - 1) // max(1, n), name))
+        if e.get("fehler"):
+            erg.append(("✘", os.path.basename(p), e["fehler"]))
+            melde("✘ %s: %s" % (os.path.basename(p), e["fehler"]))
+            continue
+        if e.get("schon"):
+            erg.append(("•", name, "schon eingelesen, übersprungen / already read, skipped"))
+            melde("• %s: schon eingelesen, übersprungen / already read, skipped" % name)
+            continue
+        try:
+            einlesen(p, melde)
+            erg.append(("✔", name, "eingelesen / read"))
+        except Exception as x:                       # noqa: BLE001 - one game must not stop the others
+            erg.append(("✘", name, str(x) or type(x).__name__))
+            melde("✘ %s: %s" % (name, x))
+    melde("")
+    melde("Zusammenfassung / summary (%d):" % n)
+    for z, name, t in erg:
+        melde("%s %s – %s" % (z, name, t))
+    if any(z == "•" for z, _n, _t in erg):
+        melde("Ein Spiel erneut einlesen: es einzeln wählen. / To read a game again, choose it on its own.")
+    return erg
+
+
 def main(a):
+    if len(a) >= 2 and a[0] == "mehrere":                  # list file from BOOST (job spiel_mehrere)
+        with open(a[1], encoding="utf-8") as f:
+            liste = json.load(f)
+        try:
+            os.remove(a[1])
+        except OSError:
+            pass
+        if any(z == "✘" for z, _n, _t in mehrere(liste)):
+            sys.exit(1)
+        return
     if len(a) >= 2 and a[0] in ("erkennen", "einlesen") and not os.path.exists(a[1]):
         print("ABBRUCH: Datei oder Ordner nicht gefunden / file or folder not found: %s" % a[1])
         sys.exit(1)

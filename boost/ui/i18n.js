@@ -160,11 +160,26 @@
     "Objekte": "Objects", "Gruppe": "Group", "Neues Objekt": "New object", "Pinsel": "Brush", "Einzeln": "Single", "Reihe": "Row",
     "Bogen": "Arc", "Abstand": "Spacing", "Bogenhöhe": "Arc height", "Bearbeiten": "Edit", "Platzieren": "Place",
     "Flächen": "Areas", "Neue Art": "New type", "Platte": "Plate", "Weg": "Path", "Wand": "Wall", "Art": "Type",
+    "Decke": "Ceiling", "Kachel": "Tile", "Farbe": "Colour", "weiß": "white", "Riders-Einheiten je Texturwiederholung, leer = 8": "Riders units per texture repeat, empty = 8",
+    "Eckenfarbe im Spiel: leer = weiß, „auto“ = Schattierung der Umgebung (sichtbar nach Neu bauen), sonst r, g, b oder r, g, b, a (0–255)": "Vertex colour in the game: empty = white, “auto” = shading of the surroundings (visible after Rebuild), otherwise r, g, b or r, g, b, a (0–255)",
+    "auto: Schattierung der Umgebung, im 3D-Bild nach Neu bauen": "auto: shading of the surroundings, in the 3D view after Rebuild",
+    "Schilder setzen": "Set signs", "Setzt vor jeder Abkürzung ein Typ-Schild (blau Speed, rot Power, gelb Fly) – aus den Abkürzungen der Strecke. Speichert vorher, lädt danach neu. Von Hand verschobene Auto-Schilder bleiben stehen.": "Places a type sign before every shortcut (blue Speed, red Power, yellow Fly) – from the track's shortcuts. Saves first, reloads afterwards. Auto signs you moved by hand stay where they are.",
+    "Grind-Schienen (Speed) werden nie geschnitten – sie bleiben ganz, im Spiel und hier in der Vorschau.": "Grind rails (Speed) are never cut – they stay whole, in the game and here in the preview.",
+    " Mit Kurbeln (füllt Luft auf)": " With cranking (refills air)", "Mit Kurbeln (füllt Luft auf)": "With cranking (refills air)",
+    "An: wie die Original-Pfadfahrten – der Fahrer kurbelt am Hebel und füllt dabei seine Luft auf. Aus: die Fahrt läuft ohne Kurbeln und ohne Luft-Auffüllen durch.": "On: like the original path rides – the rider cranks the lever and refills air. Off: the ride runs through without cranking and without refilling air.",
+    "Ohne Brücken an Punkten ": "No bridges at points ", "Ohne Brücken an Punkten": "No bridges at points", "z. B. 103-109": "e.g. 103-109",
+    "Routenpunkte (Zählung ab 0), z. B. 103-109; mehrere Bereiche mit Komma trennen": "Route points (counted from 0), e.g. 103-109; separate several ranges with commas",
+    "Hier überbrückt der Bau keine Senke und setzt keine Rampe – die Linie fährt auf dem Boden. Wirkt erst beim „Neu bauen“. ": "Here the build bridges no dip and places no ramp – the line rides on the ground. Takes effect on “Rebuild”. ",
+    "Hier überbrückt der Bau keine Senke und setzt keine Rampe – die Linie fährt auf dem Boden. Wirkt erst beim „Neu bauen“.": "Here the build bridges no dip and places no ramp – the line rides on the ground. Takes effect on “Rebuild”.",
+    "Hell": "Bright", "hell": "bright", "Nur bei Farbe „auto“: Faktor auf die Schattierung, z. B. 1.1 = etwas heller (leer = 1). Im Export werden alle Eckfarben noch ×1,9 angehoben, Obergrenze 255 – zu große Werte ergeben Weiß.": "Only with colour “auto”: factor on the shading, e.g. 1.1 = a little brighter (empty = 1). The export raises all vertex colours by ×1.9 on top, capped at 255 – values that are too high turn white.",
     "Breite links": "Width left", "rechts": "right", "auf alle Punkte": "to all points", "Punkt löschen": "Delete point", "Korridor am gewählten Punkt (Riders-Einheiten). Seine Ränder werden zu unsichtbaren Wänden.": "Corridor at the selected point (Riders units). Its edges become invisible walls.", "Breite auf alle Punkte übertragen": "Copy the width to all points",
     "Rand zurücksetzen": "Reset edge", "Frei gesetzte Randpunkte dieses Punkts wieder quer zur Fahrtrichtung stellen": "Put this point's free edge points back across the course direction",
     "Randpunkt mit": "Drag an edge point with",
     "Fahrbahnbegrenzung": "Road boundary", "▭ Begrenzung": "▭ Boundary", "Begrenzung": "Boundary",
     "Die gestrichelten Linien sind die unsichtbaren Wände. Jeder Routenpunkt hat links und rechts einen Randpunkt.": "The dashed lines are the invisible walls. Every route point has an edge point left and right.",
+    "Die Linien zeigen die Wand genau so, wie sie im Spiel landet (geglättet). Kreuzt sich eine Wand in einer engen Kurve, endet sie am Schnittpunkt": "The lines show the wall exactly as it ends up in the game (smoothed). Where a wall crosses itself in a tight bend, it ends at the crossing point",
+    "und läuft dort weiter, die Schleife dahinter fällt weg.": "and carries on from there; the loop behind it is dropped.",
+    "Ungespeicherte Rampen und Ausschnitte verändern die Wand erst nach dem Speichern.": "Unsaved ramps and cut-outs change the wall only after saving.",
     "Randpunkt anklicken und ziehen: frei verschieben (türkis).": "Click and drag an edge point: move it freely (cyan).",
     ": Randpunkt löschen (rot), die Wand läuft dann gerade vom vorherigen zum nächsten Randpunkt. Wirkt nach": ": delete the edge point (red), the wall then runs straight from the previous to the next edge point. Takes effect after",
     "Neu bauen": "Rebuild", "Kein Randpunkt gewählt.": "No edge point chosen.", "Randpunkt zurücksetzen": "Reset edge point", "Randpunkt löschen": "Delete edge point",
@@ -297,13 +312,25 @@
         : "BOOST wurde beendet – dieses Fenster kann nichts mehr laden oder speichern. BOOST neu starten oder Fenster schließen.";
       document.body.appendChild(note);
     };
+    // „Beenden“ (main window or small window, user 24.12.): BOOST tells every page to close itself; after that no
+    // "leave page?" question any more (capture listener runs before the editors' own beforeunload handlers)
+    let beendet = false;
+    addEventListener("beforeunload", e => { if (beendet) e.stopImmediatePropagation(); }, true);
+    window.BoostSchliessen = () => {
+      if (beendet) return;
+      beendet = true;
+      try { window.close(); } catch (e) {}
+      setTimeout(() => { if (!haupt) weg(true); }, 300);   // the browser refused to close: at least say so
+    };
+    setInterval(() => { if (!beendet) fetch("/api/beendet").then(r => r.json()).then(d => { if (d.beendet) window.BoostSchliessen(); }).catch(() => {}); }, 1000);
     ping(); setInterval(ping, 15000);
     setInterval(() => { if (dirty() !== letzt) ping(); }, 2000);           // unsaved state changed: report at once
     document.addEventListener("visibilitychange", () => { if (!document.hidden) ping(); });
     addEventListener("pagehide", () => navigator.sendBeacon("/api/lebenszeichen?weg=1&id=" + pid + (haupt ? "&haupt=1" : ""), "{}"));
     if (haupt) {                                           // ask before closing while a job runs / an editor is open (it would lose BOOST)
       let offen = { auftraege: [], ungespeichert: 0 };
-      const hole = () => fetch("/api/offen").then(r => r.json()).then(d => { offen = d; }).catch(() => {});
+      const hole = () => fetch("/api/offen").then(r => r.json()).then(d => { offen = d; })
+        .catch(() => { offen = { auftraege: [], ungespeichert: 0 }; });   // BOOST gone: nothing left to protect (24.12.)
       hole(); setInterval(hole, 3000);
       addEventListener("beforeunload", e => { if ((offen.auftraege || []).length || offen.ungespeichert || offen.editoren) { e.preventDefault(); e.returnValue = ""; } });
       window.BoostOffen = () => offen;

@@ -992,6 +992,31 @@ def spiele_aus_manifest(manifest):
             spiele.SPIELE[k].setdefault("ids", [])
 
 
+def neu_einlesen_text(keys, en=False):
+    """1.0.1 (user 19.12.: „Den Hinweis zum neu einlesen brauchen wir.“): library parts with another version are
+    often parts computed when a game is read (e.g. _p5r/mementos_* by build_mementos), left over from an older BOOST
+    in an old project folder - reading the game alone again recomputes them (the multi-select skips games already
+    read). keys: game keys of the files with another version -> one sentence, or "" when there are none"""
+    keys = [k for k in dict.fromkeys(keys) if k]
+    if not keys:
+        return ""
+    namen = [(spiele.SPIELE.get(k) or {}).get("name_en" if en else "name") or k for k in keys]
+    riders = "riders" in keys
+    andere = [n for k, n in zip(keys, namen) if k != "riders"]
+    teile = []
+    if andere:
+        teile.append(("read %s again " + ("each on its own" if len(andere) > 1 else "on its own") +
+                      " in the “Library” tab (not in a multi-selection)" if en else
+                      "%s im Reiter „Bibliothek“ einzeln neu einlesen (nicht in der Mehrfachauswahl)") % ", ".join(andere))
+    if riders:
+        teile.append("convert Sonic Riders again (Choose ROM …)" if en else "Sonic Riders neu umwandeln (ROM wählen …)")
+    if en:
+        return ("Tip: " + " and ".join(teile) + ", then load the recipe again and rebuild. If the note stays, your "
+                "copy of the game is a different version.")
+    return ("Tipp: " + " und ".join(teile) + ", dann die Bauanleitung noch einmal laden und neu bauen. Bleibt der "
+            "Hinweis, ist deine Fassung des Spiels eine andere.")
+
+
 def kennung(k, en=False):
     """description of a needed game with what identifies the disc: ID, for mods the checksum"""
     s = spiele.SPIELE.get(k)
@@ -1197,6 +1222,7 @@ def importieren(datei, name=None, melde=print, ueberschreiben=False, nur_pruefen
         manifest, liste = pruefen(datei)
     fehlt = [p for a, p, s, _k, _f in liste if s == "fehlt"]
     anders = [p for a, p, s, _k, _f in liste if s == "andere_version"]
+    anders_spiele = [k for _a, _p, s, k, _f in liste if s == "andere_version"]
     gef = sum(s == "gefunden" for _a, _p, s, _k, _f in liste)
     melde(f"benötigt {len(liste)}, vorhanden {sum(s == 'vorhanden' for _a, _p, s, _k, _f in liste)}, "
           f"an anderer Stelle gefunden {gef}, andere Version {len(anders)}, fehlt {len(fehlt)}")
@@ -1207,6 +1233,7 @@ def importieren(datei, name=None, melde=print, ueberschreiben=False, nur_pruefen
     if anders:
         melde("WARNUNG: andere Version bei " + ", ".join(anders[:12]) + " - die Strecke wird trotzdem gebaut, "
               "das Ergebnis kann abweichen (wird am Ende geprüft)")
+        melde(neu_einlesen_text(anders_spiele))
     if gef:
         n = spiele.bereitstellen([(dict(pfad=p), s, f) for _a, p, s, _k, f in liste if s == "gefunden"])
         melde(f"{n} Dateien aus deiner Bibliothek an die erwartete Stelle kopiert")
@@ -1227,7 +1254,8 @@ def importieren(datei, name=None, melde=print, ueberschreiben=False, nur_pruefen
         tex_ok = not [k for k in abw if k != "level.bin"]
         melde(f"Strecke {name} gebaut: level.bin {'gleich wie beim Absender' if ok else 'WEICHT AB'}, "
               f"übrige Dateien {'gleich' if tex_ok else 'WEICHEN AB: ' + ', '.join(abw[:8])}")
-        return _import_abschluss(manifest, name, d, ok, tex_ok, anders, melde, nur_pruefen=nur_pruefen)
+        return _import_abschluss(manifest, name, d, ok, tex_ok, anders, melde, nur_pruefen=nur_pruefen,
+                                 anders_spiele=anders_spiele)
     tmp = os.path.join(LIB, name + "_import_tmp")
     shutil.rmtree(tmp, ignore_errors=True)
     os.makedirs(tmp)
@@ -1274,10 +1302,12 @@ def importieren(datei, name=None, melde=print, ueberschreiben=False, nur_pruefen
                  for k, v in manifest["ergebnis"].get("tex", {}).items())
     melde(f"Strecke {name} gebaut: level.bin {'gleich wie beim Absender' if ok else 'WEICHT AB'}, "
           f"Texturen {'gleich' if tex_ok else 'WEICHEN AB'}")
-    return _import_abschluss(manifest, name, d, ok, tex_ok, anders, melde, bild=False, nur_pruefen=nur_pruefen)
+    return _import_abschluss(manifest, name, d, ok, tex_ok, anders, melde, bild=False, nur_pruefen=nur_pruefen,
+                            anders_spiele=anders_spiele)
 
 
-def _import_abschluss(manifest, name, d, ok, tex_ok, anders, melde, bild=True, nur_pruefen=False):
+def _import_abschluss(manifest, name, d, ok, tex_ok, anders, melde, bild=True, nur_pruefen=False, anders_spiele=()):
+    # anders_spiele: game keys with another file version (from importieren); was missing here 19.12.-24.12. -> NameError
     if bild:
         try:                                     # menu picture: rendered from the rebuilt track
             import menu_preview
@@ -1294,7 +1324,8 @@ def _import_abschluss(manifest, name, d, ok, tex_ok, anders, melde, bild=True, n
             musik_rezept.einspielen(manifest, pl, name, melde)
         elif manifest.get("musik"):
             melde("Musik aus der Bauanleitung nicht übernommen: die Strecke liegt nicht auf ihrem Platz")
-    return {"ordner": name, "level_gleich": ok, "texturen_gleich": tex_ok, "andere_version": anders, "platz": platz}
+    return {"ordner": name, "level_gleich": ok, "texturen_gleich": tex_ok, "andere_version": anders, "platz": platz,
+            "andere_spiele": list(dict.fromkeys(k for k in anders_spiele if k))}
 
 
 NACHBAU_DATEIEN = ("level.bin", "level.json", "route.json", "sky.png", "spuren/rot/level.bin", "spuren/gruen/level.bin",
@@ -1357,7 +1388,9 @@ def mehrere(liste, melde=print):
                         (["andere Version: " + ", ".join(r["andere_version"][:3]) +
                           (f" und {len(r['andere_version']) - 3} weitere" if len(r["andere_version"]) > 3 else "")]
                          if r["andere_version"] else [])
-                erg.append(("≈", r["ordner"], "gebaut, aber " + "; ".join(teile) + platz_text))
+                tipp = neu_einlesen_text(r.get("andere_spiele") or []) if r["andere_version"] else ""
+                erg.append(("≈", r["ordner"], "gebaut, aber " + "; ".join(teile) + platz_text +
+                            (" – " + tipp if tipp else "")))
         except zipfile.BadZipFile:
             erg.append(("✘", f, "keine Bauanleitung von BOOST (Datei beschädigt oder falsche Datei)"))
             melde(f"NICHT GELADEN {f}: keine Bauanleitung von BOOST")

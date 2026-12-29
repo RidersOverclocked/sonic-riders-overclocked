@@ -66,10 +66,14 @@ def from_route(route):
             # trigger as wide as the road (user test 2026-12-03, Storm Temple: the rider passed 20-22 beside
             # the start point, radius 18 missed him, he rode on and fell through)
             r = max(rd.get("radius", 14), RIDE_TRIGGER_MIN)
+            r = float(rd["ausloeser_radius"]) if rd.get("ausloeser") and rd.get("ausloeser_radius") else r   # 24.12. Mystic Stammende: kleine Kugel (Riders-Einheiten), nur mit festem ausloeser
             # optional fixed sphere centre (route units), e.g. Rooftop Run 07.12.: on the road before the spring
             tc = [v / sc for v in rd["ausloeser"]] if rd.get("ausloeser") else trigger_centre(pts, r, course)
             out.append({"trigger": tc, "radius": r, "points": pts,
-                        "orient": rd.get("orient", "upright")})
+                        "orient": rd.get("orient", "upright"),
+                        # 25.12. (user, Mystic: path ride without cranking): route ride "kurbeln": false -> path
+                        # head +0x1E "Art" 2 (PlayerPathLeverRotate returns at once: no cranking, no air refill)
+                        "kurbeln": rd.get("kurbeln", True)})
     return out
 
 
@@ -102,6 +106,8 @@ def add_rides(src, dst, rides):
     for r in rides:
         pid = len(plist)
         plist.append(paths.make_path(r["points"], r.get("spacing", 6.5), r.get("ups"), r.get("orient", "upright")))
+        if r.get("kurbeln", True) is False:
+            plist[-1]["tail"] = struct.pack(">H", 2) + bytes(0x10)          # Art 2 = no cranking
         triggers.append((*r["trigger"], r.get("radius", 12.0), pid))
     g["files"][0] = paths.write_paths(plist)
     os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)

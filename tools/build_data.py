@@ -514,11 +514,7 @@ def main():
     for sh in shortcuts:
         d1, d2 = course_d(np.array(sh["pts"][0]), sh["pts"][0][1]), course_d(np.array(sh["pts"][-1]), sh["pts"][-1][1])
         busy += [(d1 - 30, d1 + 60), (d2 - 60, d2 + 30)]
-        p, f, s = frame(max(0.0, d1 - 25))
-        to = np.array(sh["pts"][min(len(sh["pts"]) - 1, 5)]) - p
-        side = 1.0 if (to[0] * s[0] + to[2] * s[2]) >= 0 else -1.0
-        objects.append({"type": se.SIGN, "pos": (p + s * side * 27 + [0, se.SIGN_H, 0]).tolist(),
-                        "yaw": heading(f) + 180.0, "variant": {"speed": 0, "fly": 1, "power": 2}[sh["type"]]})
+        # 24.12. (Nutzer „ja“): Typ-Schilder nicht mehr hier - tools/schilder_setzen.nach_bau() setzt sie nach dem Bau
     free = lambda a, b: all(b < x or a > y for x, y in busy)       # noqa: E731
     for dd in np.arange(200, total_r - 120, 130.0):                 # breakables along the road edge
         if not free(dd - 10, dd + 30):
@@ -631,3 +627,5 @@ if __name__ == "__main__":
     main()
     import strecke_check                     # power objects onto the real floor (2026-12-03)
     strecke_check.snap_objects(TRACK)
+    import schilder_setzen                   # 24.12.: Typ-Schilder aus route.shortcuts (wie der Knopf in BOOST)
+    schilder_setzen.nach_bau(TRACK)

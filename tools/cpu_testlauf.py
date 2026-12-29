@@ -5,10 +5,12 @@ Dolphin can, and every rider is watched for problems.
     python tools/cpu_testlauf.py --alle                # every occupied slot of strecken/zielplaetze.json
 
 How (measured 2026-12-09 in the test Dolphin, US build):
-- quick start like tools/schnellstart.py; before it InGamePlayerCount (DOL 0x8021B8C0) = number of riders and the
+- quick start like tools/schnellstart.py; right before the start (after the intro, which sets it itself - 2026-12-18:
+  written too early only rider 1 drove) InGamePlayerCount (DOL 0x8021B8C0) = number of riders and the
   lap count in ruleSettings (bits 0-6, = scene pointer G - 4). The race start resets aiControl (+0xBC), so it is set
   to 1 for every rider right after loading. Rider 1 is NOT marked as finished.
-- race end: gs8Game_GoalUserNum (riders + 0x9574) >= 1 = rider 1 crossed the goal; then the next slot starts
+- race end: gs8Game_GoalUserNum (riders + 0x9574) >= 1 = rider 1 crossed the goal (with all riders CPU, playerType
+  +0xBD = 1 since 2026-12-18, it stays 0: rider 1's lap byte +0x102A > laps instead); then the next slot starts
   directly (the quick start also works from the results screen).
 - Dolphin runs with unlimited speed (-C Dolphin.Core.EmulationSpeed=0, ~7x on the test PC) and an emulated
   controller on port 1 (without a controller the game resets to the title after ~65 s).
@@ -116,11 +118,13 @@ class Fahrer:
         self.ereignisse.append(e)
 
 
-def rennen(dme, A, platz, sd, n_fahrer, max_s, ist_laeuft):
-    """watch one race until rider 1 finishes; returns (riders, end reason, race seconds)"""
+def rennen(dme, A, platz, sd, n_fahrer, max_s, ist_laeuft, runden=None):
+    """watch one race until rider 1 finishes; returns (riders, end reason, race seconds). With every rider a CPU
+    (playerType 1, 2026-12-18) gs8Game_GoalUserNum stays 0 -> rider 1's lap byte above `runden` is the goal too."""
     R = A["riders"]
     for i in range(n_fahrer):
         dme.write_bytes(R + i * STRIDE + ss.AI_OFF, b"\x01")
+        dme.write_bytes(R + i * STRIDE + ss.TYPE_OFF, b"\x01")    # CPU, not a human player (2026-12-18)
     import numpy as np
     linie = sd["linie"]
     boden_min = sd["boden_min"]
@@ -188,9 +192,10 @@ def rennen(dme, A, platz, sd, n_fahrer, max_s, ist_laeuft):
                         f.ereignis("abseits", t, p, "%d von der Linie" % round(d))
                 else:
                     f.ab_t, f.abseits = None, False
-        if goal >= 1:
+        if goal >= 1 or (runden and blk[0x102A] > runden):
             p1 = fs[0]
-            if p1.lap_t is not None and len(p1.runden) < p1.lap:     # the goal frame comes before the lap byte
+            if p1.lap_t is not None and len(p1.runden) < p1.lap and not (runden and len(p1.runden) >= runden):
+                # the goal frame comes before the lap byte (with the lap byte as goal the last lap is counted)
                 p1.runden.append(round(t - p1.lap_t, 2))
             return fs, "ziel", t
         if t > max_s:
@@ -257,6 +262,22 @@ def speichern(ordner, platz, stage, variante, fs, ende, dauer, runden_soll):
 
 
 # ------------------------------------------------------------------ main
+def fremde_dolphins():
+    """PIDs of running Dolphin processes BOOST did not start itself (laptop 24.12.: the memory engine looks for the
+    process by name only and may pick another Dolphin -> "not hooked")"""
+    import csv
+    import subprocess
+    name = os.path.basename(ds.projconf.get("dolphin", "") or "") or "Dolphin.exe"
+    try:
+        out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq %s" % name, "/FO", "CSV", "/NH"], capture_output=True,
+                             creationflags=0x08000000, timeout=15).stdout.decode("latin-1")   # console code page: only the PIDs matter
+    except (OSError, subprocess.SubprocessError):
+        return []
+    eigen = ds._eigene_pid()
+    pids = [int(z[1]) for z in csv.reader(out.splitlines()) if len(z) > 1 and z[1].isdigit()]
+    return [p for p in pids if p != eigen]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--plaetze", default="")
@@ -309,6 +330,11 @@ def main():
             json.dump(gesamt, open(os.path.join(OUT, name), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
     log("CPU-Testlauf: %d Strecke(n), %d Fahrer, %d Runde(n), Tempo unbegrenzt" % (len(plaetze), n_fahrer, runden))
+    fremd = fremde_dolphins()
+    if fremd:
+        log("Fehler: Es läuft schon ein anderes Dolphin (PID %s). Bitte dieses Dolphin schließen und den Testlauf neu "
+            "starten – sonst findet der Testlauf das Spiel im Test-Dolphin nicht." % ", ".join(map(str, fremd)))
+        return 1
     try:
         dolphin_neu()
     except ds.DolphinFehler as e:
@@ -328,10 +354,7 @@ def main():
         try:
             if not ds.laeuft():
                 dolphin_neu()
-            if not dme.is_hooked():
-                dme.hook()
-            dme.write_bytes(PLAYER_COUNT, struct.pack(">I", n_fahrer))
-            A0 = None
+            A0 = None                                 # laptop 24.12. ("not hooked"): hook and game code first, then write
             for _ in range(90):                       # first start: wait until the game code is loaded
                 if not dme.is_hooked():
                     dme.hook()
@@ -340,7 +363,8 @@ def main():
                     break
                 time.sleep(1)
             if not A0:
-                raise ss.SchnellstartFehler("Das Spiel ist nicht bereit.")
+                raise ss.SchnellstartFehler("Keine Verbindung zum Spiel im Test-Dolphin (90 s gewartet)." if not dme.is_hooked()
+                                            else "Das Spiel ist nicht bereit.")
             dme.write_bytes(PLAYER_COUNT, struct.pack(">I", n_fahrer))
             rs = A0["G"] - 4
             v = struct.unpack(">I", dme.read_bytes(rs, 4))[0]
@@ -348,14 +372,14 @@ def main():
             A = None
             for versuch in range(3):                  # right after booting, the intro can switch scenes in between
                 try:
-                    A = ss.starten(platz, dme=dme, warten=90)
+                    A = ss.starten(platz, dme=dme, warten=90, fahrer=n_fahrer, runden=runden)
                     break
                 except ss.SchnellstartFehler as e:
                     if versuch == 2 or not ds.laeuft():
                         raise
                     log("  Start nicht übernommen, neuer Versuch …")
             sd = streckendaten(ordner)
-            fs, ende, dauer = rennen(dme, A, platz, sd, n_fahrer, a.max, ds.laeuft)
+            fs, ende, dauer = rennen(dme, A, platz, sd, n_fahrer, a.max, ds.laeuft, runden)
         except (ds.DolphinFehler, ss.SchnellstartFehler, RuntimeError, OSError) as e:
             laeuft = ds.laeuft()
             erg.update(ende="dolphin_absturz" if not laeuft else "laden", fehler={"dolphin_absturz" if not laeuft

@@ -199,6 +199,9 @@ RAMPE_BILD = {"x_rampe_hoch": "st02_ffkick_01y", "x_rampe_weit": "st02_ffkick_02
 RAMPE_BILD_ORDNER = ("strecken/original_02_splash_canyon/tex", "strecken/kopie_02_splash_canyon/tex")
 RAMPE_KACHEL = {"x_rampe_weit": 7.5, "x_rampe_trick": 8.0}     # Riders units per texture repeat up the ramp
                                                                 # (Splash Canyon FF 0.133-0.152 per unit); BF: once
+# 24.12. (user "4: Ja"): wedge sides / back as walls (rampen_waende) and wooden planks laid flat over them
+RAMPE_SEITE_KACHEL = 4.0     # Riders units per plank image (u along the ramp / across the back, v height)
+KEIL_WAND_AB = 0.0           # walls only this far above the floor under the ramp (0 = whole face)
 
 
 def rampen_profil(r, typ=None, L=None, H=None):
@@ -283,20 +286,64 @@ def rampen_keile(ramps, sc, vorn=None):
             u1 = [tuple(a + (g - a) * s1 for a, g in zip(A, G)) for A, G in ((a0, g0), (a1, g1))]
             (T0, T1), (N0, N1) = O[k], O[k + 1]
             side += [(T0, N0, u1[0]), (T0, u1[0], u0[0]), (T1, u1[1], N1), (T1, u0[1], u1[1])]
+        def _uv_seite(t):                           # 24.12.: planks laid flat (u along / across, v height)
+            nn = cross(sub(t[1], t[0]), sub(t[2], t[0]))
+            quer = abs(nn[0] * f[0] + nn[2] * f[2]) > abs(nn[0] * nx + nn[2] * nz)   # back / front face
+            return tuple((((v[0] - p[0]) * nx + (v[2] - p[2]) * nz) if quer else ((v[0] - p[0]) * f[0] + (v[2] - p[2]) * f[2]))
+                         / RAMPE_SEITE_KACHEL for v in t), tuple(-(v[1] - p[1]) / RAMPE_SEITE_KACHEL for v in t)
         for t in side:
             if len({tuple(round(c, 6) for c in v) for v in t}) == 3:   # drop the degenerate one at the front edge
-                tris.append(("x_rampe_seite", t, ((0, 0), (1, 0), (1, 1))))
+                U_, V_ = _uv_seite(t)
+                tris.append(("x_rampe_seite", t, tuple(zip(U_, V_))))
         if typ == "FLY" and FLY_RUECK > 0:          # back slope down to the floor
             e = (q[0] + f[0] * FLY_RUECK, q[1] + ng * FLY_RUECK - 0.3, q[2] + f[2] * FLY_RUECK)
             e0, e1 = [(e[0] + nx * w * g, e[1] + qu * w * g, e[2] + nz * w * g) for g in (-1, 1)]
             for t in ((b0, b1, e1), (b0, e1, e0), (b0, e0, g0), (b1, g1, e1)):
-                tris.append(("x_rampe_seite", t, ((0, 0), (1, 0), (1, 1))))
+                U_, V_ = _uv_seite(t)
+                tris.append(("x_rampe_seite", t, tuple(zip(U_, V_))))
         for tx, t, uv in tris:
             n = cross(sub(t[1], t[0]), sub(t[2], t[0]))
             if (tx != "x_rampe_seite" or (typ == "FLY" and t[0] in (b0, b1) and t[1] in (b1, e1, b0, e0)
                                            and t[2] in (e1, e0))) and n[1] < 0:
                 t, uv = (t[0], t[2], t[1]), (uv[0], uv[2], uv[1])
             out.append((tx, [[c * sc for c in v] for v in t], uv))
+    return out
+
+
+def rampen_waende(route, sc):
+    """24.12. (user "4: Ja"): the steep wedge faces of rampen_keile (sides, back; not the kicker top, not the FLY
+    back slope) as walls in Riders units for build_collision - the same geometry the eye sees. Only routes with
+    ramp_kickers (like the wedges). KEIL_WAND_AB > 0 keeps the lowest part of each face free (clipped there)."""
+    route = route or {}
+    if not route.get("ramp_kickers"):
+        return []
+    ramps = route.get("ramps", [])
+    vorn = rampen_vorn(SRC, route)
+    out = []
+    for i, r in enumerate(ramps):
+        p = [v / sc for v in r["p"]]
+        h = math.radians(r.get("heading", 0.0))
+        fx, fz, ng = math.sin(h), math.cos(h), float(r.get("neigung", 0.0))
+        for tx, t, _uv in rampen_keile([r], sc, [vorn[i]] if vorn else None):
+            if tx != "x_rampe_seite":
+                continue
+            t = [tuple(c / sc for c in v) for v in t]
+            n = cross(sub(t[1], t[0]), sub(t[2], t[0]))
+            if abs(n[1]) >= 0.7 * math.sqrt(n[0] ** 2 + n[1] ** 2 + n[2] ** 2):   # flat: FLY back slope stays floor
+                continue
+            if KEIL_WAND_AB <= 0:
+                out.append(tuple(t))
+                continue
+            hoch = [v[1] - (p[1] + ng * ((v[0] - p[0]) * fx + (v[2] - p[2]) * fz)) - KEIL_WAND_AB for v in t]
+            poly = []                                  # clip the triangle to hoch >= 0
+            for k in range(3):
+                a, b, da, db = t[k], t[(k + 1) % 3], hoch[k], hoch[(k + 1) % 3]
+                if da >= 0:
+                    poly.append(a)
+                if (da >= 0) != (db >= 0):
+                    s = da / (da - db)
+                    poly.append(tuple(a[j] + (b[j] - a[j]) * s for j in range(3)))
+            out += [(poly[0], poly[k], poly[k + 1]) for k in range(1, len(poly) - 1)]
     return out
 
 
@@ -885,6 +932,16 @@ def load_level():
     pos = struct.unpack_from("<%df" % (nv * 3), d, 0)
     flags = d[nv * 24 + nt:nv * 24 + 2 * nt]
     tris = [(tuple(pos[9 * t:9 * t + 3]), tuple(pos[9 * t + 3:9 * t + 6]), tuple(pos[9 * t + 6:9 * t + 9])) for t in range(nt)]
+    # 28.12.: triangles of the editor areas ("flaechen", textures fl_*) - their floor keeps its exact height in
+    # the game collision (simplify), see FLAECHEN_KEYS
+    mats = [(m.get("texture") or "").startswith("fl_") for m in meta.get("materials", [])]
+    try:
+        mat = struct.unpack_from("<%dH" % nt, d, nv * 24 + 2 * nt)
+    except struct.error:                              # old level.bin without materials: no areas
+        mat = [len(mats)] * nt
+    FLAECHEN_TRIS.clear()
+    FLAECHEN_TRIS.update(t for t in range(nt) if mat[t] < len(mats) and mats[mat[t]])
+    FLAECHEN_FUER[:] = [tris]                         # the indices belong to exactly this list
     return meta, tris, flags
 
 
@@ -1151,9 +1208,12 @@ def _seg_kreuz(p, q, r, s):
     return o(p, q, r) * o(p, q, s) < 0 and o(r, s, p) * o(r, s, q) < 0
 
 
-def _near_shortcut(q, shortcuts, extra=0.0):
+def _near_shortcut(q, shortcuts, extra=0.0, hoehe=None):
     """-> (horizontal distance, height of the shortcut line there) of the closest shortcut
-    segment to point q, or None. shortcuts: [{'pts': [[x,y,z],...], 'half_width': w}]"""
+    segment to point q, or None. shortcuts: [{'pts': [[x,y,z],...], 'half_width': w}]
+    hoehe=dy: only segments whose line lies at most dy above/below q. Used only with route.json
+    "kollision_abk_hoehe": true (24.12., Sunset: a fly path 60 above the Power approach won the horizontal
+    match and the floor was dropped for |dy| > 30 -> hole in the collision). Without hoehe as before."""
     best = None
     for s in shortcuts:
         P = s["pts"]
@@ -1163,6 +1223,8 @@ def _near_shortcut(q, shortcuts, extra=0.0):
             l2 = ab[0] ** 2 + ab[1] ** 2 or 1.0
             t = max(0.0, min(1.0, ((q[0] - a[0]) * ab[0] + (q[2] - a[2]) * ab[1]) / l2))
             d = math.hypot(q[0] - a[0] - ab[0] * t, q[2] - a[2] - ab[1] * t) - s["half_width"] - extra
+            if hoehe is not None and abs(q[1] - (a[1] + (b[1] - a[1]) * t)) > hoehe:
+                continue
             if best is None or d < best[0]:
                 best = (d, a[1] + (b[1] - a[1]) * t)
     return best
@@ -1467,7 +1529,7 @@ def _free_edges(edge, P, SEG, TT, corr, left):
     return out
 
 
-def _unfold(E, window=40):
+def _unfold(E, window=40, schnitte=None, seite=None):
     """inner wall edge of a tight bend (radius < half width) runs backwards and folds over itself; every
     loop it makes (a piece crossing a later one) is pulled together into the crossing point - the same
     guard the road band has (design_tracks.road_band), now for the walls too (2026-12-05)"""
@@ -1493,6 +1555,8 @@ def _unfold(E, window=40):
         if hit:
             j, tt = hit
             piv = [E[i][k] + (E[i + 1][k] - E[i][k]) * tt for k in range(3)]
+            if schnitte is not None:
+                schnitte.append({"seite": "links" if seite else "rechts", "von": i, "bis": j + 1, "punkt": list(piv)})
             for k in range(i + 1, j + 1):
                 E[k] = list(piv)
             i = j
@@ -1505,24 +1569,18 @@ def _unfold(E, window=40):
 ORIGINAL_KOLLISION = False
 
 
-def build_collision(tris, flags, corr, sc, solid=False, shortcuts=()):
-    """solid=True: steep visible surfaces close to the corridor (building walls, hall walls,
-    pillars) also become walls, double-sided. shortcuts: floors along them are kept and the
-    corridor walls are opened where they leave / rejoin the course."""
-    # fork roads with "offen": "enden" (route.forks, 2026-12-13 Dino Dino Jungle: wide bridge running beside the
-    # narrow one) open the corridor walls only where they branch off / join (first and last two segments), not
-    # along the whole stretch where they run parallel to the line - else riders fall off the narrow bridge
-    oeffner = []
-    for s_ in shortcuts:
-        if s_.get("offen") in ("nie", "kreuzung"):   # floor only (rail band) / opened by real crossings below
-            continue
-        if s_.get("offen") == "enden" and len(s_["pts"]) > 4:
-            oeffner += [dict(s_, pts=s_["pts"][:3]), dict(s_, pts=s_["pts"][-3:])]
-        else:
-            oeffner.append(s_)
+def _boden_waehlen(tris, flags, corr, sc, shortcuts=(), solid=False):
+    """floor triangles of the game collision near the corridor (+ solid walls, death planes) - the first part of
+    build_collision, also used by wandkanten() for the editor (19.12., user: "Der Streckeneditor soll immer genau
+    das anzeigen, was im Spiel landet.")"""
     floor, solid_walls, death = [], [], []
     floor_up, floor_dy = [], []
+    # route switch (24.12., only Sunset): match floors only to shortcuts at a similar height (see _near_shortcut).
+    # General fix after 1.0.1 with a play test - it would add floor on 33 tracks (work/.../power_neu/rueckpruefung)
+    abk_hoehe = 30.0 if (CUR_ROUTE or {}).get("kollision_abk_hoehe") else None
     deep = []                                         # floor 40-80 below the line, kept where nothing covers it
+    FLAECHEN_KEYS.clear()
+    fl_idx = FLAECHEN_TRIS if FLAECHEN_FUER and FLAECHEN_FUER[0] is tris else ()
     for t, (a, b, c) in enumerate(tris):
         if flags[t] & 2:                              # marked "no collision" (e.g. grind rail tubes)
             continue
@@ -1530,6 +1588,8 @@ def build_collision(tris, flags, corr, sc, solid=False, shortcuts=()):
             death.append(tuple((v[0] / sc, v[1] / sc, v[2] / sc) for v in (a, b, c)))
             continue
         a, b, c = [(v[0] / sc, v[1] / sc, v[2] / sc) for v in (a, b, c)]
+        if t in fl_idx:
+            FLAECHEN_KEYS.add(tuple(sorted((a, b, c))))
         n = norm(cross(sub(b, a), sub(c, a)))
         if n[1] < 0:                                  # Heroes winding varies: floors face up
             b, c = c, b
@@ -1559,7 +1619,7 @@ def build_collision(tris, flags, corr, sc, solid=False, shortcuts=()):
             kurs_y = cen[1] - dy
             ok = min(ys) - 40.0 <= kurs_y <= max(ys) + 40.0
         if not ok and shortcuts:
-            near = _near_shortcut(cen, shortcuts)
+            near = _near_shortcut(cen, shortcuts, hoehe=abk_hoehe)
             ok = near is not None and near[0] <= size and abs(cen[1] - near[1]) <= 30.0
         if not ok and lat <= reach + size and -DEEP_FLOOR <= dy < -40.0 and not water:
             deep.append(((a, b, c), abs(dy)))
@@ -1582,7 +1642,14 @@ def build_collision(tris, flags, corr, sc, solid=False, shortcuts=()):
         keep = drop_covered(floor, floor_up, return_index=True)          # floor_up here: "candidate" flags
         floor, floor_dy = [floor[k] for k in keep], [floor_dy[k] for k in keep]
         floor = drop_stacked(floor, floor_dy)
-    walls = []
+    return floor, solid_walls, death
+
+
+def wandkanten(corr, floor, schnitte=None):
+    """corridor wall edges as they land in the game, per side (True = left): smooth course line, width, pulled in
+    to the floor edge (KANTEN_WAND), free / deleted edge points of the editor, and every fold of the edge cut at
+    its crossing point (_unfold). -> (P, SEG, TT, WO, {True: edge, False: edge}), Riders units. The editor draws
+    the same edges (tools/begrenzung.py, 19.12.). schnitte: list, gets one entry per cut."""
     S_, SWL, SWR, _seg = corr._smooth()
     _st = max(1, int(round(WALL_STEP / SMOOTH_STEP)))
     P = [tuple(q) for q in S_[::_st]] + ([tuple(S_[-1])] if (len(S_) - 1) % _st else [])
@@ -1592,6 +1659,7 @@ def build_collision(tris, flags, corr, sc, solid=False, shortcuts=()):
     PW = {True: list(SWL[::max(1, int(round(WALL_STEP / SMOOTH_STEP)))]), False: list(SWR[::max(1, int(round(WALL_STEP / SMOOTH_STEP)))])}
     if len(PW[True]) < len(P):
         PW[True].append(SWL[-1]); PW[False].append(SWR[-1])
+    kanten = {}
     for side in (1, -1):
         edge = []
         nrms = []
@@ -1609,7 +1677,32 @@ def build_collision(tris, flags, corr, sc, solid=False, shortcuts=()):
             w = ws[i]
             edge.append((P[i][0] + nrms[i][0] * w, P[i][1], P[i][2] + nrms[i][2] * w))
         edge = _free_edges(edge, P, SEG, TT, corr, side == 1)
-        edge = _unfold(edge)
+        edge = _unfold(edge, schnitte=schnitte, seite=side == 1)
+        kanten[side == 1] = edge
+    return P, SEG, TT, WO, kanten
+
+
+def build_collision(tris, flags, corr, sc, solid=False, shortcuts=()):
+    """solid=True: steep visible surfaces close to the corridor (building walls, hall walls,
+    pillars) also become walls, double-sided. shortcuts: floors along them are kept and the
+    corridor walls are opened where they leave / rejoin the course."""
+    # fork roads with "offen": "enden" (route.forks, 2026-12-13 Dino Dino Jungle: wide bridge running beside the
+    # narrow one) open the corridor walls only where they branch off / join (first and last two segments), not
+    # along the whole stretch where they run parallel to the line - else riders fall off the narrow bridge
+    oeffner = []
+    for s_ in shortcuts:
+        if s_.get("offen") in ("nie", "kreuzung"):   # floor only (rail band) / opened by real crossings below
+            continue
+        if s_.get("offen") == "enden" and len(s_["pts"]) > 4:
+            oeffner += [dict(s_, pts=s_["pts"][:3]), dict(s_, pts=s_["pts"][-3:])]
+        else:
+            oeffner.append(s_)
+    floor, solid_walls, death = _boden_waehlen(tris, flags, corr, sc, shortcuts, solid)
+    walls = []
+    del SCHNITTE[:]
+    P, SEG, TT, WO, KANTEN = wandkanten(corr, floor, SCHNITTE)
+    for side in (1, -1):
+        edge = KANTEN[side == 1]
         # rails and their run-outs ("offen": "kreuzung", schienen_wege): the wall opens only where a rail segment
         # really crosses a wall segment (+-1 segment), not along a rail running parallel just outside the wall
         kreuz = set()
@@ -1677,6 +1770,7 @@ def build_collision(tris, flags, corr, sc, solid=False, shortcuts=()):
             n = cross(sub(t[1], t[0]), sub(t[2], t[0]))
             floor.append(t if n[1] > 0 else (t[0], t[2], t[1]))
     walls += solid_walls
+    walls += rampen_waende(CUR_ROUTE, sc)            # 24.12.: wedge sides / back as walls
     global WALL_TRIS
     WALL_TRIS = list(walls)
     # floor patches over cracks found by the CPU test run (route "boden_flicken", tools/risse_finden.py, 2026-12-09):
@@ -1780,13 +1874,26 @@ def kickers(corr, dists):
 
 
 SNAP = 0.5                       # collision vertex clustering grid (Riders units)
+# 28.12. (user: "A: Export anpassen"): floors of the editor areas ("flaechen", textures fl_*) keep their exact
+# height - only x / z snap. With y on the 0.5 grid a gently falling area road became a staircase (Mystic canal:
+# 0.075 fall per 2 units -> 6-8 units flat, then 0.25 down over 2 units, 18 times; riders kept "sagging").
+# Original / imported geometry is snapped as before (tracks without areas stay bit-identical).
+FLAECHEN_TRIS = set()            # load_level: triangle indices with an fl_* texture
+FLAECHEN_FUER = []               # ... of this tris list (no stale indices for another list)
+FLAECHEN_KEYS = set()            # _boden_waehlen: those triangles in Riders units (sorted corners)
 
 
 def simplify(tris, g):
-    """Vertex clustering: snap corners to a grid, drop collapsed and duplicate triangles."""
+    """Vertex clustering: snap corners to a grid, drop collapsed and duplicate triangles.
+    Area floors (FLAECHEN_KEYS) snap only x / z and keep their height."""
     out, seen = [], set()
     for t in tris:
-        q = tuple(tuple(round(v[i] / g) * g for i in range(3)) for v in t)
+        if FLAECHEN_KEYS and tuple(sorted(t)) in FLAECHEN_KEYS:
+            q = tuple((round(v[0] / g) * g, v[1], round(v[2] / g) * g) for v in t)
+            if (q[0][0], q[0][2]) in ((q[1][0], q[1][2]), (q[2][0], q[2][2])) or (q[1][0], q[1][2]) == (q[2][0], q[2][2]):
+                continue
+        else:
+            q = tuple(tuple(round(v[i] / g) * g for i in range(3)) for v in t)
         if q[0] == q[1] or q[1] == q[2] or q[0] == q[2]:
             continue
         n = cross(sub(q[1], q[0]), sub(q[2], q[0]))
@@ -1837,6 +1944,7 @@ def _ueber_boden(q, a=None, n=8):
     return (q[0], y, q[2])
 
 
+SCHNITTE = []                    # build_collision: cuts of the wall edges at their crossing points (wandkanten)
 WALL_EDGES = {}                  # build_collision: final corridor wall edges per side (True = left) + "seg"
 WALL_TRIS = []                   # build_collision: every wall triangle of the export
 AI_MARGIN = 5.0                  # AI line: distance kept from the walls (Riders units)
@@ -2366,7 +2474,7 @@ def _object_entry(o, base, n):
     struct.pack_into(">3f", e, 0x18, float(o.get("pitch", 0.0)), float(o.get("yaw", 0.0)), float(o.get("roll", 0.0)))
     if "par" in o:
         struct.pack_into(">3f", e, 0x24, *[float(v) for v in o["par"]])
-    if "variant" in o:                                 # e.g. type sign 0x802: 0 Speed, 1 Fly, 2 Power
+    if "variant" in o:                                 # e.g. type sign 0x802: 0 Speed, 1 Power, 2 Fly (24.12.)
         struct.pack_into(">I", e, 8, int(o["variant"]))
     elif t == ITEMBOX:                                 # 15.12.: the first box of the base stage is the template, its
         struct.pack_into(">I", e, 8, ITEMBOX_ZUFALL)   # +8 too (stage 7: 12 Ring100, 8: 13 AirMax, 3: 2, 6: 0) ->
@@ -2962,10 +3070,38 @@ SPAR_STUFE = 0
 CUR_ROUTE = {}
 
 
-def _cluster_far(P, C, U, M, R):
-    """far scenery coarser: snap the corners of triangles further than SPAR_CLUSTER_FROM from the
-    course to a grid, drop the triangles that collapse (simple vertex clustering)"""
+WEGE_SCHRITT = 10.0     # befahrbare_wege: point spacing (Riders units) of the drivable paths
+
+
+def befahrbare_wege(route, corr, sc):
+    """29.12. (user: "Ich denke A ist besser"): every drivable path besides the main course - shortcuts, fork
+    roads, fly paths / ring chains, rails, path rides and the editor areas of kind "weg"/"platte" - as dense
+    points (Riders units). _cluster_far measures the distance to these too, so the look near ANY drivable path
+    stays exact (Mystic's Power canal lay 150-170 beside the course: walls jagged, floor 2.9 too low)."""
     import numpy as np
+    linien = [s.get("pts") or [] for s in kollision_abkuerzungen(route or {}, corr, sc)]
+    linien += [[[v / sc for v in q] for q in rd.get("points") or []] for rd in (route or {}).get("rides") or []]
+    linien += [[[v / sc for v in q] for q in f.get("punkte") or []] for f in (route or {}).get("flaechen") or []
+               if f.get("art") in ("weg", "platte")]
+    out = []
+    for L in linien:
+        L = np.asarray([q[:3] for q in L if len(q) >= 3], float)
+        if not len(L):
+            continue
+        out.append(L[:1])
+        for a, b in zip(L[:-1], L[1:]):
+            n = max(1, int(np.ceil(np.linalg.norm(b - a) / WEGE_SCHRITT)))
+            out.append(a + (b - a) * (np.arange(1, n + 1)[:, None] / n))
+    return np.concatenate(out) if out else np.zeros((0, 3))
+
+
+def _cluster_far(P, C, U, M, R, wege=None):
+    """far scenery coarser: snap the corners of triangles further than SPAR_CLUSTER_FROM from the
+    course (and, since 29.12., from every drivable path: wege = befahrbare_wege) to a grid, drop the
+    triangles that collapse (simple vertex clustering)"""
+    import numpy as np
+    if wege is not None and len(wege):
+        R = np.concatenate([R, wege])
     # per CORNER, not per triangle (user test 2026-12-05: "Die Welt ist deutlich löchriger"): with a grid
     # chosen per triangle, two neighbours moved their shared corner to different grids -> cracks (Oasis:
     # 10,600 new open edges). Now the grid depends only on the corner itself (fixed steps 1x/2x/4x), so a
@@ -3066,6 +3202,7 @@ def build_model(corr, sc, tpl, tex_limit=None, areas=None, n_slots=3):
     global HIMMEL_MATS
     HIMMEL_MATS = {i for i, m_ in enumerate(meta["materials"]) if "himmel" in (m_.get("texture") or "").lower()}
     himmel = np.isin(np.asarray(mat), list(HIMMEL_MATS)) if HIMMEL_MATS else np.zeros(nt, bool)
+    wege = None
     for stufe in steps:
         keep = base_keep & ((dist <= SPAR_KEEP[stufe]) | himmel)
         idx = np.where(keep)[0]
@@ -3077,7 +3214,10 @@ def build_model(corr, sc, tpl, tex_limit=None, areas=None, n_slots=3):
         if stufe >= 2:
             # sky domes stay exact (07.12.: Rooftop's panorama dome - its UVs belong to the exact corners)
             hk = np.isin(TM, list(HIMMEL_MATS)) if HIMMEL_MATS else np.zeros(len(TM), bool)
-            A_ = _cluster_far(TP[~hk], TC[~hk], TU[~hk], TM[~hk], R)
+            if wege is None:
+                wege = befahrbare_wege(CUR_ROUTE, corr, sc)
+                print(f"Sparstufe 2: {len(wege)} Punkte befahrbarer Wege neben der Kurslinie")
+            A_ = _cluster_far(TP[~hk], TC[~hk], TU[~hk], TM[~hk], R, wege)
             TP, TC, TU, TM = (np.concatenate([a_, b_]) for a_, b_ in zip(A_, (TP[hk], TC[hk], TU[hk], TM[hk])))
         TP, TC, TU, TM = subdivide_near(TP, TC, TU, TM, R, *(SPAR_SUB if stufe >= 3 else (SUB_MIN, SUB_REL)),
                                         band=SPAR_SUB_BAND if stufe >= 3 else None)
@@ -3088,7 +3228,7 @@ def build_model(corr, sc, tpl, tex_limit=None, areas=None, n_slots=3):
         worst = areas.fit(TP.mean(1))
         rv = "unendlich" if areas.rv == float("inf") else int(areas.rv)
         print(f"Sparstufe {stufe}: Sichtweite {rv}, schlimmster Blick {worst} Dreiecke")
-        if stufe == steps[-1] or (worst <= weltenteile.GRENZEN["dreiecke"][1]
+        if stufe == steps[-1] or (worst <= weltenteile.BUDGET["dreiecke"][1]
                                   and (areas.rv >= SPAR_RV_GOOD or stufe >= 2)):
             break
     global SPAR_STUFE
@@ -3159,7 +3299,7 @@ def write_area_info(areas, sc, route):
     import base64
     info = {"version": 1, "aus": areas.off, "anzahl": areas.n, "einstellung": route.get("weltenteile") or {},
             "grenzen": [round(b * sc, 1) for b in areas.bounds], "laenge": round(areas.length * sc, 1),
-            "grenzwerte": weltenteile.GRENZEN, "kollision_dreiecke": COLL_TRIS, "boden_luecken": FLOOR_GAPS, "sparstufe": SPAR_STUFE,
+            "grenzwerte": weltenteile.GRENZEN, "originale": weltenteile.ORIGINALE, "kollision_dreiecke": COLL_TRIS, "boden_luecken": FLOOR_GAPS, "sparstufe": SPAR_STUFE,
             "sichtweite": None if areas.rv is None else ("unendlich" if areas.rv == float("inf") else round(areas.rv * sc, 1)),
             "objekte": len(route.get("objects", ())),
             "ampel_objekte": weltenteile.ampel(len(route.get("objects", ())), "objekte")}
@@ -3543,6 +3683,36 @@ def floor_check(meshes, corr, route, sc):
     return bad
 
 
+def kollision_abkuerzungen(route, corr, sc):
+    """shortcuts, fork roads, fly paths and rails that keep floor / open the corridor walls (export, wandkanten)"""
+    coll_short = list(route.get("shortcuts", ())) + [
+        {"type": "fork", "pts": [[v / sc for v in q] for q in fk["pts"]], "half_width": fk.get("half_width", 32.0),
+         "offen": fk.get("offen", "ueberall")}
+        for fk in route.get("forks", ())]
+    coll_short += fly_paths(route, corr)
+    coll_short += schienen_enden(route)
+    coll_short += schienen_wege(route, corr)
+    return coll_short
+
+
+def begrenzung_daten(sc, kanten=None, seg=None, schnitte=None):
+    """corridor wall edges in route coordinates (level units, height like the route points = + LIFT), as the
+    editor draws them (19.12.): {"links", "rechts", "kp" (course point per edge point, -1 = start run-up), "schnitte"}"""
+    kanten = WALL_EDGES if kanten is None else kanten
+    seg = kanten.get("seg") if seg is None else seg
+    schnitte = SCHNITTE if schnitte is None else schnitte
+
+    def lv(q):
+        return [round(float(q[0]) * sc, 3), round(float(q[1]) * sc + LIFT, 3), round(float(q[2]) * sc, 3)]
+    kp = [int(c) - 1 for c in seg]
+    out = {"einheit": "route", "links": [lv(q) for q in kanten[True]], "rechts": [lv(q) for q in kanten[False]],
+           "kp": kp, "schnitte": []}
+    for c in schnitte:
+        out["schnitte"].append({"seite": c["seite"], "von": c["von"], "bis": c["bis"],
+                                "kp_von": kp[c["von"]], "kp_bis": kp[min(c["bis"], len(kp) - 1)], "punkt": lv(c["punkt"])})
+    return out
+
+
 def dump_collision(meshes, sc):
     """the collision exactly as the game gets it, for the Strecken-Editor's view "Spielkollision"
     (user 2026-12-03: "Wie kann ich mir in BOOST die Kollision anschauen?"): SRC/spielkollision.bin =
@@ -3559,6 +3729,9 @@ def dump_collision(meshes, sc):
             f.write(a.astype("<f4").tobytes())
     json.dump({"gruppen": order, "anzahl": [len(a) for a in arr], "einheit": "level"},
               open(os.path.join(SRC, "spielkollision.json"), "w"))
+    if True in WALL_EDGES and False in WALL_EDGES:   # the boundary as it lands in the game, for the editor check
+        with open(os.path.join(SRC, "begrenzung.json"), "w", encoding="utf-8") as f:
+            json.dump(begrenzung_daten(sc), f)
 
 
 # dash ring chains for fly ramps without one (15.12., user via main session: "Erstmal automatisch setzen ... man
@@ -3573,6 +3746,9 @@ FLUG_GERADE = 15.0           # landing: course turns less than this (deg) over t
 RING_PAR = [170.0, 0.8, 0.0]
 
 
+FLUGWEG_NAH = 30.0           # a ring this close to a point of a stored "flugwege" path: its chain has a path
+
+
 def fly_paths(route, corr, gap=75.0):
     """flight paths of the ring chains (dash rings 0x848, route objects in Riders units) as shortcut
     lines: the corridor walls open along them. The fly shortcuts only stored start and goal, the rings
@@ -3580,12 +3756,6 @@ def fly_paths(route, corr, gap=75.0):
     Jungle: "da ich aus dem Streckenrand herausfliegen würde")
     17.12. night: route "flugwege" (written back with the rings, ringe_fest.py) = the corridors as the export made
     them before the ring correction was removed - kept as stored so the game files stay byte-identical"""
-    if route.get("flugwege") is not None:
-        out = [{"type": "fly", "pts": [list(map(float, q)) for q in f["pts"]], "half_width": f.get("half_width", 18)}
-               for f in route["flugwege"]]
-        if out:
-            print(f"fly paths: {len(out)} ring chains open the corridor walls ({sum(len(o['pts']) for o in out)} points)")
-        return out
     rings = [o["pos"] for o in route.get("objects", []) if o.get("type") == DASHRING]
     chains, cur = [], []
     for q in rings:
@@ -3596,6 +3766,14 @@ def fly_paths(route, corr, gap=75.0):
     if cur:
         chains.append(cur)
     out = []
+    if route.get("flugwege") is not None:
+        out = [{"type": "fly", "pts": [list(map(float, q)) for q in f["pts"]], "half_width": f.get("half_width", 18)}
+               for f in route["flugwege"]]
+        # 18.12. (1.0.1): a chain no stored path is near (a ring chain added later in the editor) gets a computed
+        # path as before - else it had no wall gap at all. The 15 tracks of 17.12.: the closest ring of every
+        # chain is within 12 of a point of its stored path, so nothing is added there. Same rule in the editor.
+        chains = [ch for ch in chains
+                  if not any(math.dist(q, p) <= FLUGWEG_NAH for f in out for p in f["pts"] for q in ch)]
     for ch in chains:
         if len(ch) < 2:
             continue
@@ -3796,13 +3974,7 @@ def export(with_model=True, src=None, base=None, out=None, loop=False):
     ORIGINAL_KOLLISION = bool(route.get("kollision_original"))
     # fork roads count like shortcuts for the collision (floor along them, corridor walls open where they
     # branch off / join) - without that they had no floor and were closed off (found 2026-12-02)
-    coll_short = list(route.get("shortcuts", ())) + [
-        {"type": "fork", "pts": [[v / sc for v in q] for q in fk["pts"]], "half_width": fk.get("half_width", 32.0),
-         "offen": fk.get("offen", "ueberall")}
-        for fk in route.get("forks", ())]
-    coll_short += fly_paths(route, corr)
-    coll_short += schienen_enden(route)
-    coll_short += schienen_wege(route, corr)
+    coll_short = kollision_abkuerzungen(route, corr, sc)
     meshes, nf, nw = build_collision(tris, flags, corr, sc, shortcuts=coll_short)
     close_seams(meshes, corr, route, sc)
     global FLOOR_GAPS

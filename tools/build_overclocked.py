@@ -148,6 +148,13 @@ def build_banner():
     subprocess.run(args, check=True)
 
 
+def musik_ordner():
+    """folder of the ADX files: musik/, or with MUSIK_JSON the folder of that JSON (19.12.: test ISO with the release
+    music from work/tutorial/projekt/musik - same names as the personal songs in musik/, so musik/ must not be read)"""
+    j = os.environ.get("MUSIK_JSON")
+    return os.path.dirname(os.path.abspath(j)) if j else r("musik")
+
+
 def music_slots():
     """Songs from musik/musik.json (written by Musik-Editor.html) -> {slot: iso file name}.
     The same song on several slots (song library of the Musik-Editor, 2026-12-12: every slot keeps its own copy
@@ -155,14 +162,14 @@ def music_slots():
     the first of them. The game's music table holds one name pointer per slot (patches_us._music_data), and
     ADXT_StartFname only takes a name, so several slots may name the same file. The bytes decide, not
     slot.lied (the same song with another cut is another file; a copied file without slot.lied is the same)."""
-    cfg_path = os.environ.get("MUSIK_JSON") or r("musik/musik.json")   # MUSIK_JSON: test assignment (files from musik/)
+    cfg_path = os.environ.get("MUSIK_JSON") or r("musik/musik.json")   # MUSIK_JSON: test assignment, files from its own folder
     if not os.path.exists(cfg_path):
         return {}
     import json, hashlib
     cfg = json.load(open(cfg_path, encoding="utf-8"))
     out, seen, saved, shared = {}, {}, 0, 0
     for slot, s in sorted(cfg.get("slots", {}).items()):
-        path = r(os.path.join("musik", s["file"]))
+        path = os.path.join(musik_ordner(), s["file"])
         if not os.path.exists(path):
             print(f"warning: {slot}: {s['file']} missing in musik/ - slot skipped")
             continue
@@ -288,6 +295,12 @@ def stage_files():
     return {arc + sfx: f"work/us/stages/{arc}{sfx}" for *_x, arc in built_slots() for sfx in ("", "M", "V")}
 
 
+# laptop 24.12. (every quick swap exported all 16 tracks): the export itself writes these files into the track folder
+# (editor views) and test drives land in testfahrten/ - they are no export input, so they stay out of the cache key
+CACHE_OHNE = {"weltenteile.json", "spielkollision.bin", "spielkollision.json", "begrenzung.json"}
+CACHE_OHNE_ORDNER = {"testfahrten"}
+
+
 def cached_export(src, base, out, loop=False, fest=False):
     """export_seaside.export, skipped when nothing changed since the last export of this slot
     (track folder, base stage, exporter code): BOOST's quick swap only re-exports edited tracks"""
@@ -296,9 +309,12 @@ def cached_export(src, base, out, loop=False, fest=False):
     import export_seaside
     h = hashlib.sha1()
     parts = [base + sfx for sfx in ("", "M", "V")] + [os.path.join(os.path.dirname(__file__), f) for f in ("export_seaside.py", "collision.py", "gno.py", "paths.py", "weltenteile.py", "rides.py", "rundenwechsel.py")]
-    for dp, _dn, fs in os.walk(src):
+    for dp, dn, fs in os.walk(src):
         if ".versionen" in dp:
             continue
+        if os.path.normpath(dp) == os.path.normpath(src):
+            dn[:] = [d for d in dn if d not in CACHE_OHNE_ORDNER]
+            fs = [f for f in fs if f not in CACHE_OHNE]
         parts += [os.path.join(dp, f) for f in sorted(fs)]
     for p in parts:
         if os.path.exists(p):
@@ -317,6 +333,7 @@ def cached_export(src, base, out, loop=False, fest=False):
         if c.get("key") == key:
             print("  unverändert, Export übernommen:", os.path.basename(out))
             return c["info"]
+        print("  Strecke oder Exporter geändert, Export neu:", os.path.basename(out))
     info = export_seaside.export(src=src, base=base, out=out, loop=loop)
     json.dump({"key": key, "info": info}, open(cache, "w"))
     return info
@@ -607,7 +624,9 @@ if __name__ == "__main__":
         else:
             files.update(menu_variant.build(settings=True))
             files.update(_figuren_dateien(files))
-    files.update({name: os.path.join("musik", name) for name in slots.values()})
+            import menue_korrektur                   # 1.0.1: typo "S-R Exterme Gear" (TSC) + German graphics (GTSG/TSGMG/TSEXG)
+            files.update(menue_korrektur.einbauen(files, ROOT, r("work/us/menue_korrektur")))
+    files.update({name: os.path.join(musik_ordner(), name) for name in slots.values()})
     files.update(MINIMAP["files"])
     uhr("Menü")
     _packen = schritt("Dateien in den Schnellordner" if SCHNELL else "ISO schreiben")

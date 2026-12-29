@@ -86,7 +86,18 @@ def code_auspacken(nur_fehlende=False):
         if not neu:
             if not os.path.exists(MARKE):
                 return                                   # developer's project: never overwritten
-            alles = not nur_fehlende and open(MARKE, encoding="utf-8").read().strip() < stand
+            entpackt = open(MARKE, encoding="utf-8").read().strip()
+            alles = not nur_fehlende and entpackt < stand
+            if nur_fehlende and entpackt < stand:
+                # 18.12. (1.0.1): a job (--run, also work/tutorial/tutorial_start.py) runs the unpacked code, which
+                # is older than this exe's code - only a normal start of BOOST.exe updates it. Say so in the job log;
+                # BOOST_CODE_ALT lets boost.py show it on its main page when the job is the BOOST server itself.
+                os.environ["BOOST_CODE_ALT"] = "%s|%s" % (entpackt, stand)
+                print("BOOST: WARNUNG – der entpackte Code (Stand %s) ist älter als der Code dieser BOOST.exe (Stand %s). "
+                      "Aufträge (--run) frischen ihn nicht auf: BOOST.exe einmal normal starten.\n"
+                      "BOOST: WARNING – the unpacked code (%s) is older than the code of this BOOST.exe (%s). "
+                      "Jobs (--run) do not update it: start BOOST.exe normally once." % (entpackt, stand, entpackt, stand),
+                      file=sys.stderr)
         geschrieben = 0
         for info in z.infolist():
             name = info.filename

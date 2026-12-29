@@ -273,9 +273,15 @@ def corridor_hits(Q, centre, side=350.0, below=60.0, above=650.0):
 
 
 # ---------------------------------------------------------------- areas drawn in the Strecken-Editor
-# route["flaechen"]: [{"art": "platte" | "weg" | "wand", "punkte": [[x, y, z] level units on the surface],
+# route["flaechen"]: [{"art": "platte" | "weg" | "wand" | "decke", "punkte": [[x, y, z] level units on the surface],
 #   "hoehe": Riders units (plate thickness / wall height), "breite": Riders units (path width),
-#   "textur": texture path below strecken/, "kollision": COLLISION_FLAGS key}]
+#   "textur": texture path below strecken/, "kollision": COLLISION_FLAGS key,
+#   optional (23.12., fills of holes): "kachel": Riders units per texture repeat (default 8, take the neighbour's),
+#   "farbe": [r, g, b(, a)] or "auto" (vertex colour; "auto" = median of the level triangles around the area,
+#   so a fill gets the same shading as its surroundings; default white as before)}]
+# "decke": like a plate, but the surface faces DOWN (ceiling over an opening), no sides.
+# A plate that is not about horizontal (|normal y| < 0.9) is cut in its own plane, maps its texture on that plane
+# (not on x/z), is drawn from both sides and has no thickness: slopes and upright patches of fills.
 # The exporter only keeps floors near the course or near route["shortcuts"]: every area is entered
 # there as well (type "flaeche"), so it gets its collision.
 def _ear_clip(P2):
@@ -314,16 +320,46 @@ def _ear_clip(P2):
     return out
 
 
+def _flaechen_uv(pts, tile):
+    """texture coordinates of a plate: x/z / tile when it lies about flat (as always), else on its own plane
+    (u horizontal along the plane, v up the slope), so steep fills are not stretched"""
+    c = pts.mean(0)
+    nrm = np.zeros(3)
+    for i in range(len(pts)):                          # Newell normal
+        a, b = pts[i] - c, pts[(i + 1) % len(pts)] - c
+        nrm += np.cross(a, b)
+    nn = np.linalg.norm(nrm)
+    if nn < 1e-9 or abs(nrm[1]) / nn >= 0.9:
+        return (lambda T: T[:, [0, 2]] / tile), None
+    nrm /= nn
+    u = np.cross([0.0, 1.0, 0.0], nrm)
+    u /= np.linalg.norm(u)
+    v = np.cross(nrm, u)
+    return (lambda T: np.stack([T @ u, -(T @ v)], 1) / tile), (u, v)
+
+
 def area_triangles(f, sc):
     """-> [(P (3,3), UV (3,2))] of one area, level units"""
     pts = np.asarray(f.get("punkte") or [], float)
     art, tris = f.get("art", "platte"), []
-    tile = 8.0 * sc                                    # texture repeats every 8 Riders units
-    if art == "platte" and len(pts) >= 3:
+    tile = float(f.get("kachel", 8.0)) * sc            # texture repeats every 8 Riders units (or "kachel")
+    if art in ("platte", "decke") and len(pts) >= 3:
         th = float(f.get("hoehe", 2.0)) * sc
+        uvf, ebene = _flaechen_uv(pts, tile)
+        if ebene is not None:                          # steep / upright plate (fills): cut in its own plane,
+            u, v = ebene                               # both sides, no thickness
+            for a, b, c in _ear_clip(np.stack([pts @ u, pts @ v], 1).tolist()):
+                for o in ((a, b, c), (a, c, b)):
+                    T = pts[list(o)]
+                    tris.append((T, uvf(T)))
+            return tris
         for a, b, c in _ear_clip(pts[:, [0, 2]].tolist()):
             T = pts[[a, b, c]]
-            tris.append((T, T[:, [0, 2]] / tile))
+            if art == "decke":                         # facing down
+                T = T[[0, 2, 1]]
+            tris.append((T, uvf(T)))
+        if art == "decke":
+            return tris
         for i in range(len(pts)):                      # sides down to the thickness
             p, q = pts[i], pts[(i + 1) % len(pts)]
             L = np.linalg.norm(q - p) / tile
@@ -377,6 +413,49 @@ def area_shortcut(f, sc):
     return {"type": "flaeche", "pts": [c.round(2).tolist(), (c + [0.01, 0, 0]).round(2).tolist()], "half_width": r}
 
 
+def _flaechen_farbe(farbe, tris, P, C, eigene, M, sc, umkreis=6.0, gleich=()):
+    """vertex colour of an area: None -> white (as before), [r, g, b(, a)] -> that, "auto" -> median colour of the
+    level triangles (not areas) whose centre lies within umkreis Riders units of the area - those with the area's own
+    texture first (within 4 x umkreis), so a sand fill takes the dune's shade, not the wall's next to it.
+    "auto" returns a function corner -> colour (shade of the nearest neighbour corners), the others a fixed colour"""
+    if farbe is None:
+        return (255, 255, 255, 255)
+    if farbe != "auto":
+        c = [int(v) for v in farbe] + [255] * (4 - len(farbe))
+        return tuple(c[:4])
+    if not tris:
+        return (255, 255, 255, 255)
+    V = np.concatenate([T for T, _U in tris]).astype(float)
+    cen = P.reshape(-1, 3, 3).mean(1).astype(float)
+    sel = []
+    for mats_, um in ((list(gleich), 4 * umkreis), (eigene, umkreis)):
+        if not len(mats_):
+            continue
+        lo, hi = V.min(0) - um * sc, V.max(0) + um * sc
+        sel = np.nonzero(np.all((cen >= lo) & (cen <= hi), 1) & np.isin(M, mats_))[0]
+        if len(sel):
+            d = np.min(np.linalg.norm(cen[sel][:, None, :] - V[None, ::max(1, len(V) // 300), :], axis=2), 1)
+            sel = sel[d <= um * sc]
+        if len(sel):
+            break
+    if not len(sel):
+        return (255, 255, 255, 255)
+    med = np.median(C[sel].reshape(-1, 4).astype(float), 0)
+    QP = P[sel].reshape(-1, 3).astype(float)            # per corner: shade of the nearest neighbour corners
+    QC = C[sel].reshape(-1, 4).astype(float)            # (inverse distance), so a large fill keeps the light and
+    reich = 4 * umkreis * sc                            # dark patches of the dune / wall next to it
+
+    def ecke(v):
+        d = np.linalg.norm(QP - np.asarray(v, float), axis=1)
+        k = np.argsort(d)[:8]
+        wgt = 1.0 / np.maximum(d[k], 0.05 * sc) ** 2
+        c = (QC[k, :3] * wgt[:, None]).sum(0) / wgt.sum()
+        a = min(1.0, d[k[0]] / reich)                   # far from every neighbour -> towards the median
+        c = c * (1 - a) + med[:3] * a
+        return tuple(int(round(x)) for x in c) + (255,)
+    return ecke
+
+
 @rezept.schritt("streckenbau.add_flaechen", lambda a: DIR)
 def add_flaechen(route, sc=None):
     """bake the editor areas into the level (after the build script's own bake) and register them
@@ -409,8 +488,16 @@ def add_flaechen(route, sc=None):
         url = f.get("textur") or "original_02_splash_canyon/tex/st02_road_04.png"
         name = "fl_" + os.path.splitext(os.path.basename(url))[0][:24]
         flag = COLLISION_FLAGS.get(f.get("kollision") or ("hindernis" if f.get("art") == "wand" else "boden"), 0)
-        for T, U in area_triangles(f, sc):
-            out.append((name, 0, flag, tuple((tuple(map(float, T[i])), tuple(map(float, U[i])), (255, 255, 255, 255)) for i in range(3))))
+        tris = area_triangles(f, sc)
+        eigene = [i for i, x in enumerate(mats) if not x.startswith("fl_")]
+        gleich = [i for i, x in enumerate(mats) if x == name[3:] or x.startswith(name[3:])]
+        farbe = _flaechen_farbe(f.get("farbe"), tris, P, C, eigene, M, sc, gleich=gleich)
+        if callable(farbe) and f.get("hell"):           # "hell": factor on the "auto" shade (keeps a marker
+            _f, _h = farbe, float(f["hell"])            # like Mystic's red power track visible, 23.12.)
+            farbe = lambda v, _f=_f, _h=_h: tuple(min(255, int(round(x * _h))) for x in _f(v)[:3]) + (255,)
+        for T, U in tris:
+            out.append((name, 0, flag, tuple((tuple(map(float, T[i])), tuple(map(float, U[i])),
+                                              farbe(T[i]) if callable(farbe) else farbe) for i in range(3))))
             added += 1
         if name not in images and name not in mats:
             try:

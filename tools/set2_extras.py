@@ -10,7 +10,7 @@ The source maps keep their own geometry, so no new roads: everything sits on / a
   * 2 grind rails (path group 0xCA) along the edge, Metal City bar, ~1.2 above the floor,
   * power: rows of breakable barrels (0x822 v0, Splash Canyon) at the course edges every ~200
     (Babylon Guardian style: power riders refill along the whole lap),
-  * type signs (0x802: 0 Speed, 1 Fly, 2 Power) in front of each.
+  * no type signs any more (24.12.: tools/schilder_setzen.nach_bau() after the build; 0x802: 0 Speed, 1 Power, 2 Fly).
 All inputs in level units (pts xz, floor heights, floor triangles), output: look parts / images for
 export_level and route fields (ramps, rail_paths, rails, objects) in the units the exporter expects.
 """
@@ -46,7 +46,18 @@ def _bilder():
             y = k * 16
             d.polygon([(0, y + 10), (16, y), (32, y + 10), (32, y + 16), (16, y + 6), (0, y + 16)], fill=b + (255,))
         out.append((name, im))
-    im = Image.new("RGBA", (8, 8), (90, 90, 95, 255))
+    # 24.12. (Nutzer „4: Ja“): Keil-Seiten als dunkle Holzplanken (vorher grau 8x8), planar gelegt in
+    # export_seaside.rampen_keile (RAMPE_SEITE_KACHEL), Farbton wie die Editor-Seiten
+    im = Image.new("RGBA", (64, 64), (78, 46, 18, 255))
+    d = ImageDraw.Draw(im)
+    rng = np.random.default_rng(3)
+    for y in range(0, 64, 16):
+        d.line([(0, y), (63, y)], fill=(40, 22, 8, 255), width=2)
+        for k in range(6):
+            yy = y + 3 + int(rng.integers(0, 11))
+            d.line([(int(rng.integers(0, 30)), yy), (int(rng.integers(34, 64)), yy)], fill=(92, 56, 24, 255))
+        x = int(rng.integers(8, 56))
+        d.line([(x, y), (x, y + 15)], fill=(40, 22, 8, 255), width=2)
     out.append(("x_rampe_seite", im))
     # 15.12. far / high ramp when there is no Splash Canyon import (export_seaside.RAMPE_BILD): chevrons up the
     # ramp (FF, "nach vorn") / down the ramp (BF, "nach unten"); image top = top edge of the ramp
@@ -363,7 +374,7 @@ def ausstatten(pts, hs, wl, wr, sc, Kf, gesperrt=(), name="", eigene_schienen=No
                          "pitch": round(-math.degrees(math.atan2(v[1], math.hypot(v[0], v[2]))), 1) if a_ is not kette[0] else -10.0,
                          "par": [170.0, 0.8, 0.0]})
             n_ring += 1
-        schild(d - 35, seite, 1)
+        schild(d - 35, seite, 2)            # 2 = FLY (gelb), 24.12.
     # ---- power barrels at the edges
     n_fass = 0
     seite = 1
@@ -388,10 +399,12 @@ def ausstatten(pts, hs, wl, wr, sc, Kf, gesperrt=(), name="", eigene_schienen=No
                          "yaw": round(float(k.head[j]), 1), "par": [0.0, 1.0, 0.0], "variant": 0, "src": 2})   # model centred: half its height up
             n_fass += 1
         if n_fass and len(schilder) < 12 and abs(d - (START_FREI + 40)) < 1:
-            schild(d - 35, seite, 2)
+            schild(d - 35, seite, 1)        # 1 = POWER (rot), 24.12.
         seite = -seite
-    if not schilder_an:                  # 14.12. Hyrule: user "Die schwarzen Klötze können weg." (build_set2 "schilder": False)
-        schilder = []
+    # 24.12. (Nutzer „ja“): keine Typ-Schilder mehr von hier - tools/schilder_setzen.nach_bau() setzt sie nach dem Bau
+    # (build_set2/3). Die Liste oben bleibt nur, weil das Power-Schild davon abhing (len(schilder) < 12); "schilder": False
+    # (Hyrule, 14.12.) gilt jetzt über schilder_setzen.OHNE / route "schilder_aus".
+    schilder = []
     for q, h, var in schilder:
         fl = _boden(Kf, sc, [q[[0, 2]]], [q[1]])[0]
         objs.append({"type": SIGN, "pos": [round(float(q[0]), 3), round(float(fl[0] if fl[1] else q[1]), 3),

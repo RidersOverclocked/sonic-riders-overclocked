@@ -17,7 +17,7 @@ FELDER = ("points", "rides", "rails", "ramps", "objects")
 # build (2026-12-13: build_mkdd / build_set3 / build_import lost "boden_flicken" from tools/risse_finden.py)
 BEHALTEN = ("vorschau_kamera", "boden_flicken", "ausschnitte", "auto_waende", "kollision_aus_optik", "forks", "ki_linie", "zaeune_entfernen", "zaun_stufen", "rampen_aus", "kollision_weg",
             "nebel_stufe", "licht_stufe", "nebel", "hintergrund", "sky_stage", "sky_replace",
-            "schienen_enden_offen", "schienen_auslauf", "textur_ersetzen", "additiv_textur", "zaun_rand", "beschreibung", "weltenteile")
+            "schienen_enden_offen", "schienen_auslauf", "textur_ersetzen", "additiv_textur", "zaun_rand", "beschreibung", "weltenteile", "bruecken_aus")   # 25.12.: bruecken_aus = build_set2 (Hyrule)
 EIGEN = "eigen"
 # sky picker in the editor (BOOST, 14.12.): every change there writes "himmel_eigen": true. Then these fields come
 # exactly from the old route.json on a rebuild - also their absence (standard) - and the source's values

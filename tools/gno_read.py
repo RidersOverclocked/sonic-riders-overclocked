@@ -194,5 +194,5 @@ def read_gno(b):
                 elif prim == 0xA0:                       # fan
                     for i in range(1, len(verts) - 1):
                         tris.append((vtx(verts[0]), vtx(verts[i]), vtx(verts[i + 1])))
-            meshes.append({"material": mat, "tris": tris, "mtype": typ})
+            meshes.append({"material": mat, "tris": tris, "mtype": typ, "node": node})
     return {"materials": mats, "meshes": meshes, "skipped": skipped}

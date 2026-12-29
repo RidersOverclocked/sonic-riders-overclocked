@@ -319,7 +319,7 @@ def cut_openings(rails, sc, cell=10.0, half=8.0, below=4.0, above=14.0, textures
 PARK_TEX = "s0100_nn044"
 RAMP_LEN, RAMP_H, RAMP_W = 14.0, 4.5, 9.0         # trick ramp wedge like the originals (18 wide, 14 long, 4.5 high; RAMP_W = half width)
 RAMP_SIDE_TEX = {"name": "s0202_nn002", "url": "_shadow/stg0202/tex/s0202_nn002.png"}
-SIGN = 0x802                    # type sign: variant 0 = Speed, 1 = Fly, 2 = Power (from the original layouts)
+SIGN = 0x802                    # type sign: variant 0 = Speed, 1 = Power, 2 = Fly (from the original layouts; fixed 24.12.)
 
 
 def park_breakthrough(T_all, tex, at, heading, straight, plan, sc, total):
@@ -736,12 +736,8 @@ def main():
         q = p + sd * side * (w - 3) + [0, SIGN_H, 0]
         objects.append({"type": SIGN, "pos": q.tolist(), "yaw": math.degrees(math.atan2(f[0], f[2])) + 180.0,
                         "variant": variant})
-    for _s, d1, d2, _sl in power:
-        sign(d1, park_dir if (park and d1 == park[1]) else at(d2), 2)
-    for _s, d1, d2, _sl in fly:
-        sign(d1, at(d2), 1)
-    for (pts, _spd), (_s, d1, d2, _sl) in zip(rails, speed):
-        sign(d1, pts[min(len(pts) - 1, 10)], 0)
+    # 24.12. (Nutzer „ja“): sign() wird nicht mehr aufgerufen - tools/schilder_setzen.nach_bau() setzt die Schilder
+    # nach dem Bau (Lage über der Einfahrt, Blick in Fahrtrichtung, Boden + 10)
 
     # physical trick ramps: none any more (2026-12-09 ramps = one object, the exporter builds the wedge)
 

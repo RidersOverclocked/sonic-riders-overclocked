@@ -1,6 +1,6 @@
 """Copies the publishable part of the project into the git repository folder.
 
-    python boost/repo_sync.py [target folder]      (default: ../boost-riders next to the project)
+    python boost/repo_sync.py [target folder]      (default: work/veroeffentlichung/git_repo in the project)
 
 Only an explicit list of our own code goes in: BOOST, the editors, every tool BOOST reaches (also the readers of
 other games and the build scripts recipes replay - user 2026-12-12), and the public repo texts prepared in
@@ -17,7 +17,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-TARGET = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(ROOT), "boost-riders")
+TARGET = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "work", "veroeffentlichung", "git_repo")
 
 FILES = [
     "boost/boost.py", "boost/werkzeuge.py", "boost/cloud_ordner.py", "boost/convert.py", "boost/build_exe.py", "boost/exe_entry.py", "boost/repo_sync.py", "boost/version.py", "boost/dialoge.py",
@@ -35,7 +35,7 @@ FILES = [
 ]
 TOOLS = [  # every tools/*.py BOOST reaches: imports, job scripts, track build scripts, recipe steps (paket_pruefen.py)
     "abgeleitet", "adventure_library", "ausschnitt", "ausschnitt_kopie", "banner", "bauweg", "banner_schriftzug",
-    "bauanleitung", "baukasten", "build_data", "build_import", "build_mementos", "build_mkdd", "build_moonlit",
+    "bauanleitung", "baukasten", "begrenzung", "build_data", "build_import", "build_mementos", "build_mkdd", "build_moonlit",
     "build_mystic", "build_oasis", "build_original_kopie", "build_overclocked", "build_sega", "build_set2",
     "build_set3", "build_storm", "build_sunset_neu", "build_toxic", "collision", "cpath", "cpk",
     "cpu_testlauf", "cup_emblem", "design_sunset", "design_tracks", "dolphin_cheat_air", "dolphin_steuerung",
@@ -44,11 +44,11 @@ TOOLS = [  # every tools/*.py BOOST reaches: imports, job scripts, track build s
     "gno_read", "gvm", "hd_alles", "hd_strecken", "hd_texturen", "hd_umgestaltet", "hedgehog", "herkunft",
     "heroes", "heroes_library", "import_modell", "import_riders", "importkette", "karte_aus_spiel",
     "kollision_kopie", "kollision_luecken", "kurslinie_kopie", "library_fremd", "library_index", "linie_reparieren", "lz4b",
-    "menu_preview", "menu_variant", "minimap", "mkdd_bol", "model_library", "musik_rezept", "musik_spiele",
+    "menu_preview", "menu_variant", "menue_deutsch", "menue_korrektur", "minimap", "mkdd_bol", "model_library", "musik_rezept", "musik_spiele",
     "nachschlage", "ninja", "object_swap", "p5r", "pac4", "patches_us", "paths",
     "projconf", "prs", "rail_model", "rand_kopie", "rand_schleifen", "rel", "relfile", "render_preview", "rezept", "riders",
     "rides", "risse_finden", "rooftop_runde_linie", "rundenwechsel", "rwclump", "rwworld", "sacomp",
-    "schnellstart", "schnellwechsel", "schrein", "seaside_bridges", "sega_ce_kuerzen", "set2_extras", "sfd", "shadowgens",
+    "schilder_setzen", "schnellstart", "schnellwechsel", "schrein", "seaside_bridges", "sega_ce_kuerzen", "set2_extras", "sfd", "shadowgens",
     "sky_png", "spiele", "strecke_bauen", "strecke_check", "streckenbau", "streckenpruefung", "sunset_extras",
     "testfahrt", "verkleinern", "weltenteile", "zelda64", "zielplaetze",
 ]

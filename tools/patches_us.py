@@ -387,6 +387,49 @@ RACE_MODES = (100, 600, 700, 800)
 MAX_STEP = 300.0                       # bigger jumps (respawn, warps) never count
 
 
+# Lap time (1.0.1, 2026-12-18): ChackStartGoal records the lap time itself BEFORE it calls
+# LandColliReaction_Goal (US 0x8089FB60-0x8089FCB8): player+0xBF0+4*lap = race time (minus +0xD80 from lap 2
+# on; with gsGame+3 set the player's own timer +0xFF8), +0xD80 = race time, timer +0xFF8 = 0, +0x102B = lap.
+# A goal call from the section stub skipped that -> no lap times on section tracks ("Rekord" stays 0,
+# SEGA Legends). The stub now does the same before each goal call. gsGame and gs32Game_StageNo live in the
+# module's bss -> decoded from relocated lis/addi pairs inside ChackStartGoal.
+GSGAME_INSN = 0x8089F980               # lis r3, gsGame@ha ; (+8) addi r30, r3, gsGame@l
+STAGENO_INSN = 0x8089FBA4              # lis r4, gs32Game_StageNo@ha ; (+4) addi r4, r4, @l
+GUARDIAN_STAGE = 15                    # Babylon Guardian: no lap times in race modes (as the game)
+GUARDIAN_MODES = (100, 200, 600, 700)
+
+
+def _pair_addr(a, insn, second, reg, tmp):
+    """reg = address decoded from the relocated lis (insn) / addi|lwz (insn+second) pair; r12 = load offset"""
+    a(lis(reg, ha(insn)), addi(reg, reg, lo(insn)), add(reg, reg, 12))
+    a(lwz(tmp, second, reg), lwz(reg, 0, reg), slwi(reg, reg, 16), extsh(tmp, tmp), add(reg, reg, tmp))
+
+
+def _lap_time_record(a):
+    """player in 0x0C(r1), load offset in 0x14(r1); uses r0, r3-r5, r7-r9, r11, r12"""
+    a(lwz(4, 0x0C, 1), lwz(12, 0x14, 1))
+    _pair_addr(a, MODE_INSN, 4, 8, 9)                    # r8 = &geGame_Mode (detail at +4)
+    a(lwz(9, 0, 8), lwz(11, 4, 8), subf(11, 9, 11), cmpwi(11, 4)).br(bge, "lt_skip")
+    a(lbz(3, 0x102A, 4), lbz(5, 0x102B, 4), cmpw(3, 5)).br(ble, "lt_skip")
+    _pair_addr(a, STAGENO_INSN, 4, 8, 11)
+    a(lwz(8, 0, 8), cmpwi(8, GUARDIAN_STAGE)).br(bne, "lt_ok")
+    for m in GUARDIAN_MODES:
+        a(cmpwi(9, m)).br(beq, "lt_skip")
+    a.label("lt_ok")
+    _pair_addr(a, GSGAME_INSN, 8, 8, 11)                 # r8 = &gsGame (race time: +0 1/100 s, +1 s, +2 min)
+    a(lbz(9, 1, 8), mulli(9, 9, 100), lbz(11, 2, 8), mulli(11, 11, 6000), add(9, 9, 11), lbz(11, 0, 8), add(9, 9, 11))
+    a(slwi(5, 3, 2), add(5, 5, 4))                       # r5 = player + 4 * lap
+    a(lbz(11, 3, 8), cmpwi(11, 0)).br(bne, "lt_own")
+    a(stw(9, 0xBF0, 5), cmpwi(3, 1)).br(ble, "lt_after")
+    a(lwz(11, 0xD80, 4), subf(0, 11, 9), stw(0, 0xBF0, 5)).br(b_, "lt_after")
+    a.label("lt_own")
+    a(lbz(11, 0xFF9, 4), mulli(11, 11, 100), lbz(0, 0xFFA, 4), mulli(0, 0, 6000), add(11, 11, 0))
+    a(lbz(0, 0xFF8, 4), add(11, 11, 0), stw(11, 0xBF0, 5))
+    a.label("lt_after")
+    a(stw(9, 0xD80, 4), li(0, 0), stw(0, 0xFF8, 4), stb(3, 0x102B, 4))
+    a.label("lt_skip")
+
+
 def _section_code(sites, maxstep_addr, settings=False):
     a = Asm(SECTION_CODE)
     for i, site in enumerate(sites):
@@ -421,6 +464,7 @@ def _section_code(sites, maxstep_addr, settings=False):
     a(fcmpu(1, 3)).br(bge, "next")                       # old >= boundary
     a(fcmpu(2, 3)).br(blt, "next")                       # new <  boundary
     a(stw(6, 0x20, 1), stw(10, 0x24, 1))
+    _lap_time_record(a)
     a(lwz(3, 0x08, 1), lwz(4, 0x0C, 1), lwz(12, 0x14, 1))
     a(lis(11, ha(LAND_COLLI_GOAL)), addi(11, 11, lo(LAND_COLLI_GOAL)), add(11, 11, 12), mtctr(11), bctrl())
     a(lwz(6, 0x20, 1), lwz(10, 0x24, 1))

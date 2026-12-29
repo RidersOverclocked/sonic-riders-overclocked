@@ -32,7 +32,16 @@ def flamme(src, out):
     Image.fromarray(im.astype(np.uint8)).save(out)
 
 
-ARTEN = {"glow": glow, "flamme": flamme}
+def toenung(src, out, color, amount):
+    """night/colour tint of the track build (baukasten.bake, plan "tint"), same formula, pixel-identical -
+    18.12. (1.0.1): Mystic's red plank path uses the tinted tex/n1_3011.png as an own surface texture"""
+    tc = np.array([int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+    a = np.asarray(Image.open(src).convert("RGBA"), np.float32)
+    a[..., :3] = np.clip(a[..., :3] * (1 - amount) + a[..., :3] * tc * 1.6 * amount, 0, 255)
+    Image.fromarray(a.astype(np.uint8), "RGBA").save(out)
+
+
+ARTEN = {"glow": glow, "flamme": flamme, "toenung": toenung}
 
 
 def erzeugen(schritt, ordner):

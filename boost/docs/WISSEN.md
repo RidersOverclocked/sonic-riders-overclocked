@@ -1712,7 +1712,7 @@ Nur Tails und Wave nehmen die zweite Kette (3–4 Durchfahrten). Ohne Kette in d
 - Etwa 35 REL-Tabellen haben 17 Einträge. Wer echte Zusatzplätze will, muss sie alle verlängern. Die Liste steht in der Notiz `figuren-neu-1512.md` der Analyse-Karte.
 - TE (`work/te`, GPL-3) erweitert die Liste auf 23 Figuren und lädt das Board getrennt. Die Grenze liegt bei 32 Figuren (Gear-Bitmaske).
 
-**Reiter „Charaktere“ (16.12.):** Raster mit 32 Figurenplätzen (Reihen A–D wie die Figurenauswahl im Spiel). 0–16 sind Originale (nur Ansicht), 17–31 belegt man per Ziehen aus der Liste „Figuren zum Hineinziehen“ (Fremdfiguren, Super-Formen, Future als Mod gekennzeichnet); verschieben/tauschen, ✕ gibt frei. Figurenkarte: Name, Typ (Speed/Fly/Power/Super = alle drei), „Werte von“ (Originalfigur für Werte, Stimme, Tricks, Farbe). Gespeichert in figuren/plaetze.json (Format „figurenplaetze“ v1 des Figuren-Werkzeugs, Sicherungen in figuren/.versionen); ohne eigene Datei zeigt BOOST den Stand des Werkzeugs. Vorschaubilder sind aus der eigenen Spielkopie berechnet und werden nie weitergegeben. Neue Figuren vorerst nur für US-Overclocked. Server: GET /api/figuren, /api/figur_bild; POST /api/figurplatz {platz, id | von}, /api/figur {platz, name, typ, werte_von}.
+**Reiter „Charaktere“ (16.12.):** Raster mit 32 Figurenplätzen (Reihen A–D wie die Figurenauswahl im Spiel). 0–16 sind Originale (nur Ansicht), 17–31 belegt man per Ziehen aus der Liste „Figuren zum Hineinziehen“ (Fremdfiguren, Super-Formen, Future als Mod gekennzeichnet); verschieben/tauschen, ✕ gibt frei. Figurenkarte: Name, Typ (Speed/Fly/Power/Super = alle drei), „Werte von“ (Originalfigur für Werte, Stimme, Tricks, Farbe). Gespeichert in figuren/plaetze.json (Format „figurenplaetze“ v1 des Figuren-Werkzeugs, Sicherungen in figuren/.versionen); ohne eigene Datei sind die Plätze 17–31 leer (1.0.1), die Nutzer belegen sie selbst. Vorschaubilder sind aus der eigenen Spielkopie berechnet und werden nie weitergegeben. Neue Figuren vorerst nur für US-Overclocked. Server: GET /api/figuren, /api/figur_bild; POST /api/figurplatz {platz, id | von}, /api/figur {platz, name, typ, werte_von}.
 - **Nachtrag 16.12. – Querwand-Flossen (Trailer-Video):**
   - Trotz des atari_rail-Fixes prallte man nach Schiene 2 und neben fly1 ab, in allen Runden.
   - Ursache (gesichert): `atari_floor` der T-Kachel 209 hat 5 m hohe Querwände (lokal z 0 bei |x| 227–600, z 773 bei |x| < 227). Der Fahrraum-Filter nahm sie dreieckweise heraus. Übrig blieb je Viereck ein Dreieck: eine unsichtbare Flosse bis 2,27 m an die Mitte. Das waren 72 Dreiecke in der Spielkollision, 8 je 209-Zelle.
@@ -1723,7 +1723,7 @@ Nur Tails und Wave nehmen die zweite Kette (3–4 Durchfahrten). Ohne Kette in d
     - Neuer Stand: Alle 8 Spuren laufen durch.
     - Belege: `kollfahrt_alt.json/.log`, `kollfahrt_neu.json/.log`.
 
-**Figuren im Release (16.12. abends):** Das Figuren-Werkzeug liegt in tools/figuren/ (eigener Code und drei Zahlentabellen: Adressen, Abstände, Prüfsummen; keine PAL-Dateien mehr nötig) und kommt so in Paket und exe. Der Bau lädt es von dort, sonst vom alten Arbeitsort. Ohne figuren/plaetze.json baut er die Standardbelegung aus dem Code (Plätze 17–29). Quellspiele: US-Riders (Pflicht), Sonic Riders Future = „Basis Future“ (11 Figuren), Mario Kart: Double Dash!! für Mario (neues Feld rom_dd, „Quelle Mario: Double Dash“; „ROM wählen“ erkennt GM4xxx, und das Einlesen unter „Weitere Spiele“ trägt es ein, wenn noch keins gesetzt ist). Fehlt ein Spiel, fallen nur dessen Figuren weg; der Reiter zeigt sie mit ⚠. Im frischen Projekt berechnet BOOST beim ersten Öffnen des Reiters die Figuren-Vorschau als Auftrag „Figuren-Vorschau berechnen“ (figuren_bau --katalog → figuren/katalog.json, Bilder in figuren/_gebaut/, nie weitergeben); Knopf „Vorschau neu berechnen“ (POST /api/figuren_katalog), z. B. nachdem Future oder Double Dash gewählt wurde. Der Typ im Reiter ist der, den der Bau nimmt: Super, sonst ein selbst gesetzter Typ (Feld typ_fest), sonst der Future-Typ, sonst der Typ der Werte-Figur. Abschalten: OC_FIGUREN=0 oder "aus": true in figuren/plaetze.json.
+**Figuren im Release (16.12. abends):** Das Figuren-Werkzeug liegt in tools/figuren/ (eigener Code und drei Zahlentabellen: Adressen, Abstände, Prüfsummen; keine PAL-Dateien mehr nötig) und kommt so in Paket und exe. Der Bau lädt es von dort, sonst vom alten Arbeitsort. Ohne figuren/plaetze.json baut er keine neuen Figuren (1.0.1: Plätze 17–31 starten leer; früher Standardbelegung 17–29). Quellspiele: US-Riders (Pflicht), Sonic Riders Future = „Basis Future“ (11 Figuren), Mario Kart: Double Dash!! für Mario (neues Feld rom_dd, „Quelle Mario: Double Dash“; „ROM wählen“ erkennt GM4xxx, und das Einlesen unter „Weitere Spiele“ trägt es ein, wenn noch keins gesetzt ist). Fehlt ein Spiel, fallen nur dessen Figuren weg; der Reiter zeigt sie mit ⚠. Im frischen Projekt berechnet BOOST beim ersten Öffnen des Reiters die Figuren-Vorschau als Auftrag „Figuren-Vorschau berechnen“ (figuren_bau --katalog → figuren/katalog.json, Bilder in figuren/_gebaut/, nie weitergeben); Knopf „Vorschau neu berechnen“ (POST /api/figuren_katalog), z. B. nachdem Future oder Double Dash gewählt wurde. Der Typ im Reiter ist der, den der Bau nimmt: Super, sonst ein selbst gesetzter Typ (Feld typ_fest), sonst der Future-Typ, sonst der Typ der Werte-Figur. Abschalten: OC_FIGUREN=0 oder "aus": true in figuren/plaetze.json.
 
 ## Fly-Ringe ohne Autokorrektur (17.12. Nacht)
 
@@ -1732,6 +1732,57 @@ Nutzer: „Wenn man eine Sache baut, soll die auch exakt so im Spiel landen.“
 - Die Ringe aller Release-Strecken wurden einmal so zurückgeschrieben, wie der alte Export sie ins Spiel gab (`fest`/`fest_dreh`). Die gebaute ISO ist danach SHA1-gleich mit dem Stand davor.
 - Neues Route-Feld `flugwege`: die Korridor-Öffnungen entlang der Fly-Ketten (Kollision und KI), wie sie vorher berechnet wurden. Fehlt das Feld, rechnet der Export sie aus den Ringen. Wer Ringe einer Strecke mit `flugwege` verschiebt, löscht das Feld, damit der Korridor mitwandert.
 - `tools/flugkorrektur.py` bleibt als Prüfwerkzeug (`streckenpruefung.py --ringe`). Die Abschnitte oben zur Ringkorrektur im Export und zum Rückschreiben sind damit überholt.
+
+## Flugwege im Editor, Warnung bei altem Code (18.12., 1.0.1)
+
+- **Flugwege im Export:** Gespeicherte `flugwege` gelten wie bisher. Neu: Eine Ringkette, deren nächster Ring weiter als `FLUGWEG_NAH` = 30 von jedem Punkt aller gespeicherten Flugwege liegt (also eine später im Editor gesetzte Kette), bekommt ihre Lücke wie früher aus den Ringen berechnet. Vorher bekam sie gar keine. Bei allen 13 Strecken mit `flugwege` ist das Ergebnis unverändert (nächster Ring höchstens 12 entfernt).
+- **Flugwege im Editor (Modus Objekte):** Ein Kasten „Flugwege“ zeigt je gespeichertem Flugweg, wie viele Ringe seiner Kette außerhalb der Lücke liegen (Abstand zur Linie größer als `half_width`, 18). Diese Ringe bekommen auf der Karte einen roten Kreis, die gespeicherten Lücken sind gestrichelt.
+  - „neu berechnen“ entfernt den gespeicherten Eintrag, beim nächsten Bau rechnet der Export ihn aus den Ringen, wie sie dann stehen. „alle neu berechnen“ löscht das Feld.
+  - Beim ersten Verschieben eines Dash-Rings auf so einer Strecke erscheint ein Hinweis.
+  - Schon im Release-Stand liegen bei mehreren Strecken Ringe bis etwa 150 außerhalb ihrer Lücke, weil die Lücken noch aus den Ringen vor der alten Korrektur stammen (Toxic: 4 und 9 Ringe).
+- **Alter Code:** Startet ein Auftrag (`BOOST.exe --run …`, auch `work/tutorial/tutorial_start.py`) in einem Ordner, dessen entpackter Code (`boost/.aus_exe`) älter ist als der Code der exe, schreibt `exe_entry.py` eine Warnung ins Protokoll und setzt `BOOST_CODE_ALT`. Läuft so der BOOST-Server, zeigt die Startseite einen braunen Balken (`/api/status` → `code_alt`). Auffrischen tut weiterhin nur ein normaler Start.
+
+## Mehrere Spiele auf einmal einlesen (18.12., 1.0.1)
+
+Nutzer: „dann kann ich nachher alle ISO auf einmal starten.“ (Befund 6 vom 14.12.)
+- „Disc-Abbild / ROM einlesen …“ öffnet den Dateidialog mit Mehrfachauswahl (Strg/Umschalt). Eine Datei: wie bisher (liest auch ein schon eingelesenes Spiel erneut).
+- Mehrere Dateien: ein Auftrag `spiel_mehrere` (`spiele.py mehrere <liste>`). BOOST erkennt jede Datei vorher; die Liste steht sofort unter den Knöpfen (→ neu, • schon eingelesen und übersprungen, ✘ nicht erkannt oder Sonic Riders). Danach liest der Auftrag nacheinander ein, Fortschritt „Spiel i/n (x %)“; schlägt eines fehl, laufen die übrigen weiter. Am Ende steht eine Zusammenfassung ✔/•/✘.
+- Ziehen ins Fenster geht für Disc-Abbilder nicht: Der Browser gibt keine Dateipfade heraus, nur den Inhalt (bei 1,4 GB je Disc keine Option).
+
+## Dreieckswarnung an den Originalen geeicht (18.12., 1.0.1)
+
+Laptop-Befund: Kopien der Originale warnten „zu viele Dreiecke“, obwohl sie laufen. Ursache: `boost.check_track` verglich die GANZE Strecke mit festen 60 000, und Digital Dimension, Green Cave, Ice Factory, SEGA Carnival und Red Canyon liegen darüber. Nutzer: „Können wir die Originalstrecken auf Dreiecke pro Weltenteil prüfen und darauf basierend die Warnung umbauen?“
+- Messung `work/veroeffentlichung/dreiecke_originale.py` (Tabelle `.md`): je Weltenteil (Knotenbuchstabe +0x73 bzw. 0xA7-Stück), je Blick (Bereich ± 1 + immer, Zweitsatz als immer = obere Schranke), ganze Strecke.
+- Grenzen in `tools/weltenteile.py` `ORIGINALE` (Editor: `WELT_ORIGINALE`, gleiche Zahlen):
+  - Blick: gelb über 37 717 (95 % der Original-Blicke), rot über 49 978 (Digital Dimension).
+  - Weltenteil: Hinweis über 30 744 (SEGA Carnival).
+  - Ganze Strecke: über 76 700 (Digital Dimension).
+  - Die Texte nennen den Vergleich mit dem Original.
+- Kopien und Originale (`basis_original` / `original`) warnen nicht mehr zur ganzen Strecke.
+- Der Editor wendet die Grenzen auch auf ältere `weltenteile.json` an (`weltEichen`).
+- Das Bauziel `weltenteile.BUDGET` (35 000 / 45 000) bleibt, damit Bauten bitgleich bleiben.
+
+## Hinweis „Spiel einzeln neu einlesen“ bei anderer Version (19.12., 1.0.1)
+
+Laptop-Befund: Mementos meldete „andere Version“ bei 6 P5R-Teilen. Ursache war ein alter Projektordner mit einer Bibliothek vom 15.12.: build_mementos wurde am 16.12. geändert, die Teile werden beim Einlesen berechnet. Die Mehrfachauswahl überspringt schon eingelesene Spiele, die Bibliothek bleibt dann alt.
+- Nutzer: „Den Hinweis zum neu einlesen brauchen wir.“ Keine Automatik.
+- `bauanleitung.neu_einlesen_text(keys, en)` nennt die Spiele der Dateien mit anderer Version: „Tipp: X im Reiter „Bibliothek“ einzeln neu einlesen (nicht in der Mehrfachauswahl), dann die Bauanleitung noch einmal laden und neu bauen. Bleibt der Hinweis, ist deine Fassung des Spiels eine andere.“ Für Sonic Riders: „neu umwandeln (ROM wählen …)“.
+- Der Hinweis steht an drei Stellen:
+  - im Protokoll des Imports, nach der WARNUNG;
+  - in der Ergebniszeile „≈ … gebaut, aber …“;
+  - in der Prüfansicht vor dem Bau, als `neu_einlesen` in /api/bauanleitung/hochladen, einzeln und in der Tabelle für mehrere Rezepte.
+- Englisch: Die API liefert den Text englisch, die Protokollzeilen übersetzt LOG_EN.
+- Der Bau mit MUSIK_JSON liest die ADX aus dem Ordner dieser JSON (`build_overclocked.musik_ordner`, Strecken-Karte 19.12.).
+
+## Begrenzung im Editor = Begrenzung im Spiel (19.12., 1.0.1)
+
+Nutzer 19.12.: „Der Streckeneditor soll immer genau das anzeigen, was im Spiel landet.“ Anlass war Data Highway, Kp 168: In einer S-Kurve überkreuzte sich die innere Begrenzung, dort blieben CPUs hängen.
+
+- **Eine Rechnung für beide:** `tools/begrenzung.py` → `kanten(route, src)` liefert die Wandkanten genau so, wie der Export sie baut: geglättete Linie (alle 9 Riders-Einheiten ein Punkt), Wandabstand, Kantenwand am Boden, freie und gelöschte Randpunkte (`kl/kr/ol/or`) und den Schnitt. Kreuzt sich eine Wand, endet sie am Schnittpunkt und läuft dort weiter; die Schleife dahinter fällt weg, der Schnittpunkt ist ein eigener Punkt.
+- **Editor:** zeichnet die Wände über `POST /api/begrenzung {strecke, route}` aus dieser Rechnung, auch für den ungespeicherten Stand. Jeder Schnittpunkt ist eine orange Raute. Während neu gerechnet wird, bleibt die alte Linie blass stehen. Ohne BOOST zeichnet der Editor wie früher je Routenpunkt.
+- **Einschränkung:** Den Boden nimmt die Rechnung aus dem gespeicherten Level. Ungespeicherte Rampen und Ausschnitte verändern die Wand erst nach dem Speichern.
+- **Zeit:** Randpunkte ziehen etwa 0,8 s (Boden zwischengespeichert), Breiten, Routenpunkte und Ringe etwa 6 s (Boden neu).
+- **Prüfschritt:** Jeder Export schreibt `strecken/<o>/begrenzung.json`. `work/release_1712/v101/begrenzung/editor_gleich_export.py [--port 8799]` vergleicht Rechnung, Antwort an den Editor und Export. Stand 19.12.: alle 16 Strecken gleich, die Stufenarchive byte-gleich zum Stand vor dem Umbau.
 
 ## 11. Musiksystem
 

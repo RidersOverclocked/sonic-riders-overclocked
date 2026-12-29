@@ -32,6 +32,11 @@ BOARD_STELLEN = [("SetUsableGear", 0x809418CC - 0x80941718, 28),
                  ("SearchPlanGearNo", 0x808BD888 - 0x808BD868, 3)]
 VERHALTEN_TABELLEN = {"copau8ExclusiveMotion", "pasTrickName_Chara", "as8TrickNameNum_Chara"}   # folgen verhalten_von
 MODELL_STELLEN = [0x80845624, 0x80845640]     # US-Adressen (Analyse), Funktion 0x808455C4
+# 18.12. (1.0.1 Punkt 11, Nutzer: „Angriff von Super Sonic, der ist ja schon im Spiel“): Angriffsbyte 1 der
+# gsAttackObjReadManager-Zeile (Index in gpActionAttack) ab Platz 17 aus eigener Tabelle (tab_off+160) statt der
+# Bewegungs-Figur. Original-Super-Sonic hat 11 -> gpActionAttack[11] = 0 -> greift nie an (live belegt, auch mit
+# Sonics und Byte 11 kein Absturz). Byte 0 (Bewegungszeile) bleibt bei der Bewegungs-Figur.
+ANGRIFF_BYTE_STELLE = 0x80845654              # stb r3,0x1(r14) (Normalzweig, Gear != Opa Opa)
 FIG_STELLEN = [0x80810904, 0x80813708, 0x8086F3D0, 0x8086F438, 0x808A7DC8,    # Renn-Funktionen (US-Analyse)
                0x808E4BE8, 0x808E4C60, 0x808E501C, 0x808E5094, 0x808E543C, 0x808E54B4]
 # 17.12. (freigegeben, ANALYSE-17ER-TABELLEN.md): weitere Lesestellen ohne Tabellen-Erweiterung
@@ -40,7 +45,7 @@ WERTE_STELLEN = [0x8082EA80, 0x809489B8]       # iMultiDrawPlayerNo, DrawDistMap
 MENUE_HOEHE_STELLE = 0x80941398                # DrawCharaModel: Hüfthöhe 0x809D386C (17 Floats) -> Körper-Vorlage über Tabelle
 
 
-def anhang_bauen(raw, ersatz, auswahl=None, bilder=None, m_ersatz=None, karten=None, ergebnis=None, stimmen=None, w_ersatz=None, k_ersatz=None):
+def anhang_bauen(raw, ersatz, auswahl=None, bilder=None, m_ersatz=None, karten=None, ergebnis=None, stimmen=None, w_ersatz=None, k_ersatz=None, a_ersatz=None):
     us = funk_us._us if funk_us._us else None
     funk_us._lade()
     us = funk_us._us
@@ -80,7 +85,8 @@ def anhang_bauen(raw, ersatz, auswahl=None, bilder=None, m_ersatz=None, karten=N
     # 16.12. mittags: Board-Freigabe mit eigener Tabelle – Shadow (10) darf Gear 0 nicht -> Plätze mit werte_von 10 wie Sonic
     b_ersatz = [e if k < 17 or e != 10 else 0 for k, e in enumerate(w_ersatz or ersatz)]   # Board-Freigabe nach werte_von
     m_ersatz = m_ersatz or ersatz                # 16.12.: Figur der Bewegungsdateien (Super Sonic -> 11) für MODELL_STELLEN
-    bytes_ += b"\0" * (tab_off - len(bytes_)) + bytes(ersatz) + bytes(b_ersatz) + bytes(m_ersatz) + bytes(w_ersatz or ersatz) + bytes(k_ersatz or ersatz)
+    a_ersatz = a_ersatz or m_ersatz              # 18.12.: Angriffsart (Byte 1), Standard wie bisher = Bewegungs-Figur
+    bytes_ += b"\0" * (tab_off - len(bytes_)) + bytes(ersatz) + bytes(b_ersatz) + bytes(m_ersatz) + bytes(w_ersatz or ersatz) + bytes(k_ersatz or ersatz) + bytes(a_ersatz)
     relocs = [(6, 6, None, "A", tab_off), (10, 4, None, "A", tab_off), (36, 10, mo, ts, add)]
     umleiten = [(1, po, 0)]
     # Board-Freigabe (gsGearParam+0 = Bitfeld 1<<Figur): Figur >=17 hat kein Bit -> Endlosschleife in
@@ -122,6 +128,26 @@ def anhang_bauen(raw, ersatz, auswahl=None, bilder=None, m_ersatz=None, karten=N
         relocs += [(h + 14, 6, None, "A", tab_off + 64), (h + 18, 4, None, "A", tab_off + 64),
                    (h + 24, 10, rel_id, 1, u + 4 - b1)]
         flicken.append((1, u - b1, 0x48000000)); umleiten.append((1, u - b1, h))
+    # 18.12.: Angriffsbyte 1 ab Platz 17 aus Tabelle tab_off+160. r0 ist frei (Byte 0 eben gespeichert), r3 wird
+    # danach neu geladen (lis r3 bei +4).
+    u = ANGRIFF_BYTE_STELLE
+    w = struct.unpack_from(">I", us.mem, u - us.base)[0]
+    assert w == 0x986E0001, (hex(u), hex(w))                    # stb r3,0x1(r14)
+    assert struct.unpack_from(">I", us.mem, u - 0x14 - us.base)[0] == 0x887500BA   # Normalzweig liest +0xBA (r21)
+    h = (len(bytes_) + 3) & ~3
+    bytes_ += b"\0" * (h - len(bytes_))
+    hc = [(34 << 26) | (0 << 21) | (21 << 16) | 0xBA,            # lbz   r0,0xBA(r21)
+          (10 << 26) | (0 << 16) | 17,                           # cmplwi r0,17
+          0x41800010,                                            # blt   +0x10 (stb)
+          (15 << 26) | (12 << 21),                               # lis   r12,tab@ha
+          (14 << 26) | (12 << 21) | (12 << 16),                  # addi  r12,r12,tab@l
+          (31 << 26) | (3 << 21) | (12 << 16) | (0 << 11) | (87 << 1),   # lbzx r3,r12,r0
+          w,                                                     # stb   r3,0x1(r14)
+          (18 << 26)]                                            # b     Stelle+4
+    bytes_ += b"".join(struct.pack(">I", c) for c in hc)
+    relocs += [(h + 14, 6, None, "A", tab_off + 160), (h + 18, 4, None, "A", tab_off + 160),
+               (h + 28, 10, rel_id, 1, u + 4 - b1)]
+    flicken.append((1, u - b1, 0x48000000)); umleiten.append((1, u - b1, h))
     # 16.12. mittags: Renn-Stellen mit Figur-Tabellen (16-B-Zeilen, Float-Tabellen, Zeigerlisten), die Schritt 5
     # nicht erkannt hat (Zugriff erst >12 Befehle später / über add+lwz). Gefunden mit scratchpad figscan.py nach
     # Absturz PC 0x80813C10. Höhle ohne Hilfsregister: Figur <17 bleibt, sonst Ersatzbyte +0x1074 (im Rennen gesetzt).
@@ -197,7 +223,7 @@ def anhang_bauen(raw, ersatz, auswahl=None, bilder=None, m_ersatz=None, karten=N
     return {"bytes": bytes_, "relocs": relocs, "umleiten": umleiten, "flicken": flicken}
 
 
-def rel_bauen(alt, ersatz_map, buchstaben, auswahl=None, bilder=None, plaetze=32, bewegung_map=None, karten=None, ergebnis=None, stimmen=None, verhalten_map=None, typ_map=None, koerper_map=None):
+def rel_bauen(alt, ersatz_map, buchstaben, auswahl=None, bilder=None, plaetze=32, bewegung_map=None, karten=None, ergebnis=None, stimmen=None, verhalten_map=None, typ_map=None, koerper_map=None, angriff_map=None):
     """16.12. spät (für figuren_bau.py): REL-Bytes -> REL-Bytes. ersatz_map {platz: figur 0–16}, buchstaben {platz: 'X'},
     auswahl {plätze} oder None, bilder = Ergebnis von auswahl_bilder.dateien (+ 'super': {plätze})."""
     ersatz = list(range(17)) + [0] * 15
@@ -228,7 +254,11 @@ def rel_bauen(alt, ersatz_map, buchstaben, auswahl=None, bilder=None, plaetze=32
     k_ersatz = list(ersatz)
     for k, v in (koerper_map or {}).items():
         k_ersatz[k] = v
-    anh = anhang_bauen(alt, v_ersatz, auswahl, bilder, m_ersatz, karten, ergebnis, stimmen, w_ersatz=ersatz, k_ersatz=k_ersatz)
+    a_ersatz = list(m_ersatz)                    # 18.12.: Angriffsart (gpActionAttack-Index), z. B. Super Sonic -> 11
+    for k, v in (angriff_map or {}).items():
+        a_ersatz[k] = v
+    anh = anhang_bauen(alt, v_ersatz, auswahl, bilder, m_ersatz, karten, ergebnis, stimmen, w_ersatz=ersatz, k_ersatz=k_ersatz,
+                       a_ersatz=a_ersatz)
     print("Lesestellen umgestellt:", len(anh["flicken"]))
     rezepte = {}
     for k, v in buchstaben.items():

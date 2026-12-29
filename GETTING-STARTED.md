@@ -104,7 +104,7 @@ In the grid under **Active tracks** every region has five slots:
 - **Slots 1 and 2:** the originals. Editable in the editor; **"Reset to original"** brings them back any time.
 - **Slots 3–5:** your tracks. Drag them from the collection on the right onto a slot; occupied slots can be swapped.
   BOOST makes the preview picture and minimap.
-- **Set 5 is yours:** in v1.0.0, slots 3 and 4 already hold the 16 included tracks, slot 5 of every region is
+- **Set 5 is yours:** in v1.0.1, slots 3 and 4 already hold the 16 included tracks, slot 5 of every region is
   left empty on purpose ("– free –" in the course menu). Put your own tracks there – once all 8 slots of set 5
   are filled, **Cup 5** becomes playable.
 
@@ -144,7 +144,7 @@ The ISO gets its own game ID, so your original save data stays untouched.
 | Race jumps back to the title after ~1 min | Set a controller (standard controller) on port 1 in Dolphin. |
 | Anything else | Open an issue and attach the log from *Jobs* (never attach game files!). |
 
-## 10. Known limitations (v1.0.0)
+## 10. Known limitations (v1.0.1)
 
 - **Story mode, Tag mode and Survival are switched off**, and Free Race / Grand Prix allow **at most 2 players**.
   The new tracks are too demanding for four split screens on a real GameCube. Story and Survival will come back

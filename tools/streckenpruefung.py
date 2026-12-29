@@ -13,6 +13,10 @@ Checks (all in Riders units, the scale of route.json):
   * objects: item boxes / power objects / signs / obstacles in or far above the floor
   * ramps: floor under the ramp foot
   * ramp front edges: hovering over the level floor (--rampen: list for every folder in strecken/)
+  * overlapping road (19.12.): the road of another course part reaching into this one as a step (two floor
+    layers 1.2-8 apart); power obstacles closer than 17 to the line (hint); pit stops 0x82A exactly on the topmost
+    floor layer (like the originals); item boxes < 1 s apart on one lane (200 km/h); landing space behind FF/BF
+    ramps for charge levels 0-4 (wall / ceiling / obstacle / outside the boundary / other course part)
   * power slots (built archive work/us/stages/<arc>, --archive <dir> for another folder): every barrel
     0x822 needs a slot with motion, otherwise the GC freezes when it breaks (14.12.)
 It changes nothing.
@@ -295,7 +299,372 @@ def pruefen(ordner, name=None):
             schwebt.append("%s (%s)" % (rp.get("id", i), "kein Boden" if b is None else "%.1f" % (p[1] - b)))
     if schwebt:
         F["Rampe nicht am Boden"] = (len(schwebt), ", ".join(schwebt))
+
+    # 19.12.: road of another course part reaching into this one as a step; power obstacles near the line
+    if not VORAB:
+        ue = ueberdeckte_fahrbahn(r, sc, k.boden)
+        if ue:
+            kps = sorted({a for a, _b, _h in ue})
+            fr = sorted({b for _a, b, _h in ue})
+            F["Überdeckte Fahrbahn (Stufe)"] = (len(kps), "Kp %s, Fahrbahn von Kp %s, Stufe bis %.1f"
+                                                % (bereiche(kps, n), bereiche(fr, n), max(h for _a, _b, h in ue)))
+    if not VORAB:
+        bx = itemboxen_dicht(r)
+        if bx:
+            F["Itemboxen < 1 s hintereinander"] = (len(bx), ", ".join("Obj %d→%d Kp %d (%.2f s)" % x for x in bx[:10])
+                                                   + (" … (%d)" % len(bx) if len(bx) > 10 else ""))
+        rl = rampen_landung(ordner, r)
+        if rl:
+            F["Rampe: Landeplatz"] = (len(rl), ", ".join("%s Kp %d Stufe %d: %s" % x for x in rl))
+    tb = tankstellen_boden(r, k.boden)
+    if tb:
+        F["Tankstelle nicht auf dem Boden"] = (len(tb), ", ".join("Obj %d (%s)" % x for x in tb))
+    ph = power_nah_linie(r, sc)
+    if ph:
+        bef["hinweise"] = bef.get("hinweise", []) + ["Power-Hindernis nahe der CPU-Linie (Modell je Grundstufe prüfen): %s"
+                                                     % ", ".join("Obj %d Kp %d (%+.0f)" % x for x in ph[:12])
+                                                     + (" … (%d)" % len(ph) if len(ph) > 12 else "")]
     return bef
+
+
+# --- 19.12. (1.0.1, DH CPU hangs Kp 161-168): overlapping road of another course part, power obstacles near the line
+UEB_ZELLE = 2.0
+
+
+def _boden_gitter(T):
+    """floor triangles -> grid cell (2 units) -> triangle indices"""
+    import collections
+    import math
+    g = collections.defaultdict(list)
+    lo, hi = T[:, :, [0, 2]].min(1), T[:, :, [0, 2]].max(1)
+    a, b = np.floor(lo / UEB_ZELLE).astype(int), np.floor(hi / UEB_ZELLE).astype(int)
+    for i in range(len(T)):
+        for x in range(a[i, 0], b[i, 0] + 1):
+            for z in range(a[i, 1], b[i, 1] + 1):
+                g[(x, z)].append(i)
+    return g
+
+
+def _lagen(T, g, x, z, ref):
+    """floor heights at (x, z) within ref-12 .. ref+10, sorted"""
+    import math
+    hs = []
+    for i in g.get((int(math.floor(x / UEB_ZELLE)), int(math.floor(z / UEB_ZELLE))), ()):
+        A, B, C = T[i]
+        d = (B[2] - C[2]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[2] - C[2])
+        if abs(d) < 1e-9:
+            continue
+        l1 = ((B[2] - C[2]) * (x - C[0]) + (C[0] - B[0]) * (z - C[2])) / d
+        l2 = ((C[2] - A[2]) * (x - C[0]) + (A[0] - C[0]) * (z - C[2])) / d
+        if min(l1, l2, 1 - l1 - l2) >= -1e-6:
+            y = l1 * A[1] + l2 * B[1] + (1 - l1 - l2) * C[1]
+            if ref - 12 <= y <= ref + 10:
+                hs.append(y)
+    return sorted(hs)
+
+
+def _kurs_glatt(r, sc):
+    import export_seaside
+    corr = export_seaside.Corridor(r, sc)
+    corr.loop = True
+    S, WL, WR, SEG = corr._smooth()
+    Tn = np.gradient(S, axis=0)
+    Tn[:, 1] = 0
+    Tn /= np.maximum(np.linalg.norm(Tn, axis=1)[:, None], 1e-9)
+    Nn = np.stack([-Tn[:, 2], np.zeros(len(S)), Tn[:, 0]], 1)            # left
+    return S, WL, WR, SEG, Nn
+
+
+def ueberdeckte_fahrbahn(r, sc, boden):
+    """the road of ANOTHER course part (along the line further than max(60, 1.5 x widths), height +-8) reaches into
+    this road and two floor layers 1.2-8 apart lie there: a step in the middle of the road (Data Highway Kp 166-168:
+    the upper hairpin leg's road lay 2.5 above the lower one, CPUs stuck at its edge). Level crossings (one layer)
+    do not count. -> [(kp, other kp, step height)]"""
+    S, WL, WR, SEG, Nn = _kurs_glatt(r, sc)
+    cum = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(S, axis=0), axis=1))])
+    tot = cum[-1]
+    W = np.maximum(WL, WR)
+    g = _boden_gitter(boden)
+    out = []
+    for i in range(0, len(S), 2):
+        ds = np.abs(cum - cum[i])
+        ds = np.minimum(ds, tot - ds)
+        fern = (ds > np.maximum(60.0, 1.5 * (W + W[i]))) & (np.abs(S[:, 1] - S[i][1]) < 8.0)
+        if not fern.any():
+            continue
+        for u in np.arange(-(WR[i] - 3.0), WL[i] - 3.0 + 1e-6, 2.0):
+            q = S[i] + Nn[i] * u
+            dd = np.hypot(S[:, 0] - q[0], S[:, 2] - q[2])
+            f = fern & (dd < W + 2)
+            if not f.any():
+                continue
+            k = np.nonzero(f)[0][np.argmin(dd[f])]
+            v = q - S[k]
+            lat = v[0] * Nn[k, 0] + v[2] * Nn[k, 2]
+            if abs(lat) >= (WL[k] if lat > 0 else WR[k]) - 1:
+                continue
+            hs = _lagen(boden, g, q[0], q[2], S[i][1])
+            zw = [b - a for a, b in zip(hs, hs[1:]) if 1.2 < b - a < 8.0]
+            if zw:
+                out.append((int(SEG[i]) - 1, int(SEG[k]) - 1, round(float(max(zw)), 1)))
+    return out
+
+
+POWER_HINDERNIS = range(2080, 2086)
+
+
+# --- 19.12. (1.0.1): item boxes too close in a row; landing space behind FF/BF ramps
+# (work/spielfunktionen/analyse_1912/itemboxen.md 4.2, rampen_tricks.md 2.2; pictures: work/release_1712/v101/boxen_rampen)
+BOX_EINHEIT_S = 55.6     # 200 km/h in Riders units per second (1 unit/frame = 216 km/h)
+BOX_SPUR, BOX_LENK = 4.0, 0.25
+
+
+def itemboxen_dicht(r):
+    """item box pairs on the same lane (course or the same shortcut / fork) less than 1 s apart at 200 km/h: after a
+    box the rider is locked for 60 frames, a second box in that time vanishes without an item. Same lane = sideways
+    offset <= 4 + 0.25 x distance (light steering). Only boxes one behind the other in driving direction (along > 3 and
+    >= 2 x sideways offset); rows across the road never count, however close (user 19.12.).
+    -> [(obj a, obj b, kp, seconds)]"""
+    import math
+    import export_seaside
+    sc = r.get("scale", 7) or 7
+    c = export_seaside.Corridor(r, sc)
+    S, WL, WR, SEG = c._smooth()
+    cum = np.concatenate([[0], np.cumsum(np.hypot(np.diff(S[:, 0]), np.diff(S[:, 2])))])
+    T = np.gradient(S[:, [0, 2]], axis=0)
+    T /= np.linalg.norm(T, axis=1)[:, None] + 1e-9
+    wege = [np.array(s_["pts"], float) for s_ in r.get("shortcuts", [])] + \
+           [np.array(f_["pts"], float) / sc for f_ in r.get("forks", [])]
+    hw = [float(s_.get("half_width", 16)) for s_ in r.get("shortcuts", [])] + [float(f_.get("half_width", 32)) for f_ in r.get("forks", [])]
+    B, seen = [], set()
+    for k, o in enumerate(r.get("objects", [])):
+        if o.get("type") != 0x7DA:
+            continue
+        p = np.array(o["pos"], float)
+        if tuple(np.round(p, 1)) in seen:
+            continue
+        seen.add(tuple(np.round(p, 1)))
+        dd = np.hypot(S[:, 0] - p[0], S[:, 2] - p[2]) + np.where(np.abs(S[:, 1] - p[1]) < 25, 0, 1e9)
+        i = int(np.argmin(dd))
+        if dd[i] > 1e8:
+            continue
+        u = float((p[0] - S[i, 0]) * -T[i, 1] + (p[2] - S[i, 2]) * T[i, 0])
+        e = dict(obj=k, s=float(cum[i]), u=u, y=p[1], kp=int(SEG[i]) - 1, spur=-1)
+        if abs(u) > max(WL[i], WR[i]) + 2:
+            for wi, Q in enumerate(wege):
+                if len(Q) < 2:
+                    continue
+                cq = np.concatenate([[0], np.cumsum(np.hypot(np.diff(Q[:, 0]), np.diff(Q[:, 2])))])
+                best = None
+                for j in range(len(Q) - 1):
+                    a, b = Q[j], Q[j + 1]
+                    ab = b - a
+                    l2 = ab[0] ** 2 + ab[2] ** 2 or 1.0
+                    t = min(1, max(0, ((p[0] - a[0]) * ab[0] + (p[2] - a[2]) * ab[2]) / l2))
+                    cc = a + ab * t
+                    d_ = math.hypot(p[0] - cc[0], p[2] - cc[2])
+                    if best is None or d_ < best[0]:
+                        n_ = np.array([-ab[2], ab[0]]) / math.sqrt(l2)
+                        best = (d_, cq[j] + t * math.sqrt(l2), float((p[0] - cc[0]) * n_[0] + (p[2] - cc[2]) * n_[1]))
+                if best and best[0] <= hw[wi] + 5:
+                    e.update(spur=wi, s=best[1], u=best[2])
+                    break
+        B.append(e)
+    out, tot, loop = [], cum[-1], not r.get("abschnitte")
+    for a in B:
+        for b in B:
+            if a is b or a["spur"] != b["spur"]:
+                continue
+            ds = b["s"] - a["s"]
+            if loop and ds < 0 and a["spur"] == -1:
+                ds += tot
+            du = abs(b["u"] - a["u"])
+            # only one behind the other in driving direction (user 19.12.: boxes side by side across the road, even
+            # close together, are not reported): distance along >= 2 x sideways offset
+            if 3.0 < ds < BOX_EINHEIT_S and ds >= 2 * du and abs(a["y"] - b["y"]) <= 10 and du <= BOX_SPUR + BOX_LENK * ds:
+                out.append((a["obj"], b["obj"], a["kp"], ds / BOX_EINHEIT_S))
+    return sorted(out, key=lambda x: x[3])
+
+
+_KICKER = {}
+
+
+def _kicker_zeile(typ, stufe):
+    """row of the US kicker table (fwd1, fwdAcc1, fwd2, fwdAcc2, rise, gravity1, gravity2, frames)"""
+    import struct
+    if "rel" not in _KICKER:
+        sys.path.insert(0, os.path.join(ROOT, "tools"))
+        import rel as R
+        _KICKER["rel"] = R.Rel(os.path.join(ROOT, "extracted_us", "files", "_Main.rel"), base=0x80800000, bss_base=0x80A72A60)
+    us = _KICKER["rel"]
+    a = {"FF": 0x809C58E0, "BF": 0x809C5980, "BF_00": 0x809C5A20}[typ] + 32 * stufe
+    f = lambda x: struct.unpack(">f", struct.pack(">I", us.u32(x)))[0]
+    return [f(a + 4 * i) for i in range(7)] + [us.u32(a + 28)]
+
+
+def _seg_tri(A, B, T):
+    d = B - A
+    e1, e2 = T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]
+    h = np.cross(d, e2)
+    a = (e1 * h).sum(1)
+    ok = np.abs(a) > 1e-9
+    f = np.where(ok, 1.0 / np.where(ok, a, 1), 0)
+    s_ = A - T[:, 0]
+    u = f * (s_ * h).sum(1)
+    q = np.cross(s_, e1)
+    v = f * (q * d).sum(1)
+    t = f * (e2 * q).sum(1)
+    m = ok & (u >= 0) & (v >= 0) & (u + v <= 1) & (t >= 0) & (t <= 1)
+    return float(t[m].min()) if m.any() else None
+
+
+def rampen_landung(ordner, r):
+    """flight path of every FF / BF ramp for charge levels 0 (driving over) .. 4 (full), straight in the ramp's
+    direction from its top edge (US kicker tables, model checked against measurements), against the built game
+    collision (spielkollision.bin) and fixed obstacles (power 2080-2085, pit stop 0x82A): wall / ceiling / obstacle /
+    deadly surface in the path, landing outside the boundary (begrenzung.json) or on another course part.
+    -> [(ramp, kp, level, finding)]; [] without spielkollision / begrenzung (track not built yet)"""
+    import math
+    import export_seaside as es
+    d = os.path.join(ST, ordner)
+    if not all(os.path.exists(os.path.join(d, f)) for f in ("spielkollision.bin", "spielkollision.json", "begrenzung.json")):
+        return []
+    sc = r.get("scale", 7) or 7
+    m = json.load(open(os.path.join(d, "spielkollision.json")))
+    A = np.fromfile(os.path.join(d, "spielkollision.bin"), "<f4").reshape(-1, 3, 3).astype(float) / sc
+    G, k0 = {}, 0
+    for name, c in zip(m["gruppen"], m["anzahl"]):
+        G[name] = A[k0:k0 + c]
+        k0 += c
+    bg = json.load(open(os.path.join(d, "begrenzung.json")))
+    off = np.array([0, es.LIFT / sc, 0])
+    L, Rr = np.array(bg["links"]) / sc - off, np.array(bg["rechts"]) / sc - off
+
+    def innen(q):
+        a, b, c, e = L[:-1], Rr[:-1], Rr[1:], L[1:]
+        sd = lambda p1, p2: (p2[:, 0] - p1[:, 0]) * (q[2] - p1[:, 2]) - (p2[:, 2] - p1[:, 2]) * (q[0] - p1[:, 0])
+        s1, s2, s3, s4 = sd(a, b), sd(b, c), sd(c, e), sd(e, a)
+        mm = ((s1 >= 0) & (s2 >= 0) & (s3 >= 0) & (s4 >= 0)) | ((s1 <= 0) & (s2 <= 0) & (s3 <= 0) & (s4 <= 0))
+        mm &= np.abs((a[:, 1] + b[:, 1]) / 2 - q[1]) < 20
+        return sorted({bg["kp"][i] for i in np.nonzero(mm)[0]})
+    corr = es.Corridor(r, sc)
+    nk = len(r["points"])
+    obj = [(k, np.array(o["pos"], float)) for k, o in enumerate(r.get("objects", []))
+           if o.get("type") in set(range(2080, 2086)) | {0x82A}]
+    out = []
+    for i, rp in enumerate(r.get("ramps", [])):
+        typ = es._rampen_typ(rp)
+        if typ not in ("FF", "BF"):
+            continue
+        w, hh, Ln = es._rampen_mass(rp, typ)
+        p = [v / sc for v in rp["p"]]
+        hd = math.radians(rp.get("heading", 0.0))
+        f = np.array([math.sin(hd), 0, math.cos(hd)])
+        ng = float(rp.get("neigung", 0.0))
+        lift = float(rp.get("lift", 0.4 if "neigung" not in rp else 0.15))
+        K = np.array([p[0] + f[0] * Ln, p[1] + ng * Ln + hh + lift, p[2] + f[2] * Ln])
+        kp = corr.nearest(tuple(K))[3]
+        tab = "BF_00" if typ == "BF" and int(rp.get("untertyp", 0)) == 1 else typ
+        for st in range(5):
+            fw1, a1, fw2, a2, rise, g1, g2, _n = _kicker_zeile(tab, st)
+            x = y = 0.0
+            v, vy, ph = fw1, rise, 1
+            Pp = [K.copy()]
+            for _ in range(400):
+                x += v
+                y += vy
+                if ph == 1:
+                    v += a1
+                    vy -= g1
+                    if vy <= 0:
+                        ph, v = 2, fw2
+                else:
+                    v += a2
+                    vy -= g2
+                Pp.append(K + f * x + np.array([0, y, 0]))
+            Pp = np.array(Pp)
+            lo, hi = Pp.min(0) - 8, Pp.max(0) + 8
+            sel = {g: T[(T.max(1)[:, 0] >= lo[0]) & (T.min(1)[:, 0] <= hi[0]) & (T.max(1)[:, 2] >= lo[2]) & (T.min(1)[:, 2] <= hi[2])
+                        & (T.max(1)[:, 1] >= lo[1] - 100) & (T.min(1)[:, 1] <= hi[1] + 10)] for g, T in G.items()}
+            befund, land = None, None
+            for t in range(1, len(Pp)):
+                a, b = Pp[t - 1], Pp[t]
+                up = np.array([0, 1.5, 0])
+                hits = []
+                for g, nm, dv in (("wand", "Wand in der Flugbahn", up), ("toedlich", "Todesfläche", 0), ("boden", "Boden", 0)):
+                    if len(sel.get(g, ())) and (g != "boden" or t > 3):
+                        tt = _seg_tri(a + dv, b + dv, sel[g])
+                        if tt is not None:
+                            hits.append((tt, nm))
+                for k_, q in obj:
+                    ab = b - a
+                    l2 = ab[0] ** 2 + ab[2] ** 2 or 1
+                    tt = min(1, max(0, ((q[0] - a[0]) * ab[0] + (q[2] - a[2]) * ab[2]) / l2))
+                    cc = a + ab * tt
+                    if math.hypot(cc[0] - q[0], cc[2] - q[2]) < 4 and -1 < cc[1] - q[1] < 6:
+                        hits.append((tt, "Hindernis Obj %d in der Flugbahn" % k_))
+                if hits:
+                    tt, nm = min(hits)
+                    if nm == "Boden":
+                        if b[1] > a[1] and t < 70:
+                            befund = "Decke in der Flugbahn"
+                        else:
+                            land = a + (b - a) * tt
+                    else:
+                        befund = nm
+                    break
+                if b[1] < K[1] - 120:
+                    befund = "Landung im Aus (kein Boden)"
+                    break
+            if land is not None and befund is None:
+                kps = innen(land)
+                if not kps:
+                    befund = "Landung außerhalb der Begrenzung"
+                elif not [q for q in kps if 0 <= (q - kp) % nk <= 25 or (kp - q) % nk <= 3]:
+                    befund = "Landung auf anderem Kursteil (Kp %s)" % ",".join(map(str, kps[:4]))
+            if befund:
+                out.append((str(rp.get("id", i)), kp, st, befund))
+    return out
+
+
+def tankstellen_boden(r, boden, tol=0.05):
+    """pit stops (0x82A) must stand exactly on the topmost floor layer under them, like in the originals (median 0.00):
+    19.12., DH Kp 163 / Mystic / Oasis - a second floor layer ~1 above the pit and riders were held in state 0 beside
+    it ("Sie sitzt zu tief."). -> [(object, "+0.38" / "Boden 0.7 darüber" / "kein Boden")]"""
+    g = _boden_gitter(boden)
+    out = []
+    for k, ob in enumerate(r.get("objects", [])):
+        if ob.get("type") != 0x82A:
+            continue
+        x, y, z = (float(c) for c in ob["pos"])
+        hs = [h for h in _lagen(boden, g, x, z, y) if y - 3 <= h <= y + 3]
+        if not hs:
+            out.append((k, "kein Boden"))
+        elif max(hs) > y + tol:
+            out.append((k, "Boden %.2f darüber" % (max(hs) - y)))
+        elif y - max(hs) > tol:
+            out.append((k, "%+.2f über dem Boden" % (y - max(hs))))
+    return out
+
+
+def power_nah_linie(r, sc, nah=17.0):
+    """power obstacles (2080-2085) closer than 17 to the course line and inside the road (width - 10): non-power
+    CPUs drive into them (Data Highway: the shortcut barrier rows Obj 31-36 / 43-48 stood on the main road, 19.12.).
+    A hint only: the model differs per base stage (on some bases a sign or breakable crates)."""
+    S, WL, WR, SEG, Nn = _kurs_glatt(r, sc)
+    out = []
+    for k, ob in enumerate(r.get("objects", [])):
+        if ob.get("type") not in POWER_HINDERNIS:
+            continue
+        p = np.array(ob["pos"], float)
+        dd = np.hypot(S[:, 0] - p[0], S[:, 2] - p[2]) + np.where(np.abs(S[:, 1] - p[1]) < 20, 0, 1e9)
+        i = int(np.argmin(dd))
+        if dd[i] >= 1e8:
+            continue
+        u = float(np.dot((p - S[i])[[0, 2]], Nn[i][[0, 2]]))
+        if abs(u) < min((WL[i] if u > 0 else WR[i]) - 10.0, nah):
+            out.append((k, int(SEG[i]) - 1, round(u, 1)))
+    return out
 
 
 def rampen_abstand(ordner):

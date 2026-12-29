@@ -354,7 +354,7 @@ class Areas:
 
     def fit(self, cen, budget=None):
         """chooses the view range (largest that keeps the worst view within budget) -> worst view"""
-        budget = budget or GRENZEN["dreiecke"][0]
+        budget = budget or BUDGET["dreiecke"][0]
         if self.off:
             return len(cen)
         cen = np.asarray(cen, float)
@@ -484,6 +484,18 @@ def _portal(boxes, n):
 # 391 meshes in the Egg Factory region: map not drawn (region 3's own draw task, see patches_us).
 # Original stages have up to 1000 meshes in all and 165 per model. Objects: 395 ok, 795 freezes on loading.
 GRENZEN = {"dreiecke": (35000, 45000), "netze": (300, 450), "objekte": (400, 600)}
+# BUDGET = what the build aims at (view range / savings steps); unchanged so builds stay bit-identical
+BUDGET = dict(GRENZEN)
+# 18.12.2026 (1.0.1, user: "Dreiecke pro Weltenteil prüfen und darauf basierend die Warnung umbauen"): the WARNING
+# limits come from the 16 original stages (work/veroeffentlichung/dreiecke_originale.py/.md, US disc):
+# view = area +-1 + always (second-set parts counted as always = upper bound); part = one area's own triangles;
+# whole = all map triangles (loading / memory). The originals run smoothly on the GameCube.
+ORIGINALE = {
+    "blick": {"p95": 37717, "max": 49978, "max_name": "Digital Dimension"},
+    "teil": {"p95": 11978, "max": 30744, "max_name": "SEGA Carnival"},
+    "gesamt": {"max": 76700, "max_name": "Digital Dimension"},
+}
+GRENZEN["dreiecke"] = (ORIGINALE["blick"]["p95"], ORIGINALE["blick"]["max"])   # green <= p95, yellow <= max, red above
 
 
 def ampel(wert, art):

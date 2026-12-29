@@ -30,6 +30,9 @@ S_RACESTART = 0x8083D4C0
 FREE_RACE = 700
 MODE_OFF, DETAIL_OFF, STAGE_OFF = 0x9560, 0x9564, 0x9568
 AI_OFF, TYPE_OFF, STRIDE = 0xBC, 0xBD, 0x1080
+# InGamePlayerCount (DOL bss). The intro sets it itself (2026-12-18: a CPU test written right after loading the
+# code got 1 rider - riders 2-8 stayed at (0,0,0)), so it is written right before the race start below.
+PLAYER_COUNT = 0x8021B8C0
 
 
 class SchnellstartFehler(Exception):
@@ -75,10 +78,12 @@ def stage_und_variante(platz):
     return region, var - 2
 
 
-def starten(platz, dme=None, warten=60.0, mensch=False):
+def starten(platz, dme=None, warten=60.0, mensch=False, fahrer=None, runden=None):
     """switch the running test Dolphin to slot `platz` (free race). Waits until the game is far enough
     (code loaded, intro or title running). mensch=True: rider 1 is driven by the player, otherwise the
-    CPU drives it (like in the intro demo)."""
+    CPU drives it (like in the intro demo). fahrer: number of riders (InGamePlayerCount), runden: lap count -
+    both written right before the start, after the intro had its turn. With fahrer every CPU rider also gets
+    playerType +0xBD = 1 after loading (else slots 1-4 count as human players, 2026-12-16 Metal City)."""
     import patches_us
     if dme is None:
         import dolphin_memory_engine as dme
@@ -108,6 +113,11 @@ def starten(platz, dme=None, warten=60.0, mensch=False):
         raise SchnellstartFehler("Das Spiel ist nicht bereit (Dolphin läuft nicht oder das Spiel ist noch nicht "
                                  "geladen).")
     R = A["riders"]
+    if fahrer:
+        _w32(dme, PLAYER_COUNT, fahrer)
+    if runden:
+        rs = A["G"] - 4                     # ruleSettings: laps in bits 0-6, bit 21 as the menu sets it
+        _w32(dme, rs, (_u32(dme, rs) & ~0x7F) | runden | (1 << 21))
     _w32(dme, patches_us.VAR_VARIANT, variante)
     _w32(dme, patches_us.VAR_MENU, variante)
     _w32(dme, R + STAGE_OFF, stage)
@@ -122,6 +132,9 @@ def starten(platz, dme=None, warten=60.0, mensch=False):
         if _u32(dme, A["G"]) == 0 and FREE_RACE + 2 <= _u32(dme, R + DETAIL_OFF) <= FREE_RACE + 3:   # 0x2C0 = finished
             if mensch:
                 dme.write_bytes(R + AI_OFF, b"\x00")
+            for i in range(fahrer or 0):
+                if not (mensch and i == 0):
+                    dme.write_bytes(R + i * STRIDE + TYPE_OFF, b"\x01")
             return A
     raise SchnellstartFehler("Das Rennen wurde nicht geladen (nach 30 Sekunden noch nicht bereit).")
 

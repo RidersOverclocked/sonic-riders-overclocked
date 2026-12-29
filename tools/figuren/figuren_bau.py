@@ -66,6 +66,8 @@ def _typ(e):
     return TYP_NR.get(t)
 
 
+# 18.12. (1.0.1 Punkt 11): Angriffsart (gpActionAttack-Index) – Super Sonic wie das Original 11 (leer = greift nicht an)
+ANGRIFF = {"supersonic_neu": 11}
 BEWEGUNG = {}   # 16.12. 13:20: "supersonic_neu": "P" verworfen – PP-Bewegungen stürzen auf dem Motorrad ab (0x8045AF68); Sonic-Bewegungen + PP18-Modell laufen
 SPIEL_DATEI = {"future": "Overclocked auf Riders Future.iso", "dd": "Mario Kart Double Dash.iso"}
 FUT_TSGM_GRUPPE = 0x9C50
@@ -81,8 +83,8 @@ def belegung(projekt):
     if os.environ.get("OC_FIGUREN", "1") == "0":
         return [], "Schalter OC_FIGUREN=0"
     p = os.path.join(projekt, "figuren", "plaetze.json")
-    if not os.path.exists(p):                     # 16.12. (Freigabe F4): ohne eigene Belegung die Standardbelegung aus dem Code
-        d = standard_belegung()
+    if not os.path.exists(p):                     # 1.0.1 (22.12., Nutzer „Alles leer in 1.0.1“): ohne eigene Belegung keine neuen Figuren;
+        return [], "keine eigene Belegung (figuren/plaetze.json)"   # die Nutzer belegen 17–31 selbst (früher F4: Standardbelegung)
     else:
         d = json.load(open(p, encoding="utf-8"))
     if d.get("aus"):
@@ -116,7 +118,63 @@ def _spiel_pfad(spiel):
     except Exception:
         pass
     p = os.path.join(WURZEL, "work", "spielfunktionen", "isos", SPIEL_DATEI[spiel])
-    return p if os.path.exists(p) else None
+    if os.path.exists(p):
+        return p
+    return _dd_gefunden() if spiel == "dd" else None
+
+
+DD_IDS = (b"GM4E01", b"GM4P01", b"GM4J01")
+_DD_SUCHE = []      # Ergebnis je Prozess merken (die Suche öffnet Discs)
+
+
+def _dd_gefunden():
+    """1.0.1 (22.12., Nutzer „Ja, in 1.0.1“): rom_dd fehlt (z. B. Double Dash vor dem 16.12. eingelesen) -> eine früher
+    eingelesene Disc (config musik_abbilder) oder eine im ROM-Ordner nehmen. Nur lesen, config bleibt unverändert.
+    Nur echte GameCube-Abbilder (.iso/.gcm) mit GM4E01/P01/J01, deren MRAM.arc Mario enthält."""
+    if _DD_SUCHE:
+        return _DD_SUCHE[0]
+    gefunden = None
+    try:
+        import musik_spiele as MS
+        kandidaten = list(MS.abbilder_gemerkt())
+        try:
+            kandidaten += list(MS._kandidaten(MS.ordner_standard()))
+        except Exception:
+            pass
+        # Originaldisc vor Mods (z. B. „Double Dash Extended“, gleiche ID, größer): volle GC-Disc = 1 459 978 240 Byte zuerst,
+        # sonst Reihenfolge behalten (gemerkte vor ROM-Ordner). Mario-Dateien waren am 22.12. in Original und 2 Mods bytegleich.
+        def _rang(p):
+            try:
+                return 0 if os.path.getsize(p) == 1459978240 else 1
+            except OSError:
+                return 2
+        for p in sorted(dict.fromkeys(kandidaten), key=_rang):
+            if _ist_dd(p):
+                gefunden = p
+                break
+    except Exception as e:
+        _log("DD-Suche:", e)
+    _DD_SUCHE.append(gefunden)
+    if gefunden:
+        _log("Mario-Quelle (ohne rom_dd gefunden):", gefunden)
+    return gefunden
+
+
+def _ist_dd(p):
+    try:
+        if not p.lower().endswith((".iso", ".gcm")) or not os.path.isfile(p):
+            return False
+        import gcm, gc_nintendo as gn
+        with open(p, "rb") as f:
+            if f.read(6) not in DD_IDS:
+                return False
+            for n, o, s in gcm.read_fst(f):
+                if n == "MRAM.arc":
+                    f.seek(o)
+                    return "driver/mario/driver.bmd" in gn.rarc(f.read(s))
+        return False
+    except Exception:
+        return False
 
 
 def _quellen_einrichten():
@@ -248,7 +306,8 @@ def rel(projekt, rel_bytes, us_files):
                             stimmen=_stimmen(ok, us_files)[0],
                             verhalten_map={e["platz"]: _verhalten(e)[0] for e in ok},
                             typ_map={e["platz"]: _typ(e) for e in ok if _typ(e) is not None},
-                            koerper_map={e["platz"]: ORIG_BUCHST.index(REZEPT[e["id"]][2]) for e in ok})
+                            koerper_map={e["platz"]: ORIG_BUCHST.index(REZEPT[e["id"]][2]) for e in ok},
+                            angriff_map={e["platz"]: ANGRIFF[e["id"]] for e in ok if e["id"] in ANGRIFF})
     json.dump({"teile": {k: (sorted(v) if isinstance(v, set) else v) for k, v in teile.items()},
                "plaetze": [e["platz"] for e in ok]}, open(os.path.join(_cache(projekt), "teile.json"), "w"), default=str)
     _log("REL: Plätze %s, Super %s, %s" % ([e["platz"] for e in ok], sorted(teile["super"]), ber))
@@ -306,7 +365,61 @@ def _modelle(projekt, e, us_files):
         q = os.path.join(us_files, "P" + wb + s)
         if os.path.exists(q):
             out["P" + zb + s] = q
+    for s, (spender, bew, sg) in BEWEGUNG_TAUSCH.get(e["id"], {}).items():
+        if e["id"] not in BEWEGUNG and "P" + zb + s in out:
+            pf = _bewegung_tauschen(projekt, e, out["P" + zb + s], os.path.join(us_files, "P" + ORIG_BUCHST[spender] + sg),
+                                    vv, spender, s, bew, us_files, sg)
+            if pf:
+                out["P" + zb + s] = pf
     return out
+
+
+# 23.12. (1.0.1, Nutzer: „während des Boosts fliegt er aber nicht, sondern spielt die Animation eines Angriffs ab“):
+# Angriffsart 11 lässt beim Boost Bewegung 0x22 spielen. Die Bewegungsdatei kommt aber von der Verhaltensfigur (Sonic),
+# dort ist 0x22 ein Angriffsteil. Darum in P<zb><Gear> den Eintrag für 0x22 aus Super Sonics Datei (Figur 11) einsetzen.
+# id -> {Gear-Buchstabe: (Spender-Figur, Bewegung, Spender-Gear)}. Super Sonic hat keine Schuh-/Motorrad-Listen, darum
+# kommt der Eintrag für alle drei Gear-Arten aus PPO (Board, Eintrag 27); Ziel: O 27, S 4, B 5 (Sonics Listen).
+# Schuhe/Motorrad 23.12. abends, Nutzer: „Ja, bitte einbauen und eine neue ISO erstellen.“ (live geprüft, Analyse-Karte)
+BEWEGUNG_TAUSCH = {"supersonic_neu": {"O": (11, 0x22, "O"), "S": (11, 0x22, "O"), "B": (11, 0x22, "O")}}
+GEAR_SPALTE = {"O": 0, "S": 1, "B": 2}            # Spalten von copau8ExclusiveMotion (Board, Schuhe, Motorrad)
+
+
+def _bewegungsliste(us_files, figur, gear):
+    """Bewegungsnummern je Archiv-Eintrag aus copau8ExclusiveMotion (Original-_Main.rel, 0xFF = Ende) -> list|None"""
+    import funk_us
+    raw = open(os.path.join(us_files, "_Main.rel"), "rb").read()
+    us = funk_us._relmod().Rel(raw, bss_base=0x81000000)
+    tab = json.load(open(os.path.join(HIER, "plaetze_us.json"), encoding="utf-8"))
+    tab = tab if isinstance(tab, list) else tab.get("tabellen", tab)
+    q = [x for x in tab if isinstance(x, dict) and x.get("name") == "copau8ExclusiveMotion"][0]
+    o = us.addr[q["abschnitt"]] + q["us_abstand"] - us.base + q["element"] * figur + 4 * GEAR_SPALTE[gear]
+    p = struct.unpack_from(">I", us.mem, o)[0]
+    if not p:
+        return None
+    d = bytes(us.mem[p - us.base:p - us.base + 256])
+    return list(d[:d.index(0xFF)])
+
+
+def _bewegung_tauschen(projekt, e, quelle, spender_datei, figur, spender, gear, bew, us_files, spender_gear=None):
+    """Kopie von quelle, Eintrag von bew durch den Eintrag aus spender_datei ersetzt -> Pfad (None = nicht möglich)"""
+    import riders
+    spender_gear = spender_gear or gear
+    lq, ls = _bewegungsliste(us_files, figur, gear), _bewegungsliste(us_files, spender, spender_gear)
+    if not lq or not ls or bew not in lq or bew not in ls or not os.path.exists(spender_datei):
+        _log("Platz %d: Bewegung 0x%X (%s) nicht tauschbar – Datei bleibt" % (e["platz"], bew, gear))
+        return None
+    iq, i_s = lq.index(bew), ls.index(bew)
+    roh = riders.decompress(open(quelle, "rb").read())
+    qa = riders.read_archive(roh)
+    sa = riders.read_archive(riders.decompress(open(spender_datei, "rb").read()))
+    if riders.write_archive(qa) != roh:
+        raise ValueError("Bewegungsarchiv %s: Rundweg ungleich" % os.path.basename(quelle))
+    qa[0]["files"][iq] = sa[0]["files"][i_s]
+    pf = os.path.join(_cache(projekt, "bewegungen", "%s_%s" % (e["id"], e["buchstabe"])), "P" + e["buchstabe"] + gear)
+    open(pf, "wb").write(riders.compress(riders.write_archive(qa)))
+    _log("Platz %d: P%s%s Bewegung 0x%X Eintrag %d <- P%s%s Eintrag %d" % (e["platz"], e["buchstabe"], gear, bew, iq,
+                                                                         ORIG_BUCHST[spender], spender_gear, i_s))
+    return pf
 
 
 def _verhalten(e):

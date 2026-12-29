@@ -542,8 +542,20 @@ def _bauen(key):
     KW0 = np.concatenate([K, W]) if len(W) else K
     # rideable profile instead of jump rides (user test 2026-12-05): bridges over dips / gaps, ramps
     # in front of steps; the course line follows it
+    # 25.12. (user: "warum können wir nicht einfach die unnötige Platte so entfernen, wie du sie eingebaut hast"):
+    # route "bruecken_aus": [[von, bis], ...] route point ranges (own editor line) where no dip is bridged and no
+    # ramp is built - the line rides the floor there (Hyrule Kp 103-109: the band over the dip had to be cut away)
+    _sperre = None
+    if alt.get("bruecken_aus"):
+        if eigen_linie:
+            _sperre = np.zeros(len(pts), bool)
+            for a_, b_ in alt["bruecken_aus"]:
+                _sperre[int(a_):int(b_) + 1] = True
+            print("Keine Brücken/Rampen (bruecken_aus): %d Routenpunkte" % int(_sperre.sum()))
+        else:
+            print("bruecken_aus ignoriert: nur mit eigener Editor-Linie")
     for _durchgang in range(3):
-        xs, g_, prof, own = fahrprofil(K, pts, hs, sc, W, ref_vorrang=eigen_linie)
+        xs, g_, prof, own = fahrprofil(K, pts, hs, sc, W, ref_vorrang=eigen_linie, sperre=_sperre)
         prof = runden(prof, g_, sc)
         if os.environ.get("SET2_PROFIL"):                  # diagnosis: profile along the line
             np.savez(os.environ["SET2_PROFIL"], xs=xs, g=g_, p=prof, own=own, sc=sc)
@@ -850,6 +862,8 @@ def _bauen(key):
             menu_preview.render(k["ordner"], 0.04, 40.0, 200.0)
     except Exception as e:
         print("Vorschaubild übersprungen:", e)
+    import schilder_setzen                           # 24.12. (Nutzer „ja“): Typ-Schilder aus Schienen / Fly-Rampen / Power-
+    schilder_setzen.nach_bau(out)                    # Objekten wie der Knopf in BOOST (set2_extras setzt keine mehr)
     print("%s: Massstab 1/%.1f, Runde %.0f Riders, %d Routenpunkte (%d über Wasser, Band %d), Optik %d + "
           "Kollision %d + Wasser %d Dreiecke, %d Objekte"
           % (k["name"], sc, total / sc, len(route_pts), nass, n_band, int((lay == 0).sum()), len(KK), len(W), len(objs)))

@@ -104,7 +104,7 @@ Im Raster unter **Aktive Strecken** hat jede Region fünf Plätze:
 - **Platz 1 und 2:** die Originale. Im Editor bearbeitbar, mit **„Auf Original zurücksetzen“** jederzeit wieder wie vorher.
 - **Plätze 3–5:** eigene Strecken. Aus der Sammlung rechts auf einen Platz ziehen; belegte Plätze lassen sich tauschen.
   Vorschaubild und Minikarte erzeugt BOOST selbst.
-- **Set 5 gehört dir:** In v1.0.0 belegen die 16 mitgelieferten Strecken die Plätze 3 und 4, Platz 5 jeder Region
+- **Set 5 gehört dir:** In v1.0.1 belegen die 16 mitgelieferten Strecken die Plätze 3 und 4, Platz 5 jeder Region
   bleibt mit Absicht leer (im Kursmenü „– frei –“). Leg dort deine eigenen Strecken ab – sobald alle 8 Plätze von
   Set 5 belegt sind, wird **Cup 5** spielbar.
 
@@ -144,7 +144,7 @@ Die ISO bekommt eine eigene Spiel-ID, deine Original-Spielstände bleiben unber�
 | Rennen springt nach ~1 min zum Titel | In Dolphin einen Controller (Standard-Controller) an Port 1 einstellen. |
 | Sonstiges | Issue öffnen, Protokoll aus *Aufträge* anhängen (keine Spieldateien anhängen!). |
 
-## 10. Bekannte Einschränkungen (v1.0.0)
+## 10. Bekannte Einschränkungen (v1.0.1)
 
 - **Story-Modus, Tag-Modus und Survival sind abgeschaltet**, und bei Freiem Rennen und Grand Prix fahren
   **höchstens 2 Spieler**. Die neuen Strecken sind für vier geteilte Bildschirme auf einem echten GameCube zu
